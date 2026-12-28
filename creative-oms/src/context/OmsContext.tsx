@@ -9,6 +9,7 @@ import {
   NotificationItem,
   Order,
   OrderStage,
+  OsTheme,
   PaymentMethod,
   ProductionBatch,
   Shipment,
@@ -17,13 +18,32 @@ import {
 } from '../types/oms';
 import { DataAdapter } from '../lib/adapter';
 import { validateStageTransition } from '../lib/workflow';
+import { hasRequiredAddressFields, normalizeShippingAddress } from '../lib/address';
 import { DEFAULT_STORE_CONFIG } from '../data/catalogSeed';
+import {
+  DateRange,
+  OsAnalyticsResponse,
+  buildPresetRange,
+  fetchOsAnalytics,
+  totalProductStock,
+} from '../lib/creativeOs';
 import { useAuth } from './AuthContext';
 
 interface OmsContextValue {
   lang: Lang;
   setLang: (l: Lang) => void;
   toggleLang: () => void;
+  theme: OsTheme;
+  resolvedTheme: 'dark' | 'light';
+  setTheme: (t: OsTheme) => void;
+  dateRange: DateRange;
+  setDateRange: (r: DateRange) => void;
+  osData: OsAnalyticsResponse | null;
+  osLoading: boolean;
+  refreshOsAnalytics: () => Promise<void>;
+  canSeeFinancials: boolean;
+  browserAlertsEnabled: boolean;
+  setBrowserAlertsEnabled: (v: boolean) => void;
   mode: 'FIRESTORE' | 'LOCAL_DEMO';
   showDemoData: boolean;
   setShowDemoData: (v: boolean) => void;
@@ -43,15 +63,26 @@ interface OmsContextValue {
   transitionOrderStage: (orderId: string, nextStage: OrderStage, note?: string) => Promise<boolean>;
   toggleExtraStatus: (orderId: string, status: ExtraOrderStatus) => Promise<void>;
   verifyOrderAddress: (orderId: string, addr: ShippingAddress) => Promise<void>;
+  updateOrderTracking: (
+    orderId: string,
+    payload: { trackingCode: string; courier?: string; trackingNote?: string; stage?: OrderStage }
+  ) => Promise<boolean>;
   toggleItemProduction: (orderId: string, itemId: string) => Promise<void>;
   createManualOrder: (payload: {
     customerName: string;
     phone: string;
+    country?: string;
     governorate: string;
+    city?: string;
     area: string;
     street: string;
     building: string;
+    floor?: string;
     apartment: string;
+    landmark?: string;
+    postalCode?: string;
+    fullAddress?: string;
+    notes?: string;
     itemName: string;
     sku: string;
     color: string;
@@ -79,6 +110,17 @@ const OmsContext = createContext<OmsContextValue | null>(null);
 export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, authReady } = useAuth();
   const [lang, setLangState] = useState<Lang>(() => (localStorage.getItem('cr_oms_lang') as Lang) || 'ar');
+  const [theme, setThemeState] = useState<OsTheme>(() => {
+    const saved = localStorage.getItem('cr_os_theme');
+    return saved === 'light' || saved === 'auto' || saved === 'dark' ? saved : 'dark';
+  });
+  const [resolvedTheme, setResolvedTheme] = useState<'dark' | 'light'>('dark');
+  const [dateRange, setDateRange] = useState<DateRange>(() => buildPresetRange('7d'));
+  const [osData, setOsData] = useState<OsAnalyticsResponse | null>(null);
+  const [osLoading, setOsLoading] = useState(false);
+  const [browserAlertsEnabled, setBrowserAlertsState] = useState<boolean>(
+    () => localStorage.getItem('cr_os_browser_alerts') === '1'
+  );
   const [mode, setMode] = useState<'FIRESTORE' | 'LOCAL_DEMO'>('LOCAL_DEMO');
   const [showDemoData, setShowDemoData] = useState(true);
 
@@ -112,6 +154,125 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, [lang]);
+
+  const setTheme = (t: OsTheme) => {
+    setThemeState(t);
+    localStorage.setItem('cr_os_theme', t);
+  };
+
+  useEffect(() => {
+    const apply = () => {
+      const next: 'dark' | 'light' =
+        theme === 'auto'
+          ? window.matchMedia('(prefers-color-scheme: light)').matches
+            ? 'light'
+            : 'dark'
+          : theme;
+      setResolvedTheme(next);
+      document.documentElement.setAttribute('data-theme', next);
+    };
+    apply();
+    if (theme === 'auto') {
+      const mq = window.matchMedia('(prefers-color-scheme: light)');
+      mq.addEventListener('change', apply);
+      return () => mq.removeEventListener('change', apply);
+    }
+  }, [theme]);
+
+  const setBrowserAlertsEnabled = (v: boolean) => {
+    setBrowserAlertsState(v);
+    localStorage.setItem('cr_os_browser_alerts', v ? '1' : '0');
+    if (v && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+  };
+
+  const refreshOsAnalytics = async () => {
+    setOsLoading(true);
+    const data = await fetchOsAnalytics(dateRange, user?.role || 'PARTNER');
+    if (data) setOsData(data);
+    setOsLoading(false);
+  };
+
+  useEffect(() => {
+    if (!authReady || !user) return;
+    refreshOsAnalytics();
+    // Lightweight refresh every 30s only when tab is visible
+    const id = setInterval(() => {
+      if (document.visibilityState === 'visible') refreshOsAnalytics();
+    }, 30000);
+    return () => clearInterval(id);
+  }, [authReady, user?.uid, user?.role, dateRange.from, dateRange.to]);
+
+  const canSeeFinancials = user?.role === 'OWNER' || !(osData?.settings?.partnerHideFinancials ?? false);
+
+  // Smart deduplicated alerts for new orders & low stock
+  useEffect(() => {
+    if (!user || rawOrders.length === 0) return;
+    const seenKey = 'cr_os_seen_order_alerts';
+    let seen: string[] = [];
+    try { seen = JSON.parse(localStorage.getItem(seenKey) || '[]'); } catch { seen = []; }
+    const seenSet = new Set(seen);
+    const freshAlerts: NotificationItem[] = [];
+    const hvThreshold = osData?.settings?.highValueOrderThreshold || 2000;
+    const lowStockTh = osData?.settings?.lowStockThreshold || 6;
+
+    // Only notify genuinely new orders after initial snapshot has been recorded
+    if (seen.length > 0) {
+      for (const o of rawOrders.slice(0, 15)) {
+        if (seenSet.has(o.id)) continue;
+        const isHigh = Number(o.total || 0) >= hvThreshold;
+        const isRepeat = rawOrders.filter((x) => x.phone === o.phone).length > 1;
+        freshAlerts.push({
+          id: `os-ord-${o.id}`,
+          title: isHigh ? `High-Value Order ${o.orderNumber}` : isRepeat ? `Repeat Customer ${o.orderNumber}` : `New Order ${o.orderNumber}`,
+          titleAr: isHigh ? `طلب مرتفع القيمة ${o.orderNumber}` : isRepeat ? `عميل متكرر ${o.orderNumber}` : `طلب جديد ${o.orderNumber}`,
+          body: `${o.customerName} · ${o.shippingAddress.governorate} · LE ${o.total}`,
+          bodyAr: `${o.customerName} · ${o.shippingAddress.governorate} · ${o.total} ج.م`,
+          severity: isHigh ? 'success' : 'info',
+          read: false,
+          orderId: o.id,
+          createdAt: o.createdAt,
+          isDemo: o.isDemo,
+        });
+        seenSet.add(o.id);
+      }
+      if (freshAlerts.length && browserAlertsEnabled && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+          new Notification(freshAlerts[0].titleAr, { body: freshAlerts[0].bodyAr });
+        } catch { /* ignore */ }
+      }
+    } else {
+      for (const o of rawOrders) seenSet.add(o.id);
+    }
+
+    // Add deduplicated low/out-of-stock alert once per session
+    const oosCount = products.filter((p) => totalProductStock(p) === 0).length;
+    const lowCount = products.filter((p) => { const t = totalProductStock(p); return t > 0 && t <= lowStockTh; }).length;
+    if ((oosCount > 0 || lowCount > 0) && !seenSet.has(`stock-${oosCount}-${lowCount}`)) {
+      freshAlerts.push({
+        id: `os-stock-${oosCount}-${lowCount}`,
+        title: `Inventory Alert: ${oosCount} OOS · ${lowCount} Low`,
+        titleAr: `تنبيه مخزون: ${oosCount} نافد · ${lowCount} منخفض`,
+        body: `Threshold ≤ ${lowStockTh} units`,
+        bodyAr: `الحد الأدنى ≤ ${lowStockTh} قطع`,
+        severity: oosCount > 0 ? 'danger' : 'warning',
+        read: false,
+        createdAt: new Date().toISOString(),
+        isDemo: false,
+      });
+      seenSet.add(`stock-${oosCount}-${lowCount}`);
+    }
+
+    try { localStorage.setItem(seenKey, JSON.stringify(Array.from(seenSet).slice(-400))); } catch { /* ignore */ }
+    if (freshAlerts.length > 0) {
+      setNotifications((prev) => {
+        const existingIds = new Set(prev.map((n) => n.id));
+        const toAdd = freshAlerts.filter((a) => !existingIds.has(a.id));
+        return toAdd.length ? [...toAdd, ...prev].slice(0, 60) : prev;
+      });
+    }
+  }, [rawOrders.length, products.length, user?.uid]);
 
   useEffect(() => {
     if (!authReady) return;
@@ -243,10 +404,11 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const verifyOrderAddress = async (orderId: string, addr: ShippingAddress) => {
     const target = rawOrders.find((o) => o.id === orderId);
     if (!target) return;
-    const complete = Boolean(addr.governorate && addr.area && addr.street && addr.building && addr.apartment);
+    const normalizedAddr = normalizeShippingAddress({ shippingAddress: addr });
+    const complete = hasRequiredAddressFields(normalizedAddr);
     const updated: Order = {
       ...target,
-      shippingAddress: addr,
+      shippingAddress: normalizedAddr,
       addressVerified: complete,
       stage: complete && target.stage === '02_NEEDS_ADDRESS_CONFIRMATION' ? '03_PENDING_CONFIRMATION' : target.stage,
       updatedAt: new Date().toISOString(),
@@ -261,8 +423,82 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ],
     };
     await persistOrders(updated, rawOrders.map((o) => (o.id === orderId ? updated : o)));
-    await logAction('ADDRESS_VERIFIED', 'ORDER', target.orderNumber, `${addr.area}, ${addr.street}, Bldg ${addr.building}, Apt ${addr.apartment}`, target.isDemo);
-    notify(lang === 'ar' ? (complete ? 'تم تأكيد العنوان ✓' : 'تم الحفظ — أكمل رقم العمارة والشقة') : (complete ? 'Address verified ✓' : 'Saved — complete building/apt'));
+    const summaryParts = [
+      normalizedAddr.country,
+      normalizedAddr.governorate,
+      normalizedAddr.fullAddress || normalizedAddr.rawAddress || [
+        normalizedAddr.city,
+        normalizedAddr.area,
+        normalizedAddr.street,
+        normalizedAddr.building ? `Bldg ${normalizedAddr.building}` : '',
+        normalizedAddr.floor ? `Floor ${normalizedAddr.floor}` : '',
+        normalizedAddr.apartment ? `Apt ${normalizedAddr.apartment}` : '',
+        normalizedAddr.landmark ? `Landmark: ${normalizedAddr.landmark}` : '',
+        normalizedAddr.postalCode ? `ZIP ${normalizedAddr.postalCode}` : '',
+      ].filter(Boolean).join(', '),
+    ].filter(Boolean);
+    await logAction('ADDRESS_VERIFIED', 'ORDER', target.orderNumber, summaryParts.join(', '), target.isDemo);
+    notify(lang === 'ar' ? (complete ? 'تم تأكيد العنوان ✓' : 'تم الحفظ — أكمل الحقول المطلوبة') : (complete ? 'Address verified ✓' : 'Saved — complete required fields'));
+  };
+
+  const updateOrderTracking: OmsContextValue['updateOrderTracking'] = async (orderId, payload) => {
+    const target = rawOrders.find((o) => o.id === orderId);
+    if (!target) return false;
+    const cleanCode = payload.trackingCode.trim().toUpperCase().slice(0, 64);
+    const cleanCourier = (payload.courier || '').trim().slice(0, 64);
+    const cleanNote = (payload.trackingNote || '').trim().slice(0, 400);
+    const requestedStage = payload.stage && payload.stage !== target.stage ? payload.stage : target.stage;
+
+    // Firestore enforces addressVerified for stages 05/06/07
+    if (
+      requestedStage !== target.stage &&
+      ['05_WAITING_PRODUCTION', '06_IN_PRODUCTION', '07_PRODUCTION_DONE'].includes(requestedStage) &&
+      !target.addressVerified
+    ) {
+      notify(lang === 'ar' ? 'وثّق العنوان أولاً قبل نقل الطلب للإنتاج' : 'Verify address first before production stages');
+      return false;
+    }
+
+    const nowIso = new Date().toISOString();
+    const parts = [
+      cleanCode ? `Tracking: ${cleanCode}` : '',
+      cleanCourier ? `Courier: ${cleanCourier}` : '',
+      requestedStage !== target.stage ? `Stage → ${requestedStage}` : '',
+    ].filter(Boolean);
+    const labelEn = parts.length ? parts.join(' · ') : 'Tracking info updated';
+    const labelAr = cleanCode
+      ? `تم تحديث التتبع: ${cleanCode}${cleanCourier ? ` (${cleanCourier})` : ''}`
+      : cleanNote
+        ? `تم تحديث ملاحظة التتبع للعميل`
+        : `تم تحديث حالة الطلب`;
+
+    const updated: Order = {
+      ...target,
+      stage: requestedStage,
+      trackingCode: cleanCode,
+      courier: cleanCourier,
+      trackingNote: cleanNote,
+      updatedAt: nowIso,
+      timeline: [
+        ...target.timeline,
+        {
+          at: nowIso,
+          actor: user?.displayName || 'Admin',
+          label: cleanNote ? `${labelEn} — ${cleanNote}` : labelEn,
+          labelAr: cleanNote ? `${labelAr} — ${cleanNote}` : labelAr,
+          stage: requestedStage,
+        },
+      ],
+    };
+
+    await persistOrders(updated, rawOrders.map((o) => (o.id === orderId ? updated : o)));
+    await logAction('TRACKING_UPDATED', 'ORDER', target.orderNumber, labelEn, target.isDemo);
+    notify(
+      lang === 'ar'
+        ? `تم حفظ التتبع وتحديث حالة العميل للطلب ${target.orderNumber} ✓`
+        : `Tracking saved & live status synced for ${target.orderNumber} ✓`
+    );
+    return true;
   };
 
   // Per-item DONE / UNDO DONE with automatic order stage transition!
@@ -336,7 +572,21 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const total = subtotal + ship;
     const dep = p.paymentMethod === 'COD' ? 0 : Math.round(total * 0.25);
     const num = `CR-${Math.floor(5000 + Math.random() * 4999)}`;
-    const hasFullAddr = Boolean(p.area && p.street && p.building && p.apartment);
+    const fullText = (p.fullAddress || '').trim();
+    const addr: ShippingAddress = {
+      country: (p.country || 'Egypt').trim(),
+      governorate: (p.governorate || '').trim(),
+      city: (p.city || '').trim(),
+      area: (p.area || '').trim(),
+      street: (fullText || p.street || '').trim(),
+      building: (p.building || '').trim(),
+      floor: (p.floor || '').trim(),
+      apartment: (p.apartment || '').trim(),
+      landmark: (p.landmark || '').trim(),
+      postalCode: (p.postalCode || '').trim(),
+      ...(fullText ? { fullAddress: fullText, rawAddress: fullText } : {}),
+    };
+    const hasFullAddr = hasRequiredAddressFields(addr);
 
     const newOrder: Order = {
       id: `ord-${Date.now()}`,
@@ -344,14 +594,7 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       customerId: `cust-${p.phone.replace(/\W/g, '')}`,
       customerName: p.customerName,
       phone: p.phone,
-      shippingAddress: {
-        governorate: p.governorate,
-        area: p.area,
-        street: p.street,
-        building: p.building,
-        floor: '1',
-        apartment: p.apartment,
-      },
+      shippingAddress: addr,
       addressVerified: hasFullAddr,
       stage: hasFullAddr ? '03_PENDING_CONFIRMATION' : '02_NEEDS_ADDRESS_CONFIRMATION',
       extraStatuses: p.paymentMethod === 'COD' ? [] : ['DEPOSIT_PENDING'],
@@ -361,6 +604,7 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       codAmount: Math.max(0, total - dep),
       subtotal, discount: 0, shippingFee: ship, total,
       source: 'MANUAL',
+      notes: (p.notes || '').trim() || undefined,
       items: [
         {
           id: `it-${Date.now()}`, sku: p.sku || 'CR-01', name: p.itemName,
@@ -562,11 +806,17 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   return (
     <OmsContext.Provider
       value={{
-        lang, setLang, toggleLang, mode, showDemoData, setShowDemoData,
+        lang, setLang, toggleLang,
+        theme, resolvedTheme, setTheme,
+        dateRange, setDateRange,
+        osData, osLoading, refreshOsAnalytics,
+        canSeeFinancials,
+        browserAlertsEnabled, setBrowserAlertsEnabled,
+        mode, showDemoData, setShowDemoData,
         orders, customers, batches, shipments, recovery, notifications, auditLogs,
         products, storeConfig,
         toastMsg, notify, selectedOrderId, setSelectedOrderId,
-        transitionOrderStage, toggleExtraStatus, verifyOrderAddress, toggleItemProduction,
+        transitionOrderStage, toggleExtraStatus, verifyOrderAddress, updateOrderTracking, toggleItemProduction,
         createManualOrder, createProductionBatch, dispatchToEnjad, updateRecoveryTask,
         markNotificationRead, markAllNotificationsRead,
         saveProduct, deleteProduct, replaceAllProducts, bulkSetPrice, saveStoreConfig, syncCatalogToCloud, resetCatalogToDefault,

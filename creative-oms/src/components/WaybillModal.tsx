@@ -1,6 +1,7 @@
 import React from 'react';
 import { Printer, X } from 'lucide-react';
 import { Order } from '../types/oms';
+import { getDisplayFullAddress, hasLegacyStructuredAddress } from '../lib/address';
 
 interface WaybillModalProps {
   orders: Order[];
@@ -76,12 +77,26 @@ export const WaybillModal: React.FC<WaybillModalProps> = ({ orders, isAr, onClos
           {orders.map((ord) => {
             const totalQty = ord.items.reduce((s, it) => s + it.qty, 0);
             const dateStr = ord.createdAt ? new Date(ord.createdAt).toLocaleDateString('en-GB') : '';
-            const addrLine = [
-              ord.shippingAddress.street,
-              ord.shippingAddress.building ? `Bldg ${ord.shippingAddress.building}` : '',
-              ord.shippingAddress.floor ? `Fl ${ord.shippingAddress.floor}` : '',
-              ord.shippingAddress.apartment ? `Apt ${ord.shippingAddress.apartment}` : '',
-            ].filter(Boolean).join(' · ');
+            const addr = ord.shippingAddress;
+            const isLegacy = hasLegacyStructuredAddress(addr);
+            const fullAddr = getDisplayFullAddress(addr);
+            const addrLine = isLegacy
+              ? [
+                  addr.street,
+                  addr.building ? `Bldg ${addr.building}` : '',
+                  addr.floor ? `Fl ${addr.floor}` : '',
+                  addr.apartment ? `Apt ${addr.apartment}` : '',
+                ].filter(Boolean).join(' · ')
+              : fullAddr;
+            const regionLine = isLegacy
+              ? [
+                  addr.governorate,
+                  addr.city && addr.city !== addr.area ? addr.city : '',
+                  addr.area,
+                  addr.postalCode ? `ZIP ${addr.postalCode}` : '',
+                  addr.country && addr.country !== 'Egypt' ? addr.country : '',
+                ].filter(Boolean).join(' — ')
+              : [addr.governorate, addr.country && addr.country !== 'Egypt' ? addr.country : ''].filter(Boolean).join(' — ');
             const isCod = ord.codAmount > 0;
 
             return (
@@ -119,10 +134,10 @@ export const WaybillModal: React.FC<WaybillModalProps> = ({ orders, isAr, onClos
                   <div className="mt-0.5 text-base font-black leading-tight">{ord.customerName}</div>
                   <div className="mt-0.5 font-mono text-sm font-extrabold">{ord.phone}</div>
                   <div className="mt-1 text-xs font-semibold leading-snug text-zinc-800">
-                    {ord.shippingAddress.governorate} — {ord.shippingAddress.area || '—'}
-                    <br />
-                    {addrLine || '—'}
-                    {ord.shippingAddress.landmark ? ` (${ord.shippingAddress.landmark})` : ''}
+                    {regionLine || '—'}
+                    {addrLine && <div className="mt-0.5 whitespace-pre-line">{addrLine}</div>}
+                    {isLegacy && addr.landmark ? <div className="mt-0.5">Landmark: {addr.landmark}</div> : null}
+                    {ord.notes ? <div className="mt-1 rounded bg-zinc-100 px-1.5 py-1 text-[10px] font-medium whitespace-pre-line">Notes: {ord.notes}</div> : null}
                   </div>
                 </div>
 

@@ -176,7 +176,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loginDemoRole = (role: UserRole) => {
     const names: Record<UserRole, string> = {
-      OWNER: 'CREATIVE® Owner',
+      OWNER: 'CREATIVE OS Owner',
+      PARTNER: 'Partner (Co-Manager)',
       ADMIN: 'Operations Admin',
       PRODUCTION: 'Production Lead',
       SHIPPING: 'Shipping Coordinator',

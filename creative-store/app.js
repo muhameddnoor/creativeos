@@ -21,6 +21,51 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const totalStock = (p) => SIZES.reduce((sum, sz) => sum + Math.max(0, Number(p.stock?.[sz] ?? (sz === 'XXL' ? p.stock?.['2XL'] : 0) ?? 0)), 0);
 
+  // ---------- Bulletproof Image Resolution & Failed-URL Deduplication ----------
+  const FALLBACK_PRODUCT_IMG = 'assets/brand/blank-front.webp';
+  const failedImgUrls = new Set();
+
+  function safeImgUrl(raw) {
+    const u = String(raw || '').trim();
+    if (!u || failedImgUrls.has(u)) return FALLBACK_PRODUCT_IMG;
+    return u;
+  }
+
+  function hasValidBackImg(p) {
+    const u = String(p?.backImg || '').trim();
+    return Boolean(u && !failedImgUrls.has(u));
+  }
+
+  // Global capture listener: prevents broken icons & repeated requests for dead URLs
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!img || img.tagName !== 'IMG') return;
+    if (img.dataset.fallbackApplied === '1') return;
+    const rawSrc = String(img.getAttribute('src') || '').trim();
+    if (rawSrc && rawSrc !== FALLBACK_PRODUCT_IMG) failedImgUrls.add(rawSrc);
+
+    // If a hover back image fails, keep the real front image visible cleanly
+    if (img.classList.contains('sq-img-back')) {
+      img.dataset.fallbackApplied = '1';
+      img.style.display = 'none';
+      const media = img.closest('.sq-media');
+      media?.classList.remove('has-back', 'is-back-ready');
+      return;
+    }
+
+    // Only swap product/card/PDP images to the subtle branded fallback
+    if (
+      img.classList.contains('sq-img-front') ||
+      img.classList.contains('sq-stage-img') ||
+      img.classList.contains('sq-wiw-img') ||
+      img.closest('.sq-card, .sq-look-card, .sq-look-hero, .sq-complete-card, .sr-card, .sq-rec-card, .cart-item, .bp-card')
+    ) {
+      img.dataset.fallbackApplied = '1';
+      img.classList.add('is-img-fallback');
+      img.src = FALLBACK_PRODUCT_IMG;
+    }
+  }, true);
+
   // ---------- Safe localStorage State ----------
   const readJSON = (k, fallback) => {
     try {
@@ -46,33 +91,21 @@
   let transActive = false;
   const prefersReducedMotion = () => Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  // Checkout state (NO DEPOSIT!)
+  // Checkout state (NO DEPOSIT · single-step simplified form)
   let co = {
     step: 1,
     name: '',
     phone: '',
+    country: 'Egypt',
     govId: 'cairo',
-    area: '',
-    street: '',
-    building: '',
-    floor: '',
-    apartment: '',
-    landmark: '',
-    mapsInput: '',
-    lat: 30.0444,
-    lng: 31.2357,
+    fullAddress: '',
+    notes: '',
     height: 176,
     weight: 74,
     payMethod: 'cod', // 'cod' | 'instapay' | 'vodafone'
     paymentRef: '',
-    notes: '',
-    geoMsg: 'Type your district/street or drop a pin — address auto-syncs both ways.',
     placedOrder: null,
   };
-  let leafletLoaded = false;
-  let coMap = null;
-  let coMarker = null;
-  let forwardGeoTimer = null;
 
   // ---------- Live Anonymous Visitor Presence (for Owner Dashboard) ----------
   const SESSION_KEY = 'cr_session_id_v1';
@@ -183,11 +216,158 @@
 
   function getGov(id) {
     const list = getCfg().governorates || [];
-    return list.find((g) => g.id === id) || list[0] || { id: 'cairo', nameEn: 'Cairo', nameAr: 'القاهرة', fee: 70 };
+    return list.find((g) => g.id === id) || list[0] || { id: 'cairo', nameEn: 'Cairo', fee: 70 };
   }
 
-  // ---------- View Routing ----------
-  function switchView(view, productId) {
+  // ---------- Smart History, Filter Persistence & Scroll Restoration ----------
+  const NAV_STATE_KEY = 'cr_nav_state_v1';
+  if ('scrollRestoration' in history) {
+    try { history.scrollRestoration = 'manual'; } catch {}
+  }
+
+  let navDepth = 0;
+  let lastCatalogSig = '';
+  let lastAllItemsSig = '';
+  let navState = (() => {
+    try {
+      const raw = sessionStorage.getItem(NAV_STATE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    return { scrollByView: {}, filters: null };
+  })();
+  if (!navState || typeof navState !== 'object') navState = { scrollByView: {}, filters: null };
+  if (!navState.scrollByView || typeof navState.scrollByView !== 'object') navState.scrollByView = {};
+
+  function restorePersistedFilters() {
+    const f = navState.filters;
+    if (!f || typeof f !== 'object') return;
+    if (f.activeFilter) activeFilter = f.activeFilter;
+    if (f.activeSort) activeSort = f.activeSort;
+    if (typeof f.gridCols === 'number') gridCols = f.gridCols;
+    if (typeof f.filterInStock === 'boolean') filterInStock = f.filterInStock;
+    if (typeof f.filterOutStock === 'boolean') filterOutStock = f.filterOutStock;
+    if (Array.isArray(f.filterSizes)) filterSizes = f.filterSizes;
+    if (f.filterMinPrice !== undefined) filterMinPrice = f.filterMinPrice;
+    if (f.filterMaxPrice !== undefined) filterMaxPrice = f.filterMaxPrice;
+    if (f.allItemsCat) allItemsCat = f.allItemsCat;
+    if (f.allItemsSort) allItemsSort = f.allItemsSort;
+    if (typeof f.allItemsQuery === 'string') allItemsQuery = f.allItemsQuery;
+  }
+
+  function saveNavState(extra) {
+    try {
+      const key = currentView === 'product' && currentProductId ? `product:${currentProductId}` : currentView;
+      navState.scrollByView[key] = Math.max(0, Math.round(window.scrollY || window.pageYOffset || 0));
+      navState.filters = {
+        activeFilter,
+        activeSort,
+        gridCols,
+        filterInStock,
+        filterOutStock,
+        filterSizes,
+        filterMinPrice,
+        filterMaxPrice,
+        allItemsCat,
+        allItemsSort,
+        allItemsQuery,
+      };
+      if (extra && typeof extra === 'object') Object.assign(navState, extra);
+      sessionStorage.setItem(NAV_STATE_KEY, JSON.stringify(navState));
+    } catch {}
+  }
+
+  function syncFilterControlsUI() {
+    const vs = document.getElementById('vSortSelect');
+    if (vs) vs.value = activeSort;
+    const ais = document.getElementById('allItemsSort');
+    if (ais) ais.value = allItemsSort;
+    const aq = document.getElementById('allItemsSearch');
+    if (aq && aq.value !== allItemsQuery) aq.value = allItemsQuery;
+    document.querySelectorAll('#allItemsCats [data-all-cat]').forEach((b) => {
+      const on = b.dataset.allCat === allItemsCat;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    const fi = document.getElementById('fpInStock');
+    const fo = document.getElementById('fpOutStock');
+    const mn = document.getElementById('fpMinPrice');
+    const mx = document.getElementById('fpMaxPrice');
+    if (fi) fi.checked = filterInStock;
+    if (fo) fo.checked = filterOutStock;
+    if (mn) mn.value = filterMinPrice !== null && filterMinPrice !== undefined ? String(filterMinPrice) : '';
+    if (mx) mx.value = filterMaxPrice !== null && filterMaxPrice !== undefined ? String(filterMaxPrice) : '';
+    document.querySelectorAll('.sq-fpsz').forEach((b) => {
+      b.classList.toggle('active', filterSizes.includes(b.dataset.fpsz));
+    });
+  }
+
+  let scrollRestoreToken = 0;
+  function restoreScrollAfterReady(targetY, anchorCardId) {
+    const token = ++scrollRestoreToken;
+    const desired = Math.max(0, Number(targetY) || 0);
+    let attempts = 0;
+    const apply = () => {
+      if (token !== scrollRestoreToken) return;
+      if (desired > 0) {
+        window.scrollTo({ top: desired, behavior: 'instant' });
+      } else if (anchorCardId) {
+        const card = document.querySelector(`.view-panel.active [data-card-id="${CSS.escape ? CSS.escape(anchorCardId) : anchorCardId}"]`);
+        if (card) card.scrollIntoView({ block: 'center', behavior: 'instant' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+      const actual = Math.round(window.scrollY || 0);
+      attempts += 1;
+      if (desired > 0 && Math.abs(actual - desired) > 12 && attempts < 8) {
+        setTimeout(() => requestAnimationFrame(apply), 50);
+      }
+    };
+    requestAnimationFrame(() => requestAnimationFrame(apply));
+  }
+
+  function goBackFromPDP() {
+    if (navDepth > 0 && history.length > 1) {
+      history.back();
+    } else {
+      switchView('all');
+    }
+  }
+
+  // Continuously keep current view scroll saved (throttled passively)
+  let saveScrollTimer = null;
+  window.addEventListener('scroll', () => {
+    if (saveScrollTimer) return;
+    saveScrollTimer = setTimeout(() => {
+      saveScrollTimer = null;
+      saveNavState();
+    }, 150);
+  }, { passive: true });
+  window.addEventListener('pagehide', () => saveNavState());
+
+  // ---------- View Routing (Real History Push + Exact Scroll Restoration) ----------
+  function switchView(view, productId, opts) {
+    const options = opts || {};
+    const fromPop = Boolean(options.fromPop);
+    const isInitial = Boolean(options.initial);
+    const preserveScroll = Boolean(options.preserveScroll) || fromPop;
+    const prevView = currentView;
+    const prevProductId = currentProductId;
+    const prevKey = prevView === 'product' && prevProductId ? `product:${prevProductId}` : prevView;
+
+    // Persist exact scroll position & filters BEFORE leaving the previous view
+    if (!isInitial && !fromPop) {
+      saveNavState(options.anchorCardId ? { lastCardByView: { ...(navState.lastCardByView || {}), [prevKey]: options.anchorCardId } } : null);
+      const prevState = {
+        ...(history.state || {}),
+        view: prevView,
+        productId: prevProductId,
+        scrollY: navState.scrollByView[prevKey] || 0,
+        cardId: options.anchorCardId || (history.state && history.state.cardId) || null,
+        depth: navDepth,
+      };
+      try { history.replaceState(prevState, '', location.hash || `#${prevView}`); } catch {}
+    }
+
     currentView = view;
     closeMega();
     closeDrawer();
@@ -203,23 +383,84 @@
       btn.classList.toggle('active', btn.dataset.nav === view);
     });
 
+    const newKey = view === 'product' && productId ? `product:${productId}` : view;
+    const nextHash = view === 'product' && productId ? `#product/${productId}` : `#${view}`;
+
     if (view === 'product' && productId) {
       currentProductId = productId;
       renderPDP(productId);
-      history.replaceState(null, '', `#product/${productId}`);
-    } else if (view !== 'product') {
-      history.replaceState(null, '', `#${view}`);
     }
-
-    if (view === 'all') renderAllItems();
+    if (view === 'all') {
+      syncFilterControlsUI();
+      renderAllItems(false);
+    }
+    if (view === 'overview') {
+      syncFilterControlsUI();
+      renderCatalog(false);
+    }
     if (view === 'bundle') renderBundleBuilder();
     if (view === 'wishlist') renderWishlist();
     if (view === 'fit') updateFitFinder();
 
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (!fromPop) {
+      const nextState = {
+        view,
+        productId: view === 'product' ? productId : null,
+        scrollY: preserveScroll ? (navState.scrollByView[newKey] || 0) : 0,
+        depth: isInitial ? 0 : navDepth + 1,
+      };
+      try {
+        if (isInitial) {
+          history.replaceState(nextState, '', nextHash);
+        } else if (location.hash !== nextHash) {
+          navDepth += 1;
+          nextState.depth = navDepth;
+          history.pushState(nextState, '', nextHash);
+        } else {
+          history.replaceState(nextState, '', nextHash);
+        }
+      } catch {}
+    }
+
+    if (preserveScroll) {
+      const savedY = typeof options.scrollY === 'number'
+        ? options.scrollY
+        : (navState.scrollByView[newKey] || 0);
+      const savedCardId = (navState.lastCardByView && navState.lastCardByView[newKey]) || options.anchorCardId || null;
+      restoreScrollAfterReady(savedY, savedCardId);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
     syncHeaderState();
     recordPresence(view === 'product' ? `product:${productId}` : view);
   }
+
+  window.addEventListener('popstate', (ev) => {
+    const st = ev.state;
+    let targetView = st?.view;
+    let targetProd = st?.productId || null;
+    if (!targetView) {
+      const h = location.hash.replace(/^#/, '');
+      if (h.startsWith('product/')) {
+        targetView = 'product';
+        targetProd = h.slice(8);
+      } else if (['all', 'bundle', 'wishlist', 'fit', 'support', 'overview'].includes(h)) {
+        targetView = h;
+      } else {
+        targetView = 'overview';
+      }
+    }
+    if (typeof st?.depth === 'number') navDepth = st.depth;
+    const savedKey = targetView === 'product' && targetProd ? `product:${targetProd}` : targetView;
+    const targetScrollY = typeof st?.scrollY === 'number' ? st.scrollY : (navState.scrollByView[savedKey] || 0);
+    switchView(targetView, targetProd, {
+      fromPop: true,
+      preserveScroll: true,
+      scrollY: targetScrollY,
+      anchorCardId: st?.cardId || null,
+    });
+  });
 
   // ---------- Header, Mega-Menu, Mobile Drawer ----------
   const vHeader = document.getElementById('vHeader');
@@ -304,11 +545,13 @@
   }
 
   // ---------- Exact Statiq 4:5 Borderless Product Card ----------
-  function productCardHTML(p) {
+  function productCardHTML(p, cardIdx) {
     const stockSum = totalStock(p);
     const isOut = stockSum <= 0;
     const isWished = wishlist.includes(p.id);
-    const hasBack = !!p.backImg;
+    const hasBack = hasValidBackImg(p);
+    const frontSrc = safeImgUrl(p.frontImg);
+    const eager = typeof cardIdx === 'number' && cardIdx < 6;
     const hasDiscount = p.compareAt && Number(p.compareAt) > Number(p.price);
     const pctOff = hasDiscount ? Math.round(((p.compareAt - p.price) / p.compareAt) * 100) : 0;
     const tracked = p.inventoryTracked !== false;
@@ -316,7 +559,7 @@
 
     const chips = [];
     if (isOut) {
-      chips.push(`<span class="sq-chip out">Sold out</span>`);
+      chips.push(`<span class="sq-chip out">SOLD OUT</span>`);
     } else {
       if (p.isNew) chips.push(`<span class="sq-chip">New</span>`);
       if (tracked && stockSum <= 6) chips.push(`<span class="sq-chip low">Only ${stockSum} left</span>`);
@@ -324,13 +567,14 @@
     }
 
     const compare = hasDiscount ? `<span class="sq-price-was">${money(p.compareAt)}.00</span>` : '';
+    const isFallback = frontSrc === FALLBACK_PRODUCT_IMG;
 
     return `
       <article class="sq-card" data-card-id="${esc(p.id)}">
         <div class="sq-media ${hasBack ? 'has-back' : ''}" data-open-pdp="${esc(p.id)}">
           ${chips.length ? `<div class="sq-chips">${chips.join('')}</div>` : ''}
-          <img src="${esc(p.frontImg)}" alt="${esc(p.nameEn)}" class="sq-img sq-img-front" loading="lazy" decoding="async" />
-          ${hasBack ? `<img src="${esc(p.backImg)}" alt="${esc(p.nameEn)} back" class="sq-img-back" loading="lazy" decoding="async" />` : ''}
+          <img src="${esc(frontSrc)}" alt="${esc(p.nameEn)}" width="640" height="800" class="sq-img sq-img-front${isFallback ? ' is-img-fallback' : ''}" ${eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async" />
+          ${hasBack ? `<img data-back-src="${esc(p.backImg)}" alt="${esc(p.nameEn)} back" width="640" height="800" class="sq-img-back" decoding="async" />` : ''}
           ${!isOut ? `
             <button type="button" class="sq-quick-btn" data-qa-toggle aria-label="Quick add size">+</button>
             <div class="v-qa-bar">
@@ -827,15 +1071,41 @@
     }
   }
 
+  function scheduleInstagramLoad() {
+    const el = document.getElementById('sqIgGrid');
+    if (!el || igLoadedOnce) return;
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect();
+          renderInstagramGrid();
+        }
+      }, { rootMargin: '450px 0px' });
+      io.observe(el);
+    } else {
+      setTimeout(renderInstagramGrid, 1500);
+    }
+  }
+
   function renderHome() {
     renderCatalog();
     renderOnModel();
-    renderInstagramGrid();
+    scheduleInstagramLoad();
     renderBundleOffersStrip();
   }
 
-  function renderCatalog() {
+  function renderCatalog(force = true) {
     const all = getProducts();
+    const sig = `${all.length}|${activeFilter}|${activeSort}|${gridCols}|${filterInStock}|${filterOutStock}|${filterSizes.join(',')}|${filterMinPrice}|${filterMaxPrice}`;
+    const grid = document.getElementById('vCatalogGrid');
+    if (!force && grid && grid.children.length > 0 && sig === lastCatalogSig) {
+      document.querySelectorAll('.sq-vbtn').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.cols) === gridCols);
+      });
+      return;
+    }
+    lastCatalogSig = sig;
+
     const inCnt = all.filter((p) => totalStock(p) > 0).length;
     const outCnt = all.length - inCnt;
     const fi = document.getElementById('fpInCount');
@@ -866,12 +1136,11 @@
     else if (activeSort === 'za') list.sort((a, b) => String(b.nameEn).localeCompare(String(a.nameEn)));
     else list.sort((a, b) => (a.featured || 99) - (b.featured || 99));
 
-    const grid = document.getElementById('vCatalogGrid');
     if (grid) {
       grid.className = `sq-grid cols-${gridCols}`;
       grid.innerHTML = list.length
-        ? list.map(productCardHTML).join('')
-        : `<div style="grid-column:1/-1;text-align:center;padding:56px 16px;color:var(--text-muted);">No crewnecks match these filters. <button type="button" id="emptyClearFilterBtn" style="color:#000;text-decoration:underline;margin-left:6px;">Clear filters</button></div>`;
+        ? list.map((p, idx) => productCardHTML(p, idx)).join('')
+        : `<div style="grid-column:1/-1;text-align:center;padding:56px 16px;color:var(--text-muted);">No products match these filters. <button type="button" id="emptyClearFilterBtn" style="color:#000;text-decoration:underline;margin-left:6px;">Clear filters</button></div>`;
       document.getElementById('emptyClearFilterBtn')?.addEventListener('click', clearAllFilters);
     }
 
@@ -936,11 +1205,39 @@
         }
       });
     }
-    const wearWith = getProducts().find((x) => x.id !== p.id && !x.imagePending && totalStock(x) > 0) || getProducts().find((x) => x.id !== p.id && totalStock(x) > 0);
-    const completeLook = getProducts().filter((x) => x.id !== p.id && x.id !== wearWith?.id && !x.imagePending).slice(0, 2);
-    const moreItems = getProducts().filter((x) => x.id !== p.id).slice(0, 4);
+    const pCats = Array.isArray(p.category) ? p.category : [];
+    const primaryCat = pCats[0] || '';
+    const allProducts = getProducts();
+    const pIdx = allProducts.findIndex((x) => x.id === p.id);
+
+    // Smart category-matched Related Products (excludes current product, deduplicated, prefers in-stock)
+    function getRelatedProducts(count) {
+      const seen = new Set([p.id]);
+      const scored = [];
+      allProducts.forEach((cand, idx) => {
+        if (!cand || seen.has(cand.id)) return;
+        seen.add(cand.id);
+        const cCats = Array.isArray(cand.category) ? cand.category : [];
+        let score = 0;
+        if (primaryCat && cCats[0] === primaryCat) score += 4;
+        for (const c of cCats) {
+          if (pCats.includes(c)) score += 2;
+        }
+        if (totalStock(cand) > 0) score += 1.5;
+        if (cand.frontImg && !failedImgUrls.has(cand.frontImg)) score += 0.5;
+        // Deterministic rotation relative to current product index so each PDP feels fresh
+        const dist = pIdx >= 0 ? (idx - pIdx + allProducts.length) % allProducts.length : idx;
+        scored.push({ cand, score, dist });
+      });
+      scored.sort((a, b) => b.score - a.score || a.dist - b.dist);
+      return scored.slice(0, count).map((x) => x.cand);
+    }
+
+    const wearWith = allProducts.find((x) => x.id !== p.id && !x.imagePending && totalStock(x) > 0) || allProducts.find((x) => x.id !== p.id && totalStock(x) > 0);
+    const completeLook = allProducts.filter((x) => x.id !== p.id && x.id !== wearWith?.id && !x.imagePending).slice(0, 2);
+    const moreItems = getRelatedProducts(4);
     const sizeNames = { M: 'Medium', L: 'Large', XL: 'XL', XXL: 'XXL' };
-    const catLabel = (p.category?.[0] || 'crewnecks').replace('-', ' & ').replace(/\b\w/g, (c) => c.toUpperCase());
+    const catLabel = (p.category?.[0] || 'all').replace('-', ' & ').replace(/\b\w/g, (c) => c.toUpperCase());
     const tracked = p.inventoryTracked !== false;
 
     root.innerHTML = `
@@ -949,11 +1246,11 @@
           <!-- LEFT STICKY COLUMN -->
           <div class="sq-pdp-left">
             <div class="sq-pdp-back-wrap">
-              <button type="button" class="sq-pdp-back" data-nav="overview">← Back</button>
+              <button type="button" class="sq-pdp-back" id="pdpSmartBackBtn">← Back</button>
               <div class="sq-pdp-crumb" style="margin-top:12px;">
                 <button type="button" data-nav="overview">Shop</button>
                 <span>/</span>
-                <button type="button" data-mega-filter="${esc(p.category?.[0] || 'all')}">${esc(catLabel)}</button>
+                <button type="button" data-nav="all">All Products</button>
                 <span>/</span>
                 <span class="sq-crumb-cur">${esc(p.nameEn)}</span>
               </div>
@@ -1030,7 +1327,7 @@
                 </div>
               </div>
               <div>
-                <div class="sq-opt-lbl">Size <strong id="pdpSzLbl">${isOut ? 'Sold out' : (sizeNames[pdpSelectedSize] || pdpSelectedSize)}</strong></div>
+                <div class="sq-opt-lbl">Size <strong id="pdpSzLbl">${isOut ? 'SOLD OUT' : (sizeNames[pdpSelectedSize] || pdpSelectedSize)}</strong></div>
                 <div class="sq-sz-grid" id="pdpSzGrid">
                   ${SIZES.map((sz) => {
                     const qty = Number(p.stock?.[sz] ?? 0);
@@ -1046,7 +1343,7 @@
             <div class="sq-pdp-cta-block" style="display:flex;flex-direction:column;gap:12px;">
               <div class="sq-pdp-cta-row">
                 <button type="button" class="sq-pdp-atc pill" id="pdpAddBtn" ${isOut ? 'disabled' : ''}>
-                  ${isOut ? 'Sold out' : 'Add to bag'}
+                  ${isOut ? 'SOLD OUT' : 'ADD TO CART'}
                 </button>
                 <button type="button" class="sq-pdp-fav-sq ${isWished ? 'active' : ''}" data-wish="${esc(p.id)}" aria-label="Save to favorites">
                   <svg viewBox="0 0 24 24"><path d="M12 20.2l-1.4-1.28C5.4 14.3 2 11.2 2 7.4 2 4.4 4.4 2 7.4 2c1.7 0 3.3.8 4.6 2.1A6 6 0 0116.6 2C19.6 2 22 4.4 22 7.4c0 3.8-3.4 6.9-8.6 11.52L12 20.2z"/></svg>
@@ -1070,7 +1367,7 @@
             <div class="sq-complete-grid">
               ${completeLook.map((item) => `
                 <div class="sq-complete-card">
-                  <img src="${esc(item.frontImg)}" alt="${esc(item.nameEn)}" loading="lazy" data-open-pdp="${esc(item.id)}" />
+                  <img src="${esc(safeImgUrl(item.frontImg))}" alt="${esc(item.nameEn)}" width="320" height="400" loading="lazy" decoding="async" data-open-pdp="${esc(item.id)}" />
                   <div>
                     <strong data-open-pdp="${esc(item.id)}">${esc(item.nameEn)}</strong>
                     <span>${money(item.price)}.00 · 100% Cotton</span>
@@ -1080,11 +1377,15 @@
             </div>
           </section>` : ''}
 
-        <!-- MORE FROM THE DROP (4-COL GRID) -->
-        <section class="sq-pdp-more">
-          <h2>More from the drop</h2>
-          <div class="v-grid-4">${moreItems.map(productCardHTML).join('')}</div>
-        </section>
+        <!-- YOU MAY ALSO LIKE (Category-matched 4-COL GRID) -->
+        ${moreItems.length ? `
+        <section class="sq-pdp-more" aria-label="You may also like">
+          <div class="sq-pdp-more-head">
+            <h2>YOU MAY ALSO LIKE</h2>
+            <span class="sq-pdp-more-sub">Picked from the same collection</span>
+          </div>
+          <div class="v-grid-4">${moreItems.map((item, idx) => productCardHTML(item, idx + 6)).join('')}</div>
+        </section>` : ''}
       </div>
 
       <!-- Sticky Mobile Buy Bar -->
@@ -1093,7 +1394,7 @@
           <strong>${esc(p.nameEn)}</strong>
           <span id="pdpMobMeta">${money(p.price)}.00 · ${esc(pdpSelectedSize)}</span>
         </div>
-        <button type="button" id="pdpMobAddBtn" ${isOut ? 'disabled' : ''}>${isOut ? 'Sold out' : 'Add to bag'}</button>
+        <button type="button" id="pdpMobAddBtn" ${isOut ? 'disabled' : ''}>${isOut ? 'SOLD OUT' : 'ADD TO CART'}</button>
       </div>
     `;
 
@@ -1202,53 +1503,42 @@
     const doAdd = () => { if (!isOut) addToCart(p.id, pdpSelectedSize, pdpSelectedColor); };
     document.getElementById('pdpAddBtn')?.addEventListener('click', doAdd);
     document.getElementById('pdpMobAddBtn')?.addEventListener('click', doAdd);
+    document.getElementById('pdpSmartBackBtn')?.addEventListener('click', goBackFromPDP);
     document.getElementById('pdpSizeGuideBtn')?.addEventListener('click', openSizeGuideModal);
     document.getElementById('pdpShippingBtn')?.addEventListener('click', () => {
       document.getElementById('shippingModal')?.classList.add('open');
     });
   }
 
-  // ---------- 1-Second 4-Font Graffiti Product Transition Overlay ----------
-  function openProductWithTransition(productId) {
+  // ---------- Snappy Branded Product Navigation (preserves scroll anchor) ----------
+  function openProductWithTransition(productId, anchorCardId) {
     if (!productId) return;
+    const navOpts = anchorCardId ? { anchorCardId } : undefined;
     if (prefersReducedMotion()) {
-      switchView('product', productId);
+      switchView('product', productId, navOpts);
       return;
     }
     const overlay = document.getElementById('sqTransOverlay');
     const word = document.getElementById('sqTransWord');
     if (!overlay || !word) {
-      switchView('product', productId);
+      switchView('product', productId, navOpts);
       return;
     }
     if (transActive) return;
     transActive = true;
-    const wfClasses = ['wf-0', 'wf-1', 'wf-2', 'wf-3'];
-    let step = 0;
-    word.classList.remove(...wfClasses, 'stamp-in');
-    word.classList.add(wfClasses[0]);
+    word.classList.remove('wf-0', 'wf-1', 'wf-2', 'wf-3', 'stamp-in');
+    word.classList.add('wf-0');
     overlay.classList.add('active');
     overlay.setAttribute('aria-hidden', 'false');
 
-    const cycle = setInterval(() => {
-      step += 1;
-      if (step < wfClasses.length) {
-        word.classList.remove(...wfClasses, 'stamp-in');
-        word.classList.add(wfClasses[step]);
-        void word.offsetWidth;
-        word.classList.add('stamp-in');
-      }
-    }, 235);
-
     setTimeout(() => {
-      clearInterval(cycle);
-      switchView('product', productId);
-      setTimeout(() => {
+      switchView('product', productId, navOpts);
+      requestAnimationFrame(() => {
         overlay.classList.remove('active');
         overlay.setAttribute('aria-hidden', 'true');
         transActive = false;
-      }, 160);
-    }, 960);
+      });
+    }, 180);
   }
 
   // ---------- Graffiti Intro Splash Overlay (cycles 4 graffiti fonts) ----------
@@ -1283,7 +1573,7 @@
       e.stopPropagation();
       dismiss();
     });
-    setTimeout(dismiss, prefersReducedMotion() ? 900 : 2200);
+    setTimeout(dismiss, prefersReducedMotion() ? 600 : 1150);
   })();
 
   // ---------- Wishlist ----------
@@ -1307,7 +1597,7 @@
   let allItemsQuery = '';
   let allItemsBound = false;
 
-  function renderAllItems() {
+  function renderAllItems(force = true) {
     const grid = document.getElementById('allItemsGrid');
     if (!grid) return;
 
@@ -1315,11 +1605,13 @@
       allItemsBound = true;
       document.getElementById('allItemsSearch')?.addEventListener('input', (e) => {
         allItemsQuery = (e.target.value || '').trim().toLowerCase();
-        renderAllItems();
+        saveNavState();
+        renderAllItems(true);
       });
       document.getElementById('allItemsSort')?.addEventListener('change', (e) => {
         allItemsSort = e.target.value || 'featured';
-        renderAllItems();
+        saveNavState();
+        renderAllItems(true);
       });
       document.querySelectorAll('#allItemsCats [data-all-cat]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1329,19 +1621,29 @@
             b.classList.toggle('active', on);
             b.setAttribute('aria-selected', on ? 'true' : 'false');
           });
-          renderAllItems();
+          saveNavState();
+          renderAllItems(true);
         });
       });
     }
 
     const all = getProducts();
+    const sig = `${all.length}|${allItemsCat}|${allItemsSort}|${allItemsQuery}|${gridCols}`;
+    if (!force && grid.children.length > 0 && sig === lastAllItemsSig) {
+      document.querySelectorAll('.sq-vbtn').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.cols) === gridCols);
+      });
+      return;
+    }
+    lastAllItemsSig = sig;
+
     let list = [...all];
     if (allItemsCat !== 'all') {
       list = list.filter((p) => (p.category || []).includes(allItemsCat));
     }
     if (allItemsQuery) {
       list = list.filter((p) => {
-        const hay = `${p.nameEn || ''} ${p.nameAr || ''} ${p.sku || ''} ${(p.category || []).join(' ')}`.toLowerCase();
+        const hay = `${p.nameEn || ''} ${p.sku || ''} ${(p.category || []).join(' ')}`.toLowerCase();
         return hay.includes(allItemsQuery);
       });
     }
@@ -1358,11 +1660,11 @@
     const sup = document.getElementById('allItemsSup');
     const cnt = document.getElementById('allItemsCount');
     if (sup) sup.textContent = String(list.length);
-    if (cnt) cnt.textContent = `${list.length} ${list.length === 1 ? 'item' : 'items'}`;
+    if (cnt) cnt.textContent = `${list.length} ${list.length === 1 ? 'product' : 'products'}`;
 
     grid.innerHTML = list.length
-      ? list.map(productCardHTML).join('')
-      : `<div class="panel-card" style="grid-column:1/-1;text-align:center;padding:3rem;"><strong>No matching items found</strong><p style="color:var(--text-muted);font-size:0.86rem;margin:0.4rem 0 1rem;">Try clearing your search or choosing another category.</p><button type="button" class="btn btn-primary btn-sm" id="allItemsResetBtn">Reset Filters</button></div>`;
+      ? list.map((p, idx) => productCardHTML(p, idx)).join('')
+      : `<div class="panel-card" style="grid-column:1/-1;text-align:center;padding:3rem;"><strong>No matching products found</strong><p style="color:var(--text-muted);font-size:0.86rem;margin:0.4rem 0 1rem;">Try clearing your search or choosing another category.</p><button type="button" class="btn btn-primary btn-sm" id="allItemsResetBtn">Reset Filters</button></div>`;
 
     document.getElementById('allItemsResetBtn')?.addEventListener('click', () => {
       allItemsCat = 'all';
@@ -1374,7 +1676,8 @@
         b.classList.toggle('active', on);
         b.setAttribute('aria-selected', on ? 'true' : 'false');
       });
-      renderAllItems();
+      saveNavState();
+      renderAllItems(true);
     });
   }
 
@@ -1423,7 +1726,7 @@
     updateBadges();
     renderCart();
     toast(`Added ${p.nameEn} (${size})`);
-    openCart();
+    openCart(true);
   }
 
   function upsertCustomCartItem(item, editIdx) {
@@ -1434,54 +1737,125 @@
     renderCart();
   }
 
+  function renderCartRecommendations() {
+    const track = document.getElementById('cartRecsTrack');
+    const section = document.getElementById('cartRecsSection');
+    if (!track || !section) return;
+    const inBagIds = new Set(cart.map((it) => it.id));
+    const prods = getProducts().filter((p) => !inBagIds.has(p.id) && totalStock(p) > 0).slice(0, 6);
+    if (!prods.length) {
+      section.style.display = 'none';
+      return;
+    }
+    section.style.display = 'block';
+    track.innerHTML = prods.map((p) => `
+      <article class="sq-rec-card">
+        <div class="sq-rec-media">
+          <img src="${esc(p.frontImg)}" alt="${esc(p.nameEn)}" loading="lazy" decoding="async" data-rec-view="${esc(p.id)}" />
+          <button type="button" class="sq-rec-quick" data-rec-add="${esc(p.id)}" aria-label="Quick add ${esc(p.nameEn)}">+</button>
+        </div>
+        <strong class="sq-rec-title" data-rec-view="${esc(p.id)}">${esc(p.nameEn)}</strong>
+        <span class="sq-rec-price">${money(p.price)}.00</span>
+        <button type="button" class="sq-rec-btn" data-rec-view="${esc(p.id)}">VIEW PRODUCT</button>
+      </article>
+    `).join('');
+
+    track.querySelectorAll('[data-rec-view]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const pid = el.dataset.recView;
+        closeOverlay('cartDrawer');
+        if (pid) openProductWithTransition(pid);
+      });
+    });
+    track.querySelectorAll('[data-rec-add]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const pid = btn.dataset.recAdd;
+        const prod = getProducts().find((x) => x.id === pid);
+        const sz = SIZES.find((s) => Number(prod?.stock?.[s] ?? 0) > 0) || 'L';
+        if (pid) addToCart(pid, sz);
+      });
+    });
+  }
+
+  let cartSeeAllBound = false;
   function renderCart() {
     const body = document.getElementById('cartBody');
     const t = cartTotals();
     updateBadges();
+    const headTitle = document.getElementById('cartHeadTitle');
+    if (headTitle && headTitle.textContent.startsWith('Your bag')) {
+      headTitle.textContent = `Your bag (${t.qty})`;
+    }
 
     // Bundle Progress Bar (2 -> 3 -> 4)
     const barTxt = document.getElementById('shipBarText');
     const barFill = document.getElementById('shipBarFill');
-    const upsell = document.getElementById('cartUpsellBox');
     if (barTxt && barFill) {
+      barFill.classList.remove('is-unlocked');
       if (t.qty === 0) {
-        barTxt.textContent = '2-Pack LE 1,740 + FREE Shipping · COD · Inspect on Delivery';
+        barTxt.innerHTML = 'Pick 2 pieces for LE 1,740 — <span class="sq-bar-green">save LE 160 + FREE Shipping</span>';
         barFill.style.width = '0%';
       } else if (t.qty === 1) {
-        barTxt.textContent = 'Add 1 more piece for DUO 2-Pack (LE 1,740 + FREE Ship)!';
+        barTxt.innerHTML = 'Add 1 more for <span class="sq-bar-green">only +LE 790</span> — <span class="sq-bar-green">save LE 160 + FREE Shipping!</span>';
         barFill.style.width = '50%';
       } else if (t.qty === 2) {
-        barTxt.textContent = '🎉 DUO unlocked! FREE Shipping + LE 160 OFF active';
+        barTxt.innerHTML = '<span class="sq-bar-green">Saved LE 160 + FREE Shipping!</span> Add 1 more for <span class="sq-bar-green">only +LE 760</span>';
         barFill.style.width = '100%';
+        barFill.classList.add('is-unlocked');
       } else if (t.qty === 3) {
-        barTxt.textContent = '🎉 TRIO unlocked! FREE Shipping + LE 350 OFF active';
+        barTxt.innerHTML = '<span class="sq-bar-green">Saved LE 350 + FREE Shipping!</span> Add 1 more for <span class="sq-bar-green">only +LE 700</span>';
         barFill.style.width = '100%';
+        barFill.classList.add('is-unlocked');
       } else {
-        barTxt.textContent = `🎉 ${t.packLabel} active! FREE Shipping + ${money(t.discount)} OFF`;
+        barTxt.innerHTML = `<span class="sq-bar-green">BEST DEAL unlocked: ${money(t.discount)} OFF + FREE Shipping!</span>`;
         barFill.style.width = '100%';
+        barFill.classList.add('is-unlocked');
       }
     }
-    if (upsell) {
-      if (t.qty === 1 || t.qty === 2 || t.qty === 3) {
-        const msg = t.qty === 1 ? 'Add 1 more → LE 1,740 + Free Ship' : (t.qty === 2 ? 'Add 1 more → LE 350 OFF + Free Ship' : 'Add 1 more → LE 600 OFF!');
-        upsell.style.display = 'flex';
-        upsell.innerHTML = `<span>${msg}</span><button type="button" data-tier-jump="${t.qty + 1}">Upgrade</button>`;
+
+    // Highlighted Savings Card (real bundle savings instead of fake points)
+    const savCard = document.getElementById('cartSavingsCard');
+    const savTitle = document.getElementById('cartSavingsTitle');
+    const savSub = document.getElementById('cartSavingsSub');
+    if (savCard && savTitle && savSub) {
+      savCard.classList.toggle('is-active', t.discount > 0);
+      if (t.discount > 0) {
+        savTitle.textContent = `You're saving ${money(t.discount)} + Free Shipping`;
+        savSub.textContent = `${t.packLabel || 'Bundle deal'} applied automatically · Pay on delivery`;
+      } else if (t.qty === 1) {
+        savTitle.textContent = 'Get your 2nd piece for just LE 790 + FREE Shipping';
+        savSub.textContent = 'Instead of LE 950 — instant LE 160 OFF on your bag';
       } else {
-        upsell.style.display = 'none';
+        savTitle.textContent = '2 pieces for LE 1,740 — Save LE 160 + FREE Shipping';
+        savSub.textContent = '1 pc LE 950 · 2 pcs LE 1,740 · 3 pcs LE 2,500 · 4 pcs LE 3,200';
+      }
+    }
+
+    // Outline Button ("SEE ALL ITEMS" / "ADD 1 MORE")
+    const seeAllBtn = document.getElementById('cartSeeAllBtn');
+    if (seeAllBtn) {
+      seeAllBtn.textContent = t.qty === 1 ? 'GET 2ND PIECE FOR LE 790 →' : `SEE ALL PRODUCTS (${getProducts().length})`;
+      if (!cartSeeAllBound) {
+        cartSeeAllBound = true;
+        seeAllBtn.addEventListener('click', () => {
+          closeOverlay('cartDrawer');
+          switchView('all');
+        });
       }
     }
 
     if (body) {
       if (!cart.length) {
-        body.innerHTML = `<div style="text-align:center;padding:2.5rem 1rem;color:var(--text-muted);"><strong style="display:block;color:var(--ink);margin-bottom:0.35rem;">Your bag is empty</strong><span style="font-size:0.84rem;">Add a 420 GSM crewneck or build a bundle to save up to LE 600.</span></div>`;
+        body.innerHTML = `<div class="sq-basket-empty"><strong>Your bag is empty</strong><span>Pick any crewneck — get 2 for LE 1,740 with Free Shipping.</span></div>`;
       } else {
         body.innerHTML = cart.map((it, i) => `
-          <div class="cart-item">
-            <img src="${esc(it.previewFront || it.img || 'assets/products/cr-39-front.webp')}" alt="${esc(it.name)}" />
+          <div class="cart-item sq-basket-item">
+            <img src="${esc(it.previewFront || it.img || 'assets/products/cr-39-front.webp')}" alt="${esc(it.name)}" decoding="async" />
             <div>
               <strong>${esc(it.name)}</strong>
-              <div class="ci-meta">Size ${esc(it.size)}${it.custom ? ` · ${esc(it.colorName || 'Custom')}` : ''}</div>
-              <div class="ci-price">${money((Number(it.price) || 950) * (Number(it.qty) || 1))}</div>
+              <div class="ci-meta">${esc(it.size)}${it.colorName ? ` · ${esc(it.colorName)}` : ''}</div>
+              <div class="ci-price">${money((Number(it.price) || 950) * (Number(it.qty) || 1))}.00</div>
               <div class="ci-actions">
                 <div class="qty-pill">
                   <button type="button" data-ci-dec="${i}">−</button>
@@ -1490,7 +1864,7 @@
                 </div>
                 <div style="display:flex;gap:0.6rem;font-size:0.74rem;">
                   ${it.custom ? `<button type="button" data-ci-edit="${i}" style="text-decoration:underline;">Edit</button>` : ''}
-                  <button type="button" data-ci-rm="${i}" style="color:var(--sale);font-weight:600;">Remove</button>
+                  <button type="button" data-ci-rm="${i}" class="sq-rm-btn">Remove</button>
                 </div>
               </div>
             </div>
@@ -1498,26 +1872,48 @@
       }
     }
 
+    const totalsBox = document.getElementById('cartTotalsBox');
     const cs = document.getElementById('cartSub');
     const cdr = document.getElementById('cartDiscRow');
+    const cdl = document.getElementById('cartDiscLabel');
     const cd = document.getElementById('cartDisc');
     const ct = document.getElementById('cartTotal');
     const cb = document.getElementById('checkoutBtn');
-    if (cs) cs.textContent = money(t.subtotal);
+
+    if (totalsBox) totalsBox.style.display = cart.length ? 'flex' : 'none';
+    if (cs) {
+      cs.textContent = `${money(t.subtotal)}.00`;
+      cs.classList.toggle('sq-strike', t.discount > 0);
+    }
     if (cdr && cd) {
       cdr.style.display = t.discount > 0 ? 'flex' : 'none';
-      cd.textContent = `- ${money(t.discount)}`;
+      if (cdl) cdl.textContent = `Savings${t.packLabel ? ` (${t.packLabel})` : ''}`;
+      cd.textContent = `- ${money(t.discount)}.00`;
     }
-    if (ct) ct.textContent = money(t.total);
-    if (cb) cb.disabled = cart.length === 0;
+    if (ct) ct.textContent = `${money(t.total)}.00`;
+    if (cb) {
+      cb.disabled = cart.length === 0;
+      cb.textContent = cart.length ? `CHECKOUT · ${money(t.total)}.00` : 'CHECKOUT';
+    }
+
+    renderCartRecommendations();
   }
 
-  function openCart() {
+  function syncBodyScrollLock() {
+    const anyOpen = Boolean(document.querySelector('.overlay-root.open, #lbOverlay.open'));
+    document.body.style.overflow = anyOpen ? 'hidden' : '';
+  }
+
+  function openCart(justAdded = false) {
+    const title = document.getElementById('cartHeadTitle');
+    if (title) title.textContent = justAdded === true ? 'Added to basket' : `Your bag (${cartTotals().qty})`;
     renderCart();
     document.getElementById('cartDrawer')?.classList.add('open');
+    syncBodyScrollLock();
   }
   function closeOverlay(id) {
     document.getElementById(id)?.classList.remove('open');
+    syncBodyScrollLock();
   }
 
   // ---------- Bundle Builder (2 / 3 / 4) ----------
@@ -1668,24 +2064,215 @@
   document.getElementById('searchInput')?.addEventListener('input', (e) => renderSearchResults(e.target.value));
 
   // ---------- Track Order & Return Request ----------
-  document.getElementById('trackForm')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const code = (document.getElementById('trackInput')?.value || '').trim().toUpperCase();
+  const TRACK_STEPS = [
+    { idx: 1, en: 'Received' },
+    { idx: 2, en: 'Confirmed' },
+    { idx: 3, en: 'Preparing' },
+    { idx: 4, en: 'Shipped' },
+    { idx: 5, en: 'Delivered' },
+  ];
+
+  function normTrackCode(raw) {
+    return String(raw || '')
+      .trim()
+      .replace(/^#+/, '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  function stepFromStageOrStatus(stageOrStatus) {
+    const s = String(stageOrStatus || '').toUpperCase();
+    if (s.includes('12_DELIVERED') || s.includes('DELIVERED')) return 5;
+    if (s.includes('10_SENT') || s.includes('11_SHIPPED') || s.includes('SHIPPED') || s.includes('ENJAD')) return 4;
+    if (s.includes('05_') || s.includes('06_') || s.includes('07_') || s.includes('08_') || s.includes('09_') || s.includes('PREPAR') || s.includes('PRODUCTION')) return 3;
+    if (s.includes('04_CONFIRMED') || s === 'CONFIRMED') return 2;
+    return 1;
+  }
+
+  function renderTrackingCard(resEl, data, sourceLabel) {
+    const isCancelled = Boolean(data.isCancelled);
+    const isReturned = Boolean(data.isReturned);
+    const stepIndex = Math.max(1, Math.min(5, Number(data.stepIndex) || stepFromStageOrStatus(data.stage || data.status)));
+    const statusText = isCancelled
+      ? 'Cancelled'
+      : isReturned
+        ? 'Returned'
+        : (data.statusLabelEn || data.status || TRACK_STEPS[stepIndex - 1]?.en || 'Order Received');
+    const pillClass = isCancelled || isReturned
+      ? 'cr-track-pill danger'
+      : stepIndex >= 4
+        ? 'cr-track-pill green'
+        : 'cr-track-pill';
+    const items = Array.isArray(data.items) ? data.items : [];
+    const timeline = Array.isArray(data.timeline) ? data.timeline.slice(-8).reverse() : [];
+    const payLabel = String(data.paymentMethod || data.payMethod || 'COD').toUpperCase();
+    const nicePay = payLabel === 'COD' ? 'Cash on Delivery' : payLabel.includes('INSTA') ? 'InstaPay' : payLabel.includes('VF') || payLabel.includes('VODA') ? 'Vodafone Cash' : payLabel;
+
+    resEl.innerHTML = `
+      <div class="cr-track-card">
+        <div class="cr-track-head">
+          <div>
+            <span class="cr-track-kicker">${esc(sourceLabel)}</span>
+            <strong class="cr-track-code">${esc(data.orderNumber || data.code || '')}</strong>
+          </div>
+          <span class="${pillClass}">${esc(statusText)}</span>
+        </div>
+
+        ${!isCancelled && !isReturned ? `
+          <div class="cr-track-steps" aria-label="Order progress">
+            ${TRACK_STEPS.map((st) => `
+              <div class="cr-track-step ${st.idx < stepIndex ? 'done' : ''} ${st.idx === stepIndex ? 'current' : ''}">
+                <span class="cr-track-dot">${st.idx < stepIndex ? '✓' : st.idx}</span>
+                <span class="cr-track-step-lbl">${esc(st.en)}</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        ${data.trackingCode ? `
+          <div class="cr-track-awb">
+            <div>
+              <span class="cr-track-awb-lbl">${esc(data.courier ? `${data.courier} Tracking #` : 'Tracking Number')}</span>
+              <strong>${esc(data.trackingCode)}</strong>
+            </div>
+            <button type="button" class="cr-track-copy" data-copy-track="${esc(data.trackingCode)}">Copy</button>
+          </div>
+        ` : ''}
+
+        ${data.publicNote ? `
+          <div class="cr-track-note">${esc(data.publicNote)}</div>
+        ` : ''}
+
+        <div class="cr-track-meta">
+          ${data.customerFirstName || data.name ? `<span><strong>Name:</strong> ${esc(data.customerFirstName || data.name)}</span>` : ''}
+          ${data.governorate ? `<span><strong>Gov:</strong> ${esc(data.governorate)}</span>` : ''}
+          <span><strong>Payment:</strong> ${esc(nicePay)}</span>
+          ${data.total ? `<span><strong>Total:</strong> ${money(data.total)}</span>` : ''}
+        </div>
+
+        ${items.length ? `
+          <div class="cr-track-items">
+            ${items.map((x) => `
+              <div class="cr-track-item">
+                <span>${esc(x.name || 'CREATIVE Piece')}${x.size ? ` · Size ${esc(x.size)}` : ''}${x.color ? ` · ${esc(x.color)}` : ''}</span>
+                <strong>×${esc(x.qty || 1)}</strong>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        ${timeline.length ? `
+          <div class="cr-track-tl">
+            <div class="cr-track-tl-title">Updates</div>
+            ${timeline.map((ev) => {
+              const rawLbl = String(ev.label || '').trim();
+              const hasArabic = /[\u0600-\u06FF]/.test(rawLbl);
+              const safeLbl = (!rawLbl || hasArabic)
+                ? String(ev.stage || 'Order updated').replace(/^\d+_/, '').replace(/_/g, ' ')
+                : rawLbl;
+              return `
+              <div class="cr-track-tl-row">
+                <span>${esc(safeLbl)}</span>
+                <time>${ev.at ? esc(new Date(ev.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })) : ''}</time>
+              </div>`;
+            }).join('')}
+          </div>
+        ` : ''}
+      </div>`;
+
+    resEl.querySelectorAll('[data-copy-track]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.getAttribute('data-copy-track') || '';
+        navigator.clipboard?.writeText(val).then(() => {
+          btn.textContent = 'Copied ✓';
+          setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+        }).catch(() => toast(val));
+      });
+    });
+  }
+
+  async function runOrderTrackLookup(rawInput) {
+    const code = normTrackCode(rawInput);
     const res = document.getElementById('trackResult');
     if (!res) return;
-    const orders = readJSON('cr_orders', []);
-    const found = orders.find((o) => String(o.code || '').toUpperCase() === code);
-    if (!found) {
-      res.innerHTML = `<div style="padding:0.8rem;border-radius:10px;background:var(--sale-soft);color:var(--sale);font-size:0.82rem;">Order <strong>${esc(code)}</strong> not found on this device. Message WhatsApp <strong>01027078745</strong> for instant status.</div>`;
+    if (!code || code.length < 2) {
+      res.innerHTML = `<div class="cr-track-empty">Please enter a valid order code (e.g. CR-XXXX) or tracking number.</div>`;
       return;
     }
-    res.innerHTML = `
-      <div style="padding:0.9rem;border-radius:12px;background:var(--bg-soft);border:1px solid var(--border);font-size:0.83rem;display:flex;flex-direction:column;gap:0.35rem;">
-        <div style="display:flex;justify-content:space-between;"><strong>${esc(found.code)}</strong><span class="status-pill green">${esc(found.status || 'Confirmed')}</span></div>
-        <div>${esc(found.name)} · ${esc(found.governorate || '')}</div>
-        <div>${esc((found.items || []).map((x) => `${x.name} (${x.size}) ×${x.qty}`).join(', '))}</div>
-        <div style="font-family:var(--font-mono);font-weight:700;">Total: ${money(found.total)} · ${esc(found.payMethod === 'cod' ? 'Cash on Delivery' : 'Prepaid')}</div>
-      </div>`;
+
+    res.innerHTML = `<div class="cr-track-loading">Checking live status for <strong>${esc(code)}</strong>...</div>`;
+
+    // 1. Live Firestore lookup (works across ALL devices & reflects admin dashboard updates!)
+    try {
+      const api = window.CREATIVE_ORDERS_API;
+      if (api && typeof api.lookupOrderTracking === 'function') {
+        const live = await api.lookupOrderTracking(code);
+        if (live && live.ok && live.tracking) {
+          renderTrackingCard(res, live.tracking, 'Live Status');
+          return;
+        }
+      }
+    } catch { /* fall through to local device fallback */ }
+
+    // 2. Same-device fallback (synced with Admin OMS in localStorage)
+    const omsOrders = readJSON('cr_oms_orders_v1', []);
+    const fromOms = omsOrders.find((o) =>
+      normTrackCode(o.orderNumber) === code || normTrackCode(o.trackingCode) === code
+    );
+    if (fromOms) {
+      renderTrackingCard(res, {
+        orderNumber: fromOms.orderNumber,
+        stage: fromOms.stage,
+        stepIndex: stepFromStageOrStatus(fromOms.stage),
+        statusLabelEn: String(fromOms.stage || '').replace(/^\d+_/, '').replace(/_/g, ' '),
+        trackingCode: fromOms.trackingCode || '',
+        courier: fromOms.courier || '',
+        publicNote: fromOms.trackingNote || '',
+        customerFirstName: String(fromOms.customerName || '').split(/\s+/)[0],
+        governorate: fromOms.shippingAddress?.governorate || '',
+        items: fromOms.items || [],
+        total: fromOms.total,
+        paymentMethod: fromOms.paymentMethod,
+        isCancelled: Array.isArray(fromOms.extraStatuses) && fromOms.extraStatuses.includes('CANCELLED'),
+        isReturned: Array.isArray(fromOms.extraStatuses) && fromOms.extraStatuses.includes('RETURNED'),
+        timeline: fromOms.timeline || [],
+      }, 'Order Status');
+      return;
+    }
+
+    const orders = readJSON('cr_orders', []);
+    const found = orders.find((o) =>
+      normTrackCode(o.code) === code || normTrackCode(o.trackingCode) === code
+    );
+    if (found) {
+      renderTrackingCard(res, {
+        orderNumber: found.code,
+        stage: found.stage || found.status,
+        stepIndex: found.stepIndex || stepFromStageOrStatus(found.stage || found.status),
+        statusLabelEn: found.status || 'Order Received',
+        trackingCode: found.trackingCode || '',
+        courier: found.courier || '',
+        publicNote: found.trackingNote || '',
+        customerFirstName: String(found.name || '').split(/\s+/)[0],
+        governorate: found.governorate || '',
+        items: found.items || [],
+        total: found.total,
+        paymentMethod: found.payMethod,
+        isCancelled: Boolean(found.isCancelled),
+        isReturned: Boolean(found.isReturned),
+        timeline: found.timeline || [],
+      }, 'Order Status');
+      return;
+    }
+
+    res.innerHTML = `<div class="cr-track-empty">Order <strong>${esc(code)}</strong> was not found. Double-check your order code or tracking number, or message WhatsApp <strong>01027078745</strong>.</div>`;
+  }
+
+  document.getElementById('trackForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const raw = document.getElementById('trackInput')?.value || '';
+    runOrderTrackLookup(raw);
   });
 
   document.getElementById('returnForm')?.addEventListener('submit', (e) => {
@@ -1707,184 +2294,7 @@
     }
   });
 
-  // ---------- 2-Way Egypt Geocoding & Clean Street / Building Parser ----------
-  function detectGovId(text) {
-    const t = String(text || '').toLowerCase();
-    const map = [
-      ['cairo', ['cairo', 'القاهرة', 'nasr city', 'maadi', 'heliopolis', 'zamalek', 'tagamo', 'new cairo', 'مدينة نصر', 'المعادي', 'مصر الجديدة', 'التجمع', 'شبرا', 'المقطم', 'العباسية']],
-      ['giza', ['giza', 'الجيزة', 'dokki', 'mohandessin', 'october', 'sheikh zayed', 'zayed', 'haram', 'faisal', 'الدقي', 'المهندسين', 'الشيخ زايد', 'أكتوبر', 'الهرم', 'فيصل']],
-      ['qalyubia', ['qalyubia', 'banha', 'shubra el kheima', 'obour', 'القليوبية', 'بنها', 'العبور']],
-      ['alex', ['alexandria', 'alex', 'smouha', 'gleem', 'stanley', 'miami', 'الإسكندرية', 'اسكندرية', 'سموحة']],
-      ['dakahlia', ['dakahlia', 'mansoura', 'الدقهلية', 'المنصورة']],
-      ['sharqia', ['sharqia', 'zagazig', '10th of ramadan', 'الشرقية', 'الزقازيق', 'العاشر']],
-      ['gharbia', ['gharbia', 'tanta', 'mahalla', 'الغربية', 'طنطا', 'المحلة']],
-      ['menoufia', ['menoufia', 'shibin', 'sadat', 'المنوفية', 'شبين']],
-      ['beheira', ['beheira', 'damanhour', 'البحيرة', 'دمنهور']],
-      ['kafrelsheikh', ['kafr el sheikh', 'كفر الشيخ']],
-      ['damietta', ['damietta', 'دمياط']],
-      ['portsaid', ['port said', 'بورسعيد']],
-      ['ismailia', ['ismailia', 'الإسماعيلية', 'الاسماعيلية']],
-      ['suez', ['suez', 'السويس']],
-      ['fayoum', ['fayoum', 'faiyum', 'الفيوم']],
-      ['benisuef', ['beni suef', 'بني سويف']],
-      ['minya', ['minya', 'المنيا']],
-      ['asyut', ['asyut', 'assiut', 'أسيوط', 'اسيوط']],
-      ['sohag', ['sohag', 'سوهاج']],
-      ['qena', ['qena', 'قنا']],
-      ['luxor', ['luxor', 'الأقصر', 'الاقصر']],
-      ['aswan', ['aswan', 'أسوان', 'اسوان']],
-      ['redsea', ['red sea', 'hurghada', 'el gouna', 'البحر الأحمر', 'الغردقة']],
-      ['matrouh', ['matrouh', 'sahel', 'مطروح']],
-      ['southsinai', ['south sinai', 'sharm', 'dahab', 'جنوب سيناء', 'شرم الشيخ', 'دهب']],
-      ['northsinai', ['north sinai', 'arish', 'شمال سيناء', 'العريش']],
-      ['newvalley', ['new valley', 'kharga', 'الوادي الجديد']],
-    ];
-    for (const [id, keys] of map) {
-      if (keys.some((k) => t.includes(k))) return id;
-    }
-    return null;
-  }
-
-  function parseRoadAndBuilding(addr, displayName) {
-    let rawRoad = String(addr?.road || addr?.pedestrian || addr?.street || '').trim();
-    let bldg = String(addr?.house_number || '').trim();
-
-    // If OSM included house number inside road string, split cleanly
-    if (rawRoad) {
-      const mStart = rawRoad.match(/^(\d{1,5}[A-Za-z]?)\s+(.+)$/);
-      const mEnd = rawRoad.match(/^(.+?)[,\s]+(\d{1,5}[A-Za-z]?)$/);
-      if (!bldg && mStart) {
-        bldg = mStart[1];
-        rawRoad = mStart[2].trim();
-      } else if (!bldg && mEnd && !/^\d/.test(mEnd[1].trim())) {
-        rawRoad = mEnd[1].trim();
-        bldg = mEnd[2];
-      } else if (bldg) {
-        // Strip duplicate building # from road
-        rawRoad = rawRoad.replace(new RegExp(`(^|\\s)${bldg}(\\s|$)`, 'g'), ' ').trim();
-      }
-    }
-    if (!bldg && displayName) {
-      const bm = String(displayName).match(/(?:bldg|building|عمارة|رقم|#)\s*[:.]?\s*(\d{1,5}[A-Za-z]?)/i);
-      if (bm) bldg = bm[1];
-    }
-    return { street: rawRoad, building: bldg };
-  }
-
-  function loadLeaflet(cb) {
-    if (window.L) { leafletLoaded = true; cb(); return; }
-    if (leafletLoaded) return;
-    leafletLoaded = true;
-    const css = document.createElement('link');
-    css.rel = 'stylesheet';
-    css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-    document.head.appendChild(css);
-    const js = document.createElement('script');
-    js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-    js.onload = () => cb();
-    js.onerror = () => {
-      co.geoMsg = 'Map tiles unavailable offline — enter address fields manually below.';
-      const el = document.getElementById('coGeoMsg');
-      if (el) el.textContent = co.geoMsg;
-    };
-    document.head.appendChild(js);
-  }
-
-  function mountCheckoutMap() {
-    const box = document.getElementById('coMap');
-    if (!box) return;
-    loadLeaflet(() => {
-      if (!window.L || !document.getElementById('coMap')) return;
-      if (coMap) { try { coMap.remove(); } catch {} coMap = null; }
-      coMap = window.L.map('coMap', { zoomControl: true }).setView([co.lat, co.lng], 13);
-      window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© OpenStreetMap',
-      }).addTo(coMap);
-      coMarker = window.L.marker([co.lat, co.lng], { draggable: true }).addTo(coMap);
-
-      const onPin = (lat, lng) => {
-        co.lat = Number(lat.toFixed(6));
-        co.lng = Number(lng.toFixed(6));
-        coMarker.setLatLng([co.lat, co.lng]);
-        reverseGeocode(co.lat, co.lng);
-      };
-      coMap.on('click', (e) => onPin(e.latlng.lat, e.latlng.lng));
-      coMarker.on('dragend', () => {
-        const ll = coMarker.getLatLng();
-        onPin(ll.lat, ll.lng);
-      });
-      setTimeout(() => coMap?.invalidateSize(), 180);
-    });
-  }
-
-  async function reverseGeocode(lat, lng) {
-    const msgEl = document.getElementById('coGeoMsg');
-    if (msgEl) msgEl.textContent = 'Analyzing pin location...';
-    try {
-      const url = `https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&accept-language=en&lat=${lat}&lon=${lng}`;
-      const r = await fetch(url);
-      const data = await r.json();
-      const addr = data.address || {};
-      const parsed = parseRoadAndBuilding(addr, data.display_name);
-      const areaVal = addr.suburb || addr.neighbourhood || addr.city_district || addr.town || addr.village || '';
-      const govId = detectGovId(`${addr.state || ''} ${addr.city || ''} ${addr.county || ''} ${data.display_name || ''}`);
-
-      if (govId) co.govId = govId;
-      if (areaVal) co.area = areaVal;
-      if (parsed.street) co.street = parsed.street;
-      if (parsed.building) co.building = parsed.building;
-
-      syncCheckoutAddressInputs();
-      co.geoMsg = `Pinned: ${[parsed.street, parsed.building ? '#' + parsed.building : '', areaVal, getGov(co.govId).nameEn].filter(Boolean).join(', ')}`;
-      if (msgEl) msgEl.textContent = co.geoMsg;
-      updateCheckoutSummary();
-    } catch {
-      co.geoMsg = `Coords saved (${lat.toFixed(4)}, ${lng.toFixed(4)}) — confirm Street & Building below.`;
-      if (msgEl) msgEl.textContent = co.geoMsg;
-    }
-  }
-
-  function scheduleForwardGeocode() {
-    clearTimeout(forwardGeoTimer);
-    forwardGeoTimer = setTimeout(async () => {
-      const govName = getGov(co.govId).nameEn;
-      const parts = [co.building, co.street, co.area, govName, 'Egypt'].filter((s) => s && String(s).trim().length > 1);
-      if (parts.length < 3) return;
-      const msgEl = document.getElementById('coGeoMsg');
-      if (msgEl) msgEl.textContent = 'Syncing map pin with typed address...';
-      try {
-        const q = encodeURIComponent(parts.join(', '));
-        const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=eg&limit=1&q=${q}`);
-        const arr = await r.json();
-        if (arr && arr[0]) {
-          co.lat = Number(Number(arr[0].lat).toFixed(6));
-          co.lng = Number(Number(arr[0].lon).toFixed(6));
-          if (coMap && coMarker) {
-            coMap.setView([co.lat, co.lng], 16, { animate: true });
-            coMarker.setLatLng([co.lat, co.lng]);
-          }
-          co.geoMsg = `Map synced to ${[co.street, co.area, govName].filter(Boolean).join(', ')}`;
-          const lnk = document.getElementById('coMapsExtLink');
-          if (lnk) lnk.href = `https://www.google.com/maps?q=${co.lat},${co.lng}`;
-        } else {
-          co.geoMsg = 'Could not pinpoint exact building — drag pin manually if needed.';
-        }
-        if (msgEl) msgEl.textContent = co.geoMsg;
-      } catch {
-        if (msgEl) msgEl.textContent = 'Auto-map sync unavailable right now — coordinates remain editable.';
-      }
-    }, 700);
-  }
-
-  function syncCheckoutAddressInputs() {
-    const s = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
-    s('coGov', co.govId);
-    s('coArea', co.area);
-    s('coStreet', co.street);
-    s('coBuilding', co.building);
-    const lnk = document.getElementById('coMapsExtLink');
-    if (lnk) lnk.href = `https://www.google.com/maps?q=${co.lat},${co.lng}`;
-  }
+  // ---------- Checkout Pricing Helper ----------
 
   function checkoutPricing() {
     const t = cartTotals();
@@ -1900,23 +2310,37 @@
     if (!el) return;
     el.innerHTML = `
       <strong style="font-size:0.9rem;">Order Summary (${p.qty} ${p.qty === 1 ? 'item' : 'items'})</strong>
-      <div style="display:flex;flex-direction:column;gap:0.55rem;max-height:220px;overflow-y:auto;">
+      <div class="co-summary-items">
         ${cart.map((it) => `
-          <div style="display:flex;gap:0.6rem;align-items:center;font-size:0.78rem;">
-            <img src="${esc(it.previewFront || it.img || '')}" alt="" style="width:42px;height:48px;object-fit:contain;background:#e9ebee;border-radius:6px;padding:2px;" />
-            <div style="flex:1;min-width:0;"><strong style="display:block;">${esc(it.name)}</strong><span style="color:var(--text-dim);">Size ${esc(it.size)} × ${it.qty || 1}</span></div>
-            <span style="font-family:var(--font-mono);font-weight:700;">${money((it.price || 950) * (it.qty || 1))}</span>
+          <div style="display:flex;gap:0.65rem;align-items:center;font-size:0.8rem;">
+            <img src="${esc(it.previewFront || it.img || '')}" alt="" style="width:46px;height:52px;object-fit:contain;background:#e9ebee;border-radius:6px;padding:2px;flex-shrink:0;" />
+            <div style="flex:1;min-width:0;"><strong style="display:block;line-height:1.25;">${esc(it.name)}</strong><span style="color:var(--text-dim);">Size ${esc(it.size)} × ${it.qty || 1}</span></div>
+            <span style="font-family:var(--font-mono);font-weight:700;white-space:nowrap;">${money((it.price || 950) * (it.qty || 1))}</span>
           </div>`).join('')}
       </div>
       <div class="totals-box">
-        <div class="total-row"><span>Subtotal</span><span>${money(p.subtotal)}</span></div>
-        ${p.discount > 0 ? `<div class="total-row"><span>Bundle Savings (${esc(p.packLabel)})</span><span class="save-green">- ${money(p.discount)}</span></div>` : ''}
-        <div class="total-row"><span>Shipping (${esc(p.gov.nameEn)})</span><span>${p.shipFee === 0 ? '<b class="save-green">FREE</b>' : money(p.shipFee)}</span></div>
+        ${p.discount > 0 ? `<div class="sq-co-save-banner"><strong>You're saving ${money(p.discount)} + FREE Shipping!</strong><span>${esc(p.packLabel || 'Bundle deal')} applied automatically</span></div>` : (p.qty === 1 ? `<div class="sq-co-tip">Add 1 more for <span class="sq-bar-green">only +LE 790</span> — <span class="sq-bar-green">save LE 160 + FREE Shipping!</span></div>` : '')}
+        <div class="total-row"><span>Subtotal</span><span class="${p.discount > 0 ? 'sq-strike' : ''}">${money(p.subtotal)}</span></div>
+        ${p.discount > 0 ? `<div class="total-row sq-disc-row"><span>Bundle Savings (${esc(p.packLabel)})</span><span class="sq-disc-pill">- ${money(p.discount)}</span></div>` : ''}
+        <div class="total-row"><span>Shipping (${esc(p.gov.nameEn)})</span><span>${p.shipFee === 0 ? '<b class="sq-disc-pill">FREE</b>' : money(p.shipFee)}</span></div>
         <div class="total-row grand"><span>Total Payable</span><span>${money(p.grandTotal)}</span></div>
       </div>
-      <div style="padding:0.6rem;border-radius:10px;background:#fff;border:1px solid var(--border);font-size:0.73rem;color:var(--text-muted);line-height:1.45;">
+      <div style="padding:0.7rem 0.8rem;border-radius:10px;background:#fff;border:1px solid var(--border);font-size:0.74rem;color:var(--text-muted);line-height:1.45;">
         <strong>No Deposit Required.</strong> Pay full ${money(p.grandTotal)} on delivery (or prepay via InstaPay / Vodafone Cash 01027078745).
       </div>`;
+    const strip = document.getElementById('coMobileStrip');
+    if (strip) {
+      strip.innerHTML = p.discount > 0
+        ? `<div class="co-m-strip-save"><span>${esc(p.packLabel || 'Bundle')} · Saving <b>${money(p.discount)}</b> + FREE Ship</span><strong>${money(p.grandTotal)}</strong></div>`
+        : `<div class="co-m-strip-base"><span>${p.qty === 1 ? 'Add 1 more for <span class="sq-bar-green">only +LE 790</span> + <span class="sq-bar-green">FREE Ship!</span>' : `${p.qty} items · Total payable`}</span><strong>${money(p.grandTotal)}</strong></div>`;
+    }
+  }
+
+  function scrollCheckoutTop() {
+    const bodyEl = document.getElementById('checkoutBody');
+    const cardEl = document.querySelector('#checkoutModal .modal-card');
+    if (bodyEl) bodyEl.scrollTop = 0;
+    if (cardEl) cardEl.scrollTop = 0;
   }
 
   function openCheckout() {
@@ -1925,7 +2349,9 @@
     co.step = 1;
     co.placedOrder = null;
     document.getElementById('checkoutModal')?.classList.add('open');
+    syncBodyScrollLock();
     renderCheckout();
+    requestAnimationFrame(scrollCheckoutTop);
   }
 
   function renderCheckout() {
@@ -1936,21 +2362,33 @@
 
     if (co.step === 3 && co.placedOrder) {
       const ord = co.placedOrder;
-      const waText = encodeURIComponent(
-        `Hi CREATIVE®, I placed order ${ord.code}\nName: ${ord.name}\nPhone: ${ord.phone}\nGov: ${ord.governorate}\nAddress: ${ord.street}, Bldg ${ord.building}, ${ord.area}\nTotal: ${money(ord.total)} (${ord.payMethod === 'cod' ? 'COD' : 'Prepaid'})`
-      );
+      const fullAddrText = String(ord.fullAddress || ord.address || '').trim();
+      const notesText = String(ord.notes || '').trim();
+      const waLines = [
+        `Hi CREATIVE®, I placed order ${ord.code}`,
+        `Name: ${ord.name}`,
+        `Mobile: ${ord.phone}`,
+        `Governorate: ${ord.governorate}`,
+        `Address: ${fullAddrText}`,
+        ...(notesText ? [`Notes: ${notesText}`] : []),
+        `Total: ${money(ord.total)} (Cash on Delivery)`,
+      ];
+      const waText = encodeURIComponent(waLines.join('\n'));
       root.innerHTML = `
         <div style="padding:2.2rem clamp(1rem,3vw,2.4rem);text-align:center;max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:1rem;">
           <div style="width:52px;height:52px;border-radius:50%;background:var(--green-soft);color:var(--green);display:inline-flex;align-items:center;justify-content:center;margin:0 auto;font-size:1.5rem;font-weight:800;">✓</div>
           <span class="v-kicker">ORDER CONFIRMED · ${esc(ord.code)}</span>
           <h2 style="font-size:1.7rem;font-weight:800;">Thank you, ${esc(ord.name)}!</h2>
           <p style="font-size:0.88rem;color:var(--text-muted);line-height:1.55;">
-            Your order is logged and ready for dispatch to <strong>${esc(ord.governorate)}</strong> (${esc(ord.area)}).
-            ${ord.payMethod === 'cod' ? `Please prepare <strong>${money(ord.total)}</strong> Cash on Delivery.` : `Please complete your transfer to <strong>${esc(cfg.vodafoneCashNumber)}</strong> and share receipt on WhatsApp.`}
+            Your order is confirmed for delivery to <strong>${esc(ord.governorate)}</strong>.
+            Please prepare <strong>${money(ord.total)}</strong> Cash on Delivery (no deposit required).
           </p>
-          <div style="padding:0.9rem;border-radius:14px;background:var(--bg-soft);border:1px solid var(--border);text-align:left;font-size:0.82rem;display:flex;flex-direction:column;gap:0.35rem;">
-            <div><strong>Code:</strong> <span style="font-family:var(--font-mono);">${esc(ord.code)}</span></div>
-            <div><strong>Address:</strong> ${esc(ord.street)}, Bldg ${esc(ord.building)}${ord.floor ? `, Fl ${esc(ord.floor)}` : ''}${ord.apartment ? `, Apt ${esc(ord.apartment)}` : ''} — ${esc(ord.area)}, ${esc(ord.governorate)}</div>
+          <div style="padding:0.95rem;border-radius:14px;background:var(--bg-soft);border:1px solid var(--border);text-align:left;font-size:0.82rem;display:flex;flex-direction:column;gap:0.45rem;">
+            <div><strong>Order Code:</strong> <span style="font-family:var(--font-mono);">${esc(ord.code)}</span></div>
+            <div><strong>Mobile:</strong> <span style="font-family:var(--font-mono);">${esc(ord.phone)}</span></div>
+            <div><strong>Governorate:</strong> ${esc(ord.governorate)}</div>
+            <div style="white-space:pre-line;"><strong>Delivery Address:</strong>\n${esc(fullAddrText)}</div>
+            ${notesText ? `<div style="white-space:pre-line;"><strong>Order Notes:</strong> ${esc(notesText)}</div>` : ''}
             <div><strong>Items:</strong> ${esc(ord.items.map((x) => `${x.name} (${x.size}) ×${x.qty}`).join(' · '))}</div>
             <div><strong>Total:</strong> <span style="font-family:var(--font-mono);font-weight:800;">${money(ord.total)}</span></div>
           </div>
@@ -1962,171 +2400,98 @@
       return;
     }
 
-    const fitRec = recommendedSize(co.height, co.weight);
     root.innerHTML = `
+      <div class="co-mobile-strip" id="coMobileStrip"></div>
       <div class="co-shell">
-        <div class="co-main">
+        <form class="co-main" id="coForm" novalidate>
           <div>
-            <div class="co-step-row">
-              <span class="${co.step === 1 ? 'active' : ''}">1. DELIVERY &amp; LOCATION</span>
-              <span>→</span>
-              <span class="${co.step === 2 ? 'active' : ''}">2. FIT &amp; PAYMENT</span>
-            </div>
-            <h2 style="font-size:1.35rem;font-weight:800;margin-top:0.25rem;">${co.step === 1 ? 'Shipping Details (All 27 Governorates)' : 'Confirm Fit &amp; Payment (No Deposit)'}</h2>
+            <span class="co-kicker">CASH ON DELIVERY · NO DEPOSIT</span>
+            <h2 class="co-heading">Delivery Details</h2>
           </div>
 
-          ${co.step === 1 ? `
-            <div class="form-grid">
-              <div class="field"><label>Full Name *</label><input id="coName" class="glass-input" value="${esc(co.name)}" placeholder="Mohamed Ahmed" /></div>
-              <div class="field"><label>Phone / WhatsApp *</label><input id="coPhone" class="glass-input" type="tel" value="${esc(co.phone)}" placeholder="010XXXXXXXX" /></div>
-            </div>
+          <div class="field">
+            <label for="coName">Full Name *</label>
+            <input id="coName" name="fullName" class="glass-input" type="text" required autocomplete="name" value="${esc(co.name)}" placeholder="Enter your full name" />
+          </div>
 
-            <div class="form-grid">
-              <div class="field">
-                <label>Governorate (27 areas) *</label>
-                <select id="coGov" class="glass-input">
-                  ${govs.map((g) => `<option value="${esc(g.id)}" ${g.id === co.govId ? 'selected' : ''}>${esc(g.nameEn)} — ${esc(g.nameAr)} (${money(g.fee)})</option>`).join('')}
-                </select>
-              </div>
-              <div class="field"><label>District / Area *</label><input id="coArea" class="glass-input" value="${esc(co.area)}" placeholder="e.g. Nasr City / Maadi" /></div>
-            </div>
+          <div class="field">
+            <label for="coPhone">Mobile Number *</label>
+            <input id="coPhone" name="mobile" class="glass-input" type="tel" required inputmode="tel" autocomplete="tel" value="${esc(co.phone)}" placeholder="010XXXXXXXX" />
+          </div>
 
-            <div class="form-grid">
-              <div class="field"><label>Street Name *</label><input id="coStreet" class="glass-input" value="${esc(co.street)}" placeholder="e.g. Abbas El Akkad St" /></div>
-              <div class="field"><label>Building # *</label><input id="coBuilding" class="glass-input" value="${esc(co.building)}" placeholder="e.g. 14" /></div>
-            </div>
+          <div class="field">
+            <label for="coGov">Governorate / City *</label>
+            <select id="coGov" name="governorate" class="glass-input" required>
+              ${govs.map((g) => `<option value="${esc(g.id)}" ${g.id === co.govId ? 'selected' : ''}>${esc(g.nameEn)} (${money(g.fee)})</option>`).join('')}
+            </select>
+          </div>
 
-            <div class="form-grid">
-              <div class="field"><label>Floor / Apt</label><input id="coFloor" class="glass-input" value="${esc(co.floor)}" placeholder="Floor 3, Apt 12" /></div>
-              <div class="field"><label>Landmark (optional)</label><input id="coLandmark" class="glass-input" value="${esc(co.landmark)}" placeholder="Next to ..." /></div>
-            </div>
+          <div class="field">
+            <label for="coFullAddress">Full Delivery Address *</label>
+            <textarea id="coFullAddress" name="fullAddress" rows="4" class="glass-input co-addr-textarea" required autocomplete="street-address" placeholder="Enter street name, building number, floor, apartment number, and a nearby landmark.">${esc(co.fullAddress)}</textarea>
+          </div>
 
-            <div class="co-loc-box">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
-                <strong style="font-size:0.78rem;">2-Way Auto-Location Map</strong>
-                <div style="display:flex;gap:0.4rem;">
-                  <button type="button" class="btn btn-glass btn-sm" id="coGpsBtn" style="min-height:30px;padding:0 0.65rem;">Use GPS</button>
-                  <a id="coMapsExtLink" href="https://www.google.com/maps?q=${co.lat},${co.lng}" target="_blank" rel="noopener" class="btn btn-glass btn-sm" style="min-height:30px;padding:0 0.65rem;">Open Maps ↗</a>
-                </div>
-              </div>
-              <div id="coMap" class="map-box"></div>
-              <div class="co-status-msg" id="coGeoMsg">${esc(co.geoMsg)}</div>
-            </div>
+          <div class="field">
+            <label for="coNotes">Order Notes (optional)</label>
+            <textarea id="coNotes" name="orderNotes" rows="2" class="glass-input co-notes-textarea" placeholder="Preferred delivery time or extra instructions (optional)">${esc(co.notes)}</textarea>
+          </div>
 
-            <button type="button" class="btn btn-primary btn-full" id="coNextBtn">Continue to Fit &amp; Payment →</button>
-          ` : `
-            <div style="padding:0.9rem;border-radius:12px;background:var(--bg-soft);border:1px solid var(--border);display:flex;flex-direction:column;gap:0.65rem;">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <strong style="font-size:0.84rem;">Quick Fit Check (M–XXL)</strong>
-                <span class="status-pill slate">Rec: ${fitRec}</span>
-              </div>
-              <div class="form-grid">
-                <div class="field"><label>Height (cm)</label><input id="coHeight" type="number" min="140" max="220" class="glass-input" value="${co.height}" /></div>
-                <div class="field"><label>Weight (kg)</label><input id="coWeight" type="number" min="40" max="150" class="glass-input" value="${co.weight}" /></div>
-              </div>
-            </div>
-
-            <div>
-              <strong style="display:block;font-size:0.84rem;margin-bottom:0.45rem;">Payment Method — Zero Deposit</strong>
-              <div class="co-pay-opts">
-                <button type="button" class="co-pay-card ${co.payMethod === 'cod' ? 'active' : ''}" data-pay="cod">
-                  <strong>Cash on Delivery (COD)</strong>
-                  <span>Pay full amount when it arrives at your door</span>
-                </button>
-                <button type="button" class="co-pay-card ${co.payMethod !== 'cod' ? 'active' : ''}" data-pay="instapay">
-                  <strong>InstaPay / Vodafone Cash</strong>
-                  <span>Full prepaid to 01027078745 (optional)</span>
-                </button>
-              </div>
-            </div>
-
-            ${co.payMethod !== 'cod' ? `
-              <div class="co-prepaid-box">
-                <div><strong>Send full order total to:</strong> <span style="font-family:var(--font-mono);font-size:0.95rem;">${esc(cfg.vodafoneCashNumber || '01027078745')}</span></div>
-                <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
-                  <button type="button" class="btn btn-glass btn-sm" id="coCopyNumBtn">Copy 01027078745</button>
-                  <a href="${esc(cfg.instapayPayUrl || 'https://ipn.eg/')}" target="_blank" rel="noopener" class="btn btn-glass btn-sm">Open InstaPay ↗</a>
-                </div>
-                <div class="field"><label>Transfer Sender / Ref (optional)</label><input id="coPayRef" class="glass-input" value="${esc(co.paymentRef)}" placeholder="Last 4 digits or sender name" /></div>
-              </div>
-            ` : ''}
-
-            <div class="field"><label>Delivery Note (optional)</label><textarea id="coNotes" class="glass-input" placeholder="Call 15 min before arrival...">${esc(co.notes)}</textarea></div>
-
-            <div style="display:flex;gap:0.6rem;">
-              <button type="button" class="btn btn-glass" id="coBackBtn">← Back</button>
-              <button type="button" class="btn btn-primary" style="flex:1;" id="coPlaceBtn">Place Order · ${money(checkoutPricing().grandTotal)}</button>
-            </div>
-          `}
-        </div>
+          <button type="submit" class="btn btn-primary btn-full co-submit-btn" id="coPlaceBtn">Place Order · ${money(checkoutPricing().grandTotal)}</button>
+        </form>
         <aside class="co-summary" id="coSummaryBox"></aside>
       </div>`;
 
     updateCheckoutSummary();
 
-    if (co.step === 1) {
-      mountCheckoutMap();
-      const bind = (id, key, geo) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.addEventListener('input', () => {
-          co[key] = el.value;
-          if (key === 'govId') updateCheckoutSummary();
-          if (geo) scheduleForwardGeocode();
-        });
-        el.addEventListener('change', () => {
-          co[key] = el.value;
-          if (key === 'govId') updateCheckoutSummary();
-          if (geo) scheduleForwardGeocode();
-        });
-      };
-      bind('coName', 'name');
-      bind('coPhone', 'phone');
-      bind('coGov', 'govId', true);
-      bind('coArea', 'area', true);
-      bind('coStreet', 'street', true);
-      bind('coBuilding', 'building', true);
-      bind('coFloor', 'floor');
-      bind('coLandmark', 'landmark');
-
-      document.getElementById('coGpsBtn')?.addEventListener('click', () => {
-        if (!navigator.geolocation) { toast('GPS not available in this browser'); return; }
-        const msgEl = document.getElementById('coGeoMsg');
-        if (msgEl) msgEl.textContent = 'Requesting GPS...';
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            co.lat = pos.coords.latitude;
-            co.lng = pos.coords.longitude;
-            if (coMap && coMarker) { coMap.setView([co.lat, co.lng], 16); coMarker.setLatLng([co.lat, co.lng]); }
-            reverseGeocode(co.lat, co.lng);
-          },
-          () => { if (msgEl) msgEl.textContent = 'GPS permission denied — tap directly on the map or type address.'; }
-        );
-      });
-
-      document.getElementById('coNextBtn')?.addEventListener('click', () => {
-        if (!co.name.trim() || !co.phone.trim() || !co.area.trim() || !co.street.trim() || !co.building.trim()) {
-          toast('Please fill Name, Phone, Area, Street & Building #');
-          return;
+    const bind = (id, key) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const sync = () => {
+        co[key] = el.value;
+        if (key === 'govId') {
+          updateCheckoutSummary();
+          const btn = document.getElementById('coPlaceBtn');
+          if (btn) btn.textContent = `Place Order · ${money(checkoutPricing().grandTotal)}`;
         }
-        co.step = 2;
-        renderCheckout();
-      });
-    } else {
-      document.getElementById('coHeight')?.addEventListener('input', (e) => { co.height = Number(e.target.value) || 176; });
-      document.getElementById('coWeight')?.addEventListener('input', (e) => { co.weight = Number(e.target.value) || 74; });
-      document.getElementById('coPayRef')?.addEventListener('input', (e) => { co.paymentRef = e.target.value; });
-      document.getElementById('coNotes')?.addEventListener('input', (e) => { co.notes = e.target.value; });
-      document.getElementById('coCopyNumBtn')?.addEventListener('click', () => {
-        navigator.clipboard?.writeText(cfg.vodafoneCashNumber || '01027078745');
-        toast('Copied 01027078745 ✓');
-      });
-      root.querySelectorAll('[data-pay]').forEach((btn) => {
-        btn.addEventListener('click', () => { co.payMethod = btn.dataset.pay; renderCheckout(); });
-      });
-      document.getElementById('coBackBtn')?.addEventListener('click', () => { co.step = 1; renderCheckout(); });
-      document.getElementById('coPlaceBtn')?.addEventListener('click', placeOrder);
-    }
+      };
+      el.addEventListener('input', sync);
+      el.addEventListener('change', sync);
+    };
+    bind('coName', 'name');
+    bind('coPhone', 'phone');
+    bind('coGov', 'govId');
+    bind('coFullAddress', 'fullAddress');
+    bind('coNotes', 'notes');
+
+    document.getElementById('coForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nameVal = co.name.trim();
+      const phoneVal = co.phone.trim();
+      const phoneDigits = phoneVal.replace(/\D/g, '');
+      const addrVal = co.fullAddress.trim();
+
+      if (nameVal.length < 2) {
+        toast('Please enter your full name');
+        document.getElementById('coName')?.focus();
+        return;
+      }
+      if (phoneDigits.length < 8) {
+        toast('Please enter a valid mobile number');
+        document.getElementById('coPhone')?.focus();
+        return;
+      }
+      if (!co.govId) {
+        toast('Please select your governorate / city');
+        document.getElementById('coGov')?.focus();
+        return;
+      }
+      if (addrVal.length < 5) {
+        toast('Please enter your full delivery address');
+        document.getElementById('coFullAddress')?.focus();
+        return;
+      }
+      placeOrder();
+    });
   }
 
   function placeOrder() {
@@ -2134,6 +2499,26 @@
     const code = 'CR-' + Math.floor(1000 + Math.random() * 9000);
     const createdAt = new Date().toISOString();
     const costPerUnit = Number(getCfg().costPerUnit || 600);
+    const cleanCountry = 'Egypt';
+    const rawAddress = co.fullAddress.trim();
+    const cleanNotes = co.notes.trim();
+
+    const shippingAddress = {
+      country: cleanCountry,
+      governorate: p.gov.nameEn,
+      governorateAr: p.gov.nameAr,
+      city: '',
+      area: '',
+      street: rawAddress,
+      building: '',
+      floor: '',
+      apartment: '',
+      landmark: '',
+      postalCode: '',
+      rawAddress,
+      fullAddress: rawAddress,
+    };
+
     const orderObj = {
       code,
       source: 'storefront',
@@ -2141,31 +2526,32 @@
       createdAt,
       name: co.name.trim(),
       phone: co.phone.trim(),
+      country: cleanCountry,
       govId: p.gov.id,
       governorate: p.gov.nameEn,
       governorateAr: p.gov.nameAr,
-      area: co.area.trim(),
-      street: co.street.trim(),
-      building: co.building.trim(),
-      floor: co.floor.trim(),
+      city: '',
+      area: '',
+      street: rawAddress,
+      building: '',
+      floor: '',
       apartment: '',
-      landmark: co.landmark.trim(),
-      lat: co.lat,
-      lng: co.lng,
-      mapUrl: `https://www.google.com/maps?q=${co.lat},${co.lng}`,
-      height: co.height,
-      weight: co.weight,
-      payMethod: co.payMethod,
-      paymentRef: co.paymentRef.trim(),
+      landmark: '',
+      postalCode: '',
+      address: rawAddress,
+      fullAddress: rawAddress,
+      shippingAddress,
+      payMethod: 'cod',
+      paymentRef: '',
       depositAmount: 0,
-      depositStatus: co.payMethod === 'cod' ? 'NONE' : 'FULL_PREPAID_CLAIMED',
-      notes: co.notes.trim(),
+      depositStatus: 'NONE',
+      notes: cleanNotes,
       subtotal: p.subtotal,
       discount: p.discount,
       packLabel: p.packLabel,
       shippingFee: p.shipFee,
       total: p.grandTotal,
-      codAmount: co.payMethod === 'cod' ? p.grandTotal : 0,
+      codAmount: p.grandTotal,
       costEstimate: p.qty * costPerUnit,
       profitEstimate: p.total - (p.qty * costPerUnit),
       items: cart.map((it) => ({
@@ -2197,6 +2583,8 @@
     co.placedOrder = orderObj;
     co.step = 3;
     renderCheckout();
+    scrollCheckoutTop();
+    requestAnimationFrame(scrollCheckoutTop);
     toast(`Order ${code} confirmed ✓`);
   }
 
@@ -2279,7 +2667,8 @@
     const openPdp = e.target.closest('[data-open-pdp]');
     if (openPdp) {
       closeOverlay('searchModal');
-      openProductWithTransition(openPdp.dataset.openPdp);
+      const cardEl = openPdp.closest('[data-card-id]');
+      openProductWithTransition(openPdp.dataset.openPdp, cardEl?.dataset?.cardId || openPdp.dataset.openPdp);
       return;
     }
 
@@ -2347,7 +2736,8 @@
     filterMinPrice = mnRaw ? Number(mnRaw) : null;
     filterMaxPrice = mxRaw ? Number(mxRaw) : null;
     closeOverlay('filterDrawer');
-    renderCatalog();
+    saveNavState();
+    renderCatalog(true);
   });
   document.getElementById('fpClearBtn')?.addEventListener('click', () => {
     clearAllFilters();
@@ -2365,7 +2755,8 @@
 
   document.getElementById('vSortSelect')?.addEventListener('change', (e) => {
     activeSort = e.target.value;
-    renderCatalog();
+    saveNavState();
+    renderCatalog(true);
   });
   document.getElementById('topBagBtn')?.addEventListener('click', openCart);
   document.getElementById('checkoutBtn')?.addEventListener('click', openCheckout);
@@ -2388,35 +2779,110 @@
     document.getElementById('sqModelTrack')?.scrollBy({ left: 340, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   });
 
-  // 4-Font Graffiti Animated Header Wordmark ("CREATIVE" stamps through 4 street fonts)
+  // Hover-only back image loader (only swaps front->back after back actually loads!)
+  if (window.matchMedia && window.matchMedia('(hover: hover)').matches) {
+    document.addEventListener('pointerenter', (e) => {
+      const media = e.target?.closest?.('.sq-media.has-back');
+      if (!media) return;
+      const back = media.querySelector('img[data-back-src]');
+      if (!back) {
+        const existingBack = media.querySelector('img.sq-img-back');
+        if (existingBack && existingBack.complete && existingBack.naturalWidth > 0) {
+          media.classList.add('is-back-ready');
+        }
+        return;
+      }
+      const nextSrc = back.getAttribute('data-back-src') || '';
+      if (!nextSrc || failedImgUrls.has(nextSrc)) {
+        media.classList.remove('has-back', 'is-back-ready');
+        back.remove();
+        return;
+      }
+      back.addEventListener('load', () => {
+        if (back.naturalWidth > 0) {
+          media.classList.add('is-back-ready');
+        }
+      }, { once: true });
+      back.src = nextSrc;
+      back.removeAttribute('data-back-src');
+    }, true);
+  }
+
+  // Listen to live catalog sync without wiping active scroll position
+  window.addEventListener('creative:catalog-updated', () => {
+    lastCatalogSig = '';
+    lastAllItemsSig = '';
+    const savedY = window.scrollY || 0;
+    if (currentView === 'overview') renderCatalog(true);
+    else if (currentView === 'all') renderAllItems(true);
+    else if (currentView === 'product' && currentProductId) renderPDP(currentProductId);
+    if (savedY > 0 && currentView !== 'product') {
+      restoreScrollAfterReady(savedY, null);
+    }
+  });
+
+  // Deferred Hero MP4 playback so 27KB hero-poster.webp paints instantly (LCP win)
+  (function hydrateHeroVideo() {
+    const vid = document.getElementById('sqHeroVideo');
+    if (!vid) return;
+    const src = vid.getAttribute('data-src');
+    if (!src) return;
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return;
+    const start = () => {
+      if (vid.getAttribute('src')) return;
+      vid.src = src;
+      vid.play?.().catch(() => {});
+    };
+    const trigger = () => {
+      if ('requestIdleCallback' in window) window.requestIdleCallback(start, { timeout: 1200 });
+      else setTimeout(start, 250);
+    };
+    if (document.readyState === 'complete') trigger();
+    else window.addEventListener('load', trigger, { once: true });
+  })();
+
+  // 4-Font Graffiti Animated Header Wordmark (no forced reflow, pauses when tab hidden)
   const wordmarkEl = document.getElementById('rotatingWordmark');
   if (wordmarkEl && !prefersReducedMotion()) {
     let wfIdx = 0;
     const wfClasses = ['wf-0', 'wf-1', 'wf-2', 'wf-3'];
     setInterval(() => {
+      if (document.hidden) return;
       wordmarkEl.classList.remove('stamp-in');
       wordmarkEl.classList.add('swapping');
       setTimeout(() => {
+        if (document.hidden) return;
         wordmarkEl.classList.remove(...wfClasses);
         wfIdx = (wfIdx + 1) % wfClasses.length;
         wordmarkEl.classList.add(wfClasses[wfIdx]);
         wordmarkEl.classList.remove('swapping');
-        void wordmarkEl.offsetWidth;
-        wordmarkEl.classList.add('stamp-in');
+        requestAnimationFrame(() => wordmarkEl.classList.add('stamp-in'));
       }, 150);
-    }, 1350);
+    }, 1500);
   }
 
   // ---------- Boot ----------
+  restorePersistedFilters();
   renderHome();
   renderCart();
   updateFitFinder();
+  syncFilterControlsUI();
 
-  // Hash deep-link support
+  // Hash & ?track= deep-link support
+  const params = new URLSearchParams(location.search);
+  const trackParam = params.get('track');
   const hash = location.hash.replace(/^#/, '');
-  if (hash.startsWith('product/')) {
-    switchView('product', hash.slice(8));
+  if (trackParam) {
+    switchView('support', null, { initial: true });
+    const ti = document.getElementById('trackInput');
+    if (ti) ti.value = trackParam;
+    setTimeout(() => runOrderTrackLookup(trackParam), 250);
+  } else if (hash.startsWith('product/')) {
+    switchView('product', hash.slice(8), { initial: true });
   } else if (['all', 'bundle', 'wishlist', 'fit', 'support'].includes(hash)) {
-    switchView(hash);
+    switchView(hash, null, { initial: true, preserveScroll: true });
+  } else {
+    try { history.replaceState({ view: 'overview', productId: null, scrollY: 0, depth: 0 }, '', location.hash || '#overview'); } catch {}
   }
 })();

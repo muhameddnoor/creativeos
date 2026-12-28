@@ -200,6 +200,39 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    function isValidTrackingDoc(data) {
+      return data.keys().hasAll(['orderNumber', 'stage', 'stepIndex', 'items', 'updatedAt'])
+        && data.orderNumber is string && data.orderNumber.size() >= 2 && data.orderNumber.size() <= 64
+        && data.stage is string && data.stage.size() >= 3 && data.stage.size() <= 64
+        && data.stepIndex is number && data.stepIndex >= 0 && data.stepIndex <= 5
+        && data.items is list && data.items.size() <= 50
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && (!('phone' in data))
+        && (!('shippingAddress' in data))
+        && (!('street' in data))
+        && (!('building' in data))
+        && (!('apartment' in data));
+    }
+
+    // Public exact-code Order Tracking snapshot (NO PII, NO list/enumeration!)
+    // - Anyone with the exact order code or tracking number can read that single status card.
+    // - Storefront may create the initial tracking doc only if it does not already exist.
+    // - Only authorized staff can update tracking status/AWB/notes from the dashboard.
+    match /order_tracking/{orderCode} {
+      allow get: if isValidId(orderCode);
+      allow list: if false;
+      allow create: if isValidId(orderCode) && isValidTrackingDoc(incoming()) && (
+        isAuthorizedStaff()
+        || (
+          !exists(/databases/$(database)/documents/order_tracking/$(orderCode))
+          && incoming().stage in ['01_NEW_ORDER', '02_NEEDS_ADDRESS_CONFIRMATION']
+          && incoming().stepIndex == 1
+        )
+      );
+      allow update: if isValidId(orderCode) && isAuthorizedStaff() && isValidTrackingDoc(incoming());
+      allow delete: if false;
+    }
+
     // Customers CRM — staff only
     match /customers/{customerId} {
       allow get: if isValidId(customerId) && isAuthorizedStaff();

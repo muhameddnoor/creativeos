@@ -28,17 +28,21 @@ export const LoginScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
-      <div className="glass-card w-full max-w-md space-y-5 rounded-3xl p-7">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--os-bg)] p-4">
+      <div className="os-card w-full max-w-md space-y-5 rounded-3xl p-7">
         <div className="flex items-center justify-between">
           <div>
-            <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-zinc-500 uppercase">CREATIVE</span>
-            <h1 className="mt-1 text-2xl font-extrabold text-[#0b0d10]">دخول الإدارة فقط</h1>
-            <p className="mt-0.5 text-xs text-zinc-500">
-              {isLiveAuth ? 'Firebase Live Auth & Firestore — صلاحيات RBAC محمية.' : 'وضع المعاينة المحلية (RBAC مغلق — بدون تسجيل عام).'}
+            <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-[var(--os-text-muted)] uppercase">
+              CREATIVE OS
+            </span>
+            <h1 className="mt-1 text-2xl font-bold text-[var(--os-text)]">دخول الإدارة</h1>
+            <p className="mt-0.5 text-xs text-[var(--os-text-secondary)]">
+              {isLiveAuth
+                ? 'لوحة التحكم الخاصة بالمالك والشريك — دخول محمي.'
+                : 'وضع المعاينة المحلية (OWNER / PARTNER).'}
             </p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-slate-100 p-3 text-[#0b0d10]">
+          <div className="rounded-2xl border border-[var(--os-border)] bg-[var(--os-surface)] p-3 text-[var(--os-text)]">
             <Lock className="h-5 w-5" />
           </div>
         </div>
@@ -48,7 +52,7 @@ export const LoginScreen: React.FC = () => {
             type="button"
             disabled={busy}
             onClick={handleGoogle}
-            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-[#0b0d10] transition hover:bg-slate-50 disabled:opacity-50"
+            className="os-btn-ghost flex w-full items-center justify-center gap-2.5 rounded-xl px-4 py-3 text-sm font-semibold disabled:opacity-50"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="#4285F4" d="M23.7 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.6c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.8z" />
@@ -56,43 +60,61 @@ export const LoginScreen: React.FC = () => {
               <path fill="#FBBC05" d="M5.2 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.2C.4 8.2 0 10.1 0 12s.4 3.8 1.2 5.4l4-3.1z" />
               <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.6 1.2 6.6l4 3.1c1-2.9 3.6-4.9 6.8-4.9z" />
             </svg>
-            {busy ? 'جاري التحقق...' : 'الدخول بحساب Google (الإدارة)'}
+            {busy ? 'جاري التحقق...' : 'الدخول بحساب Google'}
           </button>
         )}
 
         <div className="relative flex items-center py-0.5">
-          <div className="flex-grow border-t border-slate-200" />
-          <span className="mx-3 font-mono text-[10px] text-zinc-500 uppercase">أو بالبريد الإلكتروني</span>
-          <div className="flex-grow border-t border-slate-200" />
+          <div className="flex-grow border-t border-[var(--os-border)]" />
+          <span className="mx-3 font-mono text-[10px] text-[var(--os-text-muted)] uppercase">أو بالبريد</span>
+          <div className="flex-grow border-t border-[var(--os-border)]" />
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-zinc-700">Staff Email</label>
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="staff@creative-eg.com" className="oms-input" />
+            <label className="mb-1 block text-xs font-medium text-[var(--os-text-secondary)]">Email</label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="owner@creative-eg.com"
+              className="os-input"
+            />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-zinc-700">Password</label>
-            <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••" className="oms-input" />
+            <label className="mb-1 block text-xs font-medium text-[var(--os-text-secondary)]">Password</label>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••"
+              className="os-input"
+            />
           </div>
-          {err && <p className="text-xs font-medium text-[#d92d20]">{err}</p>}
-          <button type="submit" disabled={busy} className="w-full rounded-xl bg-[#0b0d10] py-2.5 text-sm font-bold text-white transition hover:bg-zinc-800 disabled:opacity-50">
-            تسجيل الدخول إلى لوحة التحكم
+          {err && <p className="text-xs font-medium text-[var(--os-danger)]">{err}</p>}
+          <button
+            type="submit"
+            disabled={busy}
+            className="os-btn-primary w-full rounded-xl py-2.5 text-sm font-bold disabled:opacity-50"
+          >
+            دخول إلى CREATIVE OS
           </button>
         </form>
 
         {!isLiveAuth && (
-          <div className="space-y-2 border-t border-slate-200 pt-4">
-            <span className="flex items-center gap-1.5 text-[11px] text-zinc-500">
-              <Shield className="h-3.5 w-3.5 text-[#0b0d10]" /> دخول سريع للتجربة (أدوار مصرح لها):
+          <div className="space-y-2 border-t border-[var(--os-border)] pt-4">
+            <span className="flex items-center gap-1.5 text-[11px] text-[var(--os-text-muted)]">
+              <Shield className="h-3.5 w-3.5" /> دخول سريع للتجربة:
             </span>
             <div className="grid grid-cols-2 gap-2">
-              {(['OWNER', 'ADMIN', 'PRODUCTION', 'SHIPPING'] as UserRole[]).map((role) => (
+              {(['OWNER', 'PARTNER'] as UserRole[]).map((role) => (
                 <button
                   key={role}
                   type="button"
                   onClick={() => loginDemoRole(role)}
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs font-semibold text-[#0b0d10] transition hover:border-[#0b0d10] hover:bg-slate-100"
+                  className="os-btn-ghost rounded-xl px-3 py-2 font-mono text-xs font-semibold"
                 >
                   {role}
                 </button>
@@ -101,8 +123,11 @@ export const LoginScreen: React.FC = () => {
           </div>
         )}
 
-        <a href="/" className="flex items-center justify-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-[#0b0d10]">
-          <ArrowLeft className="h-3.5 w-3.5" /> العودة إلى المتجر (Storefront)
+        <a
+          href="/"
+          className="flex items-center justify-center gap-1.5 text-xs font-medium text-[var(--os-text-muted)] hover:text-[var(--os-text)]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" /> العودة إلى المتجر
         </a>
       </div>
     </div>

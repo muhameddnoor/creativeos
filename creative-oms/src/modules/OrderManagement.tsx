@@ -4,6 +4,7 @@ import { useOms } from '../context/OmsContext';
 import { ORDER_STAGES, STAGE_LABELS } from '../lib/workflow';
 import { Order, OrderStage, PaymentMethod } from '../types/oms';
 import { WaybillModal } from '../components/WaybillModal';
+import { getDisplayFullAddress } from '../lib/address';
 
 export const OrderManagement: React.FC = () => {
   const { orders, lang, setSelectedOrderId, createManualOrder } = useOms();
@@ -15,7 +16,7 @@ export const OrderManagement: React.FC = () => {
   const [waybillOrders, setWaybillOrders] = useState<Order[]>([]);
 
   const [form, setForm] = useState({
-    customerName: '', phone: '', governorate: 'Cairo', area: '', street: '', building: '', apartment: '',
+    customerName: '', phone: '', country: 'Egypt', governorate: 'Cairo', fullAddress: '', notes: '',
     itemName: 'Melting Chrome Crewneck', sku: 'CR-01', color: 'Washed Black', size: 'L', qty: 1, unitPrice: 950,
     paymentMethod: 'COD' as PaymentMethod,
   });
@@ -23,7 +24,8 @@ export const OrderManagement: React.FC = () => {
   const filtered = orders.filter((o) => {
     const matchStage = stageFilter === 'ALL' || o.stage === stageFilter;
     const q = query.trim().toLowerCase();
-    const matchQ = !q || `${o.orderNumber} ${o.customerName} ${o.phone} ${o.shippingAddress.governorate} ${o.shippingAddress.area}`.toLowerCase().includes(q);
+    const fullAddr = getDisplayFullAddress(o.shippingAddress);
+    const matchQ = !q || `${o.orderNumber} ${o.trackingCode || ''} ${o.courier || ''} ${o.customerName} ${o.phone} ${o.shippingAddress.governorate} ${fullAddr}`.toLowerCase().includes(q);
     return matchStage && matchQ;
   });
 
@@ -37,9 +39,15 @@ export const OrderManagement: React.FC = () => {
 
   const submitManual = async (e: React.FormEvent) => {
     e.preventDefault();
-    await createManualOrder(form);
+    await createManualOrder({
+      ...form,
+      area: '',
+      street: form.fullAddress,
+      building: '',
+      apartment: '',
+    });
     setShowAdd(false);
-    setForm({ ...form, customerName: '', phone: '', area: '', street: '', building: '', apartment: '' });
+    setForm({ ...form, customerName: '', phone: '', fullAddress: '', notes: '' });
   };
 
   return (
@@ -50,7 +58,7 @@ export const OrderManagement: React.FC = () => {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={isAr ? 'بحث برقم الطلب أو الاسم أو الموبايل أو المنطقة...' : 'Search order #, name, phone, area...'}
+            placeholder={isAr ? 'بحث برقم الطلب أو رقم التتبع أو الاسم أو الموبايل...' : 'Search order #, tracking #, name, phone, area...'}
             className="oms-input"
             style={{ paddingInlineStart: '2.4rem' }}
           />
@@ -102,8 +110,15 @@ export const OrderManagement: React.FC = () => {
                     <input type="checkbox" checked={selectedIds.includes(o.id)} onChange={() => toggleSelect(o.id)} className="accent-[#0b0d10]" />
                   </td>
                   <td className="px-4 py-3 font-mono font-semibold text-[#0b0d10]">
-                    {o.orderNumber}
-                    {o.isDemo && <span className="ms-1.5 rounded bg-amber-50 px-1.5 py-0.5 text-[9px] text-amber-800">DEMO</span>}
+                    <div>
+                      {o.orderNumber}
+                      {o.isDemo && <span className="ms-1.5 rounded bg-amber-50 px-1.5 py-0.5 text-[9px] text-amber-800">DEMO</span>}
+                    </div>
+                    {o.trackingCode && (
+                      <div className="mt-0.5 text-[10px] font-medium text-emerald-700">
+                        {o.trackingCode}{o.courier ? ` · ${o.courier}` : ''}
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <div className="font-medium text-[#0b0d10]">{o.customerName}</div>
@@ -111,7 +126,9 @@ export const OrderManagement: React.FC = () => {
                   </td>
                   <td className="px-4 py-3 text-xs text-zinc-700">
                     <div>{o.shippingAddress.governorate}</div>
-                    <div className="text-[11px] text-zinc-500">{o.shippingAddress.area || '—'}</div>
+                    <div className="max-w-[210px] truncate text-[11px] text-zinc-500" title={getDisplayFullAddress(o.shippingAddress)}>
+                      {getDisplayFullAddress(o.shippingAddress) || '—'}
+                    </div>
                   </td>
                   <td className="px-4 py-3 text-xs text-zinc-700">
                     <span className="font-mono font-bold text-[#0b0d10]">{pcs} pcs</span>
@@ -160,15 +177,11 @@ export const OrderManagement: React.FC = () => {
               <button type="button" onClick={() => setShowAdd(false)} className="text-zinc-500 hover:text-[#0b0d10]"><X className="h-4 w-4" /></button>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <input required className="oms-input" placeholder={isAr ? 'اسم العميل' : 'Customer Name'} value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} />
-              <input required className="oms-input" placeholder={isAr ? 'رقم الهاتف' : 'Phone'} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-              <input className="oms-input" placeholder={isAr ? 'المحافظة' : 'Governorate'} value={form.governorate} onChange={(e) => setForm({ ...form, governorate: e.target.value })} />
-              <input className="oms-input" placeholder={isAr ? 'المنطقة' : 'Area'} value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} />
-              <input className="oms-input" placeholder={isAr ? 'الشارع' : 'Street'} value={form.street} onChange={(e) => setForm({ ...form, street: e.target.value })} />
-              <div className="grid grid-cols-2 gap-2">
-                <input className="oms-input" placeholder={isAr ? 'عمارة' : 'Bldg'} value={form.building} onChange={(e) => setForm({ ...form, building: e.target.value })} />
-                <input className="oms-input" placeholder={isAr ? 'شقة' : 'Apt'} value={form.apartment} onChange={(e) => setForm({ ...form, apartment: e.target.value })} />
-              </div>
+              <input required className="oms-input" placeholder={isAr ? 'اسم العميل' : 'Full Name'} value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} />
+              <input required className="oms-input" placeholder={isAr ? 'رقم الموبايل' : 'Mobile Number'} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              <input required className="oms-input sm:col-span-2" placeholder={isAr ? 'المحافظة / المدينة' : 'Governorate / City'} value={form.governorate} onChange={(e) => setForm({ ...form, governorate: e.target.value })} />
+              <textarea required rows={3} className="oms-input sm:col-span-2" placeholder="Enter street name, building number, floor, apartment number, and a nearby landmark." value={form.fullAddress} onChange={(e) => setForm({ ...form, fullAddress: e.target.value })} />
+              <textarea rows={2} className="oms-input sm:col-span-2" placeholder={isAr ? 'ملاحظات الطلب (اختياري)' : 'Order Notes (optional)'} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
               <input required className="oms-input" placeholder="Product Name" value={form.itemName} onChange={(e) => setForm({ ...form, itemName: e.target.value })} />
               <div className="grid grid-cols-2 gap-2">
                 <select className="oms-input" value={form.size} onChange={(e) => setForm({ ...form, size: e.target.value })}>

@@ -34,6 +34,8 @@ import {
   MOCK_SHIPMENTS,
 } from '../data/mockSeed';
 import { DEFAULT_CATALOG, DEFAULT_STORE_CONFIG } from '../data/catalogSeed';
+import { hasRequiredAddressFields, normalizeOrderRecord, normalizeShippingAddress } from './address';
+import { buildPublicTrackingPayload, normalizeTrackingKey } from './tracking';
 
 const STORAGE_KEYS = {
   orders: 'cr_oms_orders_v1',
@@ -92,8 +94,8 @@ function mergeStorefrontOrders(existing: Order[]): Order[] {
     const num = String(raw.code || '').trim();
     if (!num || known.has(num)) continue;
     known.add(num);
-    const addrText = String(raw.address || '');
-    const addrParts = addrText.split(',').map((s) => s.trim());
+    const normalizedAddr = normalizeShippingAddress(raw);
+    const addrComplete = hasRequiredAddressFields(normalizedAddr);
     const payMethodRaw = String(raw.payMethod || 'cod').toUpperCase();
     const method = payMethodRaw.includes('INSTA')
       ? 'INSTAPAY'
@@ -142,17 +144,9 @@ function mergeStorefrontOrders(existing: Order[]): Order[] {
       customerId: sanitizeId(`cust-sf-${String(raw.phone || num).replace(/\W/g, '')}`),
       customerName: String(raw.name || 'Storefront Customer'),
       phone: String(raw.phone || ''),
-      shippingAddress: {
-        governorate: String(raw.governorate || 'Cairo'),
-        area: String(raw.area || addrParts[0] || ''),
-        street: addrParts[1] || addrText,
-        building: (addrText.match(/Bldg\s*([^,]+)/i)?.[1] || '').trim(),
-        floor: (addrText.match(/Floor\s*([^,]+)/i)?.[1] || '').trim(),
-        apartment: (addrText.match(/Apt\s*([^,(]+)/i)?.[1] || '').trim(),
-        mapUrl: raw.mapUrl ? String(raw.mapUrl) : undefined,
-      },
-      addressVerified: Boolean(raw.mapUrl),
-      stage: isCod ? '03_PENDING_CONFIRMATION' : '02_NEEDS_ADDRESS_CONFIRMATION',
+      shippingAddress: normalizedAddr,
+      addressVerified: addrComplete,
+      stage: !addrComplete ? '02_NEEDS_ADDRESS_CONFIRMATION' : isCod ? '03_PENDING_CONFIRMATION' : '02_NEEDS_ADDRESS_CONFIRMATION',
       extraStatuses: isCod ? [] : ['DEPOSIT_PENDING'],
       paymentMethod: method,
       depositStatus: isCod ? 'NONE' : dep >= total ? 'FULL_PAID' : 'DEPOSIT_PENDING',
@@ -164,6 +158,7 @@ function mergeStorefrontOrders(existing: Order[]): Order[] {
       total,
       source: 'STOREFRONT',
       items: parsedItems,
+      notes: typeof raw.notes === 'string' && raw.notes.trim() ? raw.notes.trim() : undefined,
       timeline: [
         { at: createdAt, actor: 'Storefront Sync', label: 'Synced from live checkout', labelAr: 'تم استيراد الطلب من صفحة الدفع', stage: '01_NEW_ORDER' },
       ],
@@ -193,7 +188,9 @@ export const DataAdapter = {
         ]);
 
         const fsProducts = pSnap.docs.map((d) => d.data() as CatalogProduct).sort((a, b) => (a.featured || 99) - (b.featured || 99));
-        const fsOrders = oSnap.docs.map((d) => d.data() as Order).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        const fsOrders = oSnap.docs
+          .map((d) => normalizeOrderRecord(d.data() as Order))
+          .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
         const fsAudit = aSnap.docs.map((d) => d.data() as AuditLog).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
         const fsCfg = cfgSnap.exists() ? { ...DEFAULT_STORE_CONFIG, ...(cfgSnap.data() as Partial<StorefrontConfig>) } : { ...DEFAULT_STORE_CONFIG, ...readJson<Partial<StorefrontConfig>>(STORAGE_KEYS.storefrontConfig, {}) };
 
@@ -214,7 +211,7 @@ export const DataAdapter = {
       }
     }
 
-    const baseOrders = readJson<Order[]>(STORAGE_KEYS.orders, MOCK_ORDERS);
+    const baseOrders = readJson<Order[]>(STORAGE_KEYS.orders, MOCK_ORDERS).map(normalizeOrderRecord);
     const mergedOrders = mergeStorefrontOrders(baseOrders);
     writeJson(STORAGE_KEYS.orders, mergedOrders);
 
@@ -239,7 +236,7 @@ export const DataAdapter = {
       q,
       (snap) => {
         const list = snap.docs
-          .map((d) => d.data() as Order)
+          .map((d) => normalizeOrderRecord(d.data() as Order))
           .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
         onOrders(list);
       },
@@ -247,6 +244,50 @@ export const DataAdapter = {
         handleFirestoreError(err, OperationType.LIST, 'orders');
       }
     );
+  },
+
+  async syncPublicTracking(order: Order): Promise<void> {
+    const orderKey = normalizeTrackingKey(order.orderNumber);
+    if (!orderKey) return;
+    const tracking = buildPublicTrackingPayload(order);
+    const trackingKey = normalizeTrackingKey(order.trackingCode);
+
+    // Mirror status & tracking code into local storefront orders for offline/same-browser preview
+    const sfOrders = readJson<Array<Record<string, unknown>>>(STORAGE_KEYS.storefrontOrders, []);
+    let sfChanged = false;
+    const nextSf = sfOrders.map((sf) => {
+      if (normalizeTrackingKey(String(sf.code || '')) !== orderKey) return sf;
+      sfChanged = true;
+      return {
+        ...sf,
+        stage: tracking.stage,
+        status: tracking.statusLabelEn,
+        statusAr: tracking.statusLabelAr,
+        stepIndex: tracking.stepIndex,
+        trackingCode: tracking.trackingCode,
+        courier: tracking.courier,
+        trackingNote: tracking.publicNote,
+        isCancelled: tracking.isCancelled,
+        isReturned: tracking.isReturned,
+        timeline: tracking.timeline,
+        updatedAt: tracking.updatedAt,
+      };
+    });
+    if (sfChanged) writeJson(STORAGE_KEYS.storefrontOrders, nextSf);
+
+    if (isFirebaseConfigured && db) {
+      try {
+        const writes: Array<Promise<void>> = [
+          setDoc(doc(db, 'order_tracking', orderKey), tracking, { merge: true }),
+        ];
+        if (trackingKey && trackingKey !== orderKey) {
+          writes.push(setDoc(doc(db, 'order_tracking', trackingKey), tracking, { merge: true }));
+        }
+        await Promise.all(writes);
+      } catch (err) {
+        console.warn('[CREATIVE OMS] Public tracking sync warning:', err);
+      }
+    }
   },
 
   async saveOrder(order: Order): Promise<void> {
@@ -257,6 +298,7 @@ export const DataAdapter = {
       } catch (err) {
         handleFirestoreError(err, OperationType.WRITE, `orders/${id}`);
       }
+      await this.syncPublicTracking(order);
       return;
     }
     const list = readJson<Order[]>(STORAGE_KEYS.orders, MOCK_ORDERS);
@@ -264,6 +306,7 @@ export const DataAdapter = {
     if (idx >= 0) list[idx] = order;
     else list.unshift(order);
     writeJson(STORAGE_KEYS.orders, list);
+    await this.syncPublicTracking(order);
   },
 
   async saveBatch(batch: ProductionBatch): Promise<void> {

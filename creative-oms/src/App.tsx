@@ -1,173 +1,290 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  LayoutDashboard, Package, ShoppingBag, MapPinCheck, Hammer, Truck, PhoneCall,
-  Sparkles, Users, MessageSquare, Instagram, BarChart3, Bell, Settings,
-  ShieldCheck, LogOut, Menu, X, Globe, ExternalLink,
+  LayoutDashboard,
+  GitFork,
+  ShoppingCart,
+  Package,
+  Ruler,
+  Radio,
+  Globe2,
+  MapPin,
+  Lightbulb,
+  ShoppingBag,
+  Users,
+  Bell,
+  Settings,
+  LogOut,
+  Menu,
+  X,
+  Globe,
+  ExternalLink,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import { useOms } from './context/OmsContext';
 import { OmsModuleId } from './types/oms';
 import { LoginScreen } from './components/LoginScreen';
 import { OrderDetailsModal } from './components/OrderDetailsModal';
-import { ExecutiveDashboard } from './modules/ExecutiveDashboard';
-import { ProductsManager } from './modules/ProductsManager';
+import { OsOverview } from './modules/os/OsOverview';
+import { OsFunnel } from './modules/os/OsFunnel';
+import { OsAbandonment } from './modules/os/OsAbandonment';
+import { OsProductIntel } from './modules/os/OsProductIntel';
+import { OsSizes } from './modules/os/OsSizes';
+import { OsLiveVisitors } from './modules/os/OsLiveVisitors';
+import { OsTraffic } from './modules/os/OsTraffic';
+import { OsLocations } from './modules/os/OsLocations';
+import { OsInsights } from './modules/os/OsInsights';
+import { OsSettings } from './modules/os/OsSettings';
 import { OrderManagement } from './modules/OrderManagement';
-import { AddressVerification } from './modules/AddressVerification';
-import { ProductionManager } from './modules/ProductionManager';
-import { ShippingCenter } from './modules/ShippingCenter';
-import { DeliveryRecovery } from './modules/DeliveryRecovery';
-import { AiIntelligence } from './modules/AiIntelligence';
 import { CustomerManagement } from './modules/CustomerManagement';
-import { WhatsAppCenter } from './modules/WhatsAppCenter';
-import { InstagramHub } from './modules/InstagramHub';
-import { AnalyticsReporting } from './modules/AnalyticsReporting';
 import { NotificationsCenter } from './modules/NotificationsCenter';
-import { SettingsRegistry } from './modules/SettingsRegistry';
-import { AuditLogsView } from './modules/AuditLogsView';
 
-const NAV_ITEMS: Array<{ id: OmsModuleId; en: string; ar: string; icon: React.ComponentType<{ className?: string }> }> = [
-  { id: 'executive', en: 'Executive', ar: 'المؤشرات التنفيذية', icon: LayoutDashboard },
-  { id: 'products', en: 'Products & Prices', ar: 'المنتجات والأسعار', icon: Package },
-  { id: 'orders', en: 'Orders', ar: 'إدارة الطلبات', icon: ShoppingBag },
-  { id: 'address', en: 'Address Verify', ar: 'مراجعة العناوين', icon: MapPinCheck },
-  { id: 'production', en: 'Production', ar: 'طابور الإنتاج', icon: Hammer },
-  { id: 'shipping', en: 'Shipping (Enjad)', ar: 'مركز الشحن', icon: Truck },
-  { id: 'recovery', en: 'Delivery Recovery', ar: 'استرداد التوصيل', icon: PhoneCall },
-  { id: 'ai', en: 'AI Intelligence', ar: 'تحليل الذكاء', icon: Sparkles },
-  { id: 'customers', en: 'Customers CRM', ar: 'العملاء', icon: Users },
-  { id: 'whatsapp', en: 'WhatsApp Center', ar: 'مركز واتساب', icon: MessageSquare },
-  { id: 'instagram', en: 'Instagram Hub', ar: 'إنستغرام', icon: Instagram },
-  { id: 'analytics', en: 'Analytics', ar: 'التقارير المالية', icon: BarChart3 },
-  { id: 'notifications', en: 'Notifications', ar: 'الإشعارات', icon: Bell },
-  { id: 'settings', en: 'Integrations', ar: 'التكاملات والإعدادات', icon: Settings },
-  { id: 'audit', en: 'Audit Logs', ar: 'سجل التدقيق', icon: ShieldCheck },
+interface NavEntry {
+  id: OmsModuleId;
+  en: string;
+  ar: string;
+  group: 'core' | 'analytics' | 'operations' | 'system';
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const NAV_ITEMS: NavEntry[] = [
+  { id: 'overview', en: 'Overview', ar: 'نظرة عامة', group: 'core', icon: LayoutDashboard },
+  { id: 'live', en: 'Live Visitors', ar: 'الزوار الآن', group: 'core', icon: Radio },
+  { id: 'insights', en: 'Smart Insights', ar: 'ملاحظات ذكية', group: 'core', icon: Lightbulb },
+
+  { id: 'funnel', en: 'Customer Journey', ar: 'رحلة العميل', group: 'analytics', icon: GitFork },
+  { id: 'abandonment', en: 'Cart Abandonment', ar: 'هجر السلة', group: 'analytics', icon: ShoppingCart },
+  { id: 'products', en: 'Products & Stock', ar: 'المنتجات والمخزون', group: 'analytics', icon: Package },
+  { id: 'sizes', en: 'Size Analytics', ar: 'تحليل المقاسات', group: 'analytics', icon: Ruler },
+  { id: 'traffic', en: 'Traffic Sources', ar: 'مصادر الزيارات', group: 'analytics', icon: Globe2 },
+  { id: 'locations', en: 'Locations', ar: 'المحافظات والعناوين', group: 'analytics', icon: MapPin },
+
+  { id: 'orders', en: 'Orders', ar: 'الطلبات', group: 'operations', icon: ShoppingBag },
+  { id: 'customers', en: 'Customers', ar: 'العملاء', group: 'operations', icon: Users },
+  { id: 'notifications', en: 'Alerts', ar: 'التنبيهات', group: 'operations', icon: Bell },
+
+  { id: 'settings', en: 'Settings', ar: 'الإعدادات', group: 'system', icon: Settings },
 ];
+
+const GROUP_LABELS: Record<NavEntry['group'], { ar: string; en: string }> = {
+  core: { ar: 'أساسي', en: 'Core' },
+  analytics: { ar: 'تحليلات المتجر', en: 'Analytics' },
+  operations: { ar: 'العمليات', en: 'Operations' },
+  system: { ar: 'النظام', en: 'System' },
+};
 
 export const App: React.FC = () => {
   const { user, loading, logout } = useAuth();
-  const { lang, toggleLang, notifications, toastMsg, mode } = useOms();
-  const [active, setActive] = useState<OmsModuleId>('executive');
+  const { lang, toggleLang, resolvedTheme, setTheme, notifications, toastMsg, mode, osData } = useOms();
+  const [active, setActive] = useState<OmsModuleId>('overview');
   const [mobileOpen, setMobileOpen] = useState(false);
 
   if (loading) {
-    return <div className="flex min-h-screen items-center justify-center font-mono text-sm text-zinc-500">Loading CREATIVE® OMS...</div>;
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[var(--os-bg)] font-mono text-xs text-[var(--os-text-secondary)]">
+        Loading CREATIVE OS...
+      </div>
+    );
   }
   if (!user) return <LoginScreen />;
 
   const isAr = lang === 'ar';
   const unreadCount = notifications.filter((n) => !n.read).length;
-  const activeMeta = NAV_ITEMS.find((n) => n.id === active)!;
+  const liveCount = osData?.abandonment?.activeSessionsCount || 0;
+  const activeMeta = NAV_ITEMS.find((n) => n.id === active) || NAV_ITEMS[0];
 
   const renderModule = () => {
     switch (active) {
-      case 'executive': return <ExecutiveDashboard />;
-      case 'products': return <ProductsManager />;
-      case 'orders': return <OrderManagement />;
-      case 'address': return <AddressVerification />;
-      case 'production': return <ProductionManager />;
-      case 'shipping': return <ShippingCenter />;
-      case 'recovery': return <DeliveryRecovery />;
-      case 'ai': return <AiIntelligence />;
-      case 'customers': return <CustomerManagement />;
-      case 'whatsapp': return <WhatsAppCenter />;
-      case 'instagram': return <InstagramHub />;
-      case 'analytics': return <AnalyticsReporting />;
-      case 'notifications': return <NotificationsCenter />;
-      case 'settings': return <SettingsRegistry />;
-      case 'audit': return <AuditLogsView />;
+      case 'overview': return <OsOverview onNavigate={setActive} />;
+      case 'funnel': return <OsFunnel />;
+      case 'abandonment': return <OsAbandonment />;
+      case 'products': return <OsProductIntel />;
+      case 'sizes': return <OsSizes />;
+      case 'live': return <OsLiveVisitors />;
+      case 'traffic': return <OsTraffic />;
+      case 'locations': return <OsLocations />;
+      case 'insights': return <OsInsights />;
+      case 'settings': return <OsSettings />;
+      case 'orders': return <div className="os-legacy-scope"><OrderManagement /></div>;
+      case 'customers': return <div className="os-legacy-scope"><CustomerManagement /></div>;
+      case 'notifications': return <div className="os-legacy-scope"><NotificationsCenter /></div>;
+      default: return <OsOverview onNavigate={setActive} />;
     }
   };
 
-  return (
-    <div className="flex min-h-screen bg-slate-50">
-      {/* Mobile scrim */}
-      {mobileOpen && <div onClick={() => setMobileOpen(false)} className="fixed inset-0 z-30 bg-slate-900/35 backdrop-blur-sm lg:hidden" />}
+  const groups: NavEntry['group'][] = ['core', 'analytics', 'operations', 'system'];
 
-      {/* Sidebar */}
-      <aside className={`no-print fixed inset-y-0 start-0 z-40 flex w-64 flex-col border-e border-slate-200 bg-white/85 p-4 backdrop-blur-xl transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : isAr ? 'translate-x-full' : '-translate-x-full'}`}>
+  return (
+    <div className="flex min-h-screen bg-[var(--os-bg)] text-[var(--os-text)]">
+      {mobileOpen && (
+        <div
+          onClick={() => setMobileOpen(false)}
+          className="fixed inset-0 z-30 bg-black/65 backdrop-blur-sm lg:hidden"
+        />
+      )}
+
+      {/* Minimal Dark Sidebar */}
+      <aside
+        className={`no-print fixed inset-y-0 start-0 z-40 flex w-60 flex-col border-e border-[var(--os-border)] bg-[var(--os-sidebar)] p-4 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+          mobileOpen ? 'translate-x-0' : isAr ? 'translate-x-full' : '-translate-x-full'
+        }`}
+      >
         <div className="flex items-center justify-between pb-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#0b0d10]" />
-              <span className="font-mono text-sm font-extrabold tracking-[0.16em] text-[#0b0d10]">CREATIVE</span>
+              <span className="h-2 w-2 rounded-full bg-[var(--os-text)]" />
+              <span className="font-mono text-sm font-extrabold tracking-[0.18em] text-[var(--os-text)]">
+                CREATIVE OS
+              </span>
             </div>
-            <span className="mt-0.5 block font-mono text-[10px] text-zinc-500">{mode === 'FIRESTORE' ? 'LIVE FIRESTORE' : 'LOCAL SYNC · ADMIN'}</span>
+            <span className="mt-0.5 block font-mono text-[9px] uppercase tracking-wider text-[var(--os-text-muted)]">
+              {mode === 'FIRESTORE' ? 'LIVE · TWO-PERSON' : 'LOCAL SYNC · ADMIN'}
+            </span>
           </div>
-          <button onClick={() => setMobileOpen(false)} className="rounded-lg p-1 text-zinc-500 lg:hidden"><X className="h-4 w-4" /></button>
+          <button
+            onClick={() => setMobileOpen(false)}
+            className="rounded-lg p-1 text-[var(--os-text-secondary)] lg:hidden"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto pe-1">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const isAct = active === item.id;
+        <nav className="flex-1 space-y-4 overflow-y-auto pe-1">
+          {groups.map((grp) => {
+            const entries = NAV_ITEMS.filter((n) => n.group === grp);
             return (
-              <button
-                key={item.id}
-                onClick={() => { setActive(item.id); setMobileOpen(false); }}
-                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-start text-xs font-semibold transition ${
-                  isAct
-                    ? 'bg-[#0b0d10] text-white shadow-sm'
-                    : 'text-zinc-600 hover:bg-slate-100 hover:text-[#0b0d10]'
-                }`}
-              >
-                <span className="flex items-center gap-2.5">
-                  <Icon className={`h-4 w-4 ${isAct ? 'text-white' : 'text-zinc-500'}`} />
-                  {isAr ? item.ar : item.en}
-                </span>
-                {item.id === 'notifications' && unreadCount > 0 && (
-                  <span className="rounded-full bg-[#d92d20] px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">{unreadCount}</span>
-                )}
-              </button>
+              <div key={grp} className="space-y-1">
+                <div className="px-2.5 pb-1 font-mono text-[9px] font-semibold uppercase tracking-widest text-[var(--os-text-muted)]">
+                  {isAr ? GROUP_LABELS[grp].ar : GROUP_LABELS[grp].en}
+                </div>
+                {entries.map((item) => {
+                  const Icon = item.icon;
+                  const isAct = active === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => { setActive(item.id); setMobileOpen(false); }}
+                      className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-start text-xs font-medium transition ${
+                        isAct
+                          ? 'bg-[var(--os-accent)] font-semibold text-[var(--os-accent-ink)]'
+                          : 'text-[var(--os-text-secondary)] hover:bg-[var(--os-surface)] hover:text-[var(--os-text)]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5 truncate">
+                        <Icon className="h-4 w-4 shrink-0" />
+                        <span className="truncate">{isAr ? item.ar : item.en}</span>
+                      </span>
+                      {item.id === 'notifications' && unreadCount > 0 && (
+                        <span className="rounded-full bg-[var(--os-danger)] px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
+                          {unreadCount}
+                        </span>
+                      )}
+                      {item.id === 'live' && liveCount > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--os-success)]/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[var(--os-success)]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[var(--os-success)]" />
+                          {liveCount}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             );
           })}
         </nav>
 
-        <div className="mt-3 space-y-2 border-t border-slate-200 pt-3">
-          <a href="/" className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#0b0d10] hover:border-[#0b0d10]">
-            <span>{isAr ? 'العودة للمتجر' : 'Back To Storefront'}</span>
-            <ExternalLink className="h-3.5 w-3.5" />
+        <div className="mt-3 space-y-2 border-t border-[var(--os-border)] pt-3">
+          <a
+            href="/"
+            className="os-btn-ghost flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium"
+          >
+            <span>{isAr ? 'العودة للمتجر' : 'Storefront'}</span>
+            <ExternalLink className="h-3.5 w-3.5 text-[var(--os-text-muted)]" />
           </a>
-          <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2">
+          <div className="flex items-center justify-between rounded-xl border border-[var(--os-border)] bg-[var(--os-card)] px-3 py-2">
             <div className="min-w-0">
-              <div className="truncate text-xs font-bold text-[#0b0d10]">{user.displayName}</div>
-              <div className="font-mono text-[10px] font-semibold text-zinc-500">{user.role}</div>
+              <div className="truncate text-xs font-semibold text-[var(--os-text)]">{user.displayName}</div>
+              <div className="font-mono text-[9px] font-semibold uppercase tracking-wider text-[var(--os-text-muted)]">
+                {user.role}
+              </div>
             </div>
-            <button onClick={logout} title="Sign out" className="rounded-lg p-1.5 text-zinc-500 hover:bg-slate-200 hover:text-[#d92d20]">
+            <button
+              onClick={logout}
+              title={isAr ? 'تسجيل خروج' : 'Sign out'}
+              className="rounded-lg p-1.5 text-[var(--os-text-muted)] transition hover:bg-[var(--os-danger)]/15 hover:text-[var(--os-danger)]"
+            >
               <LogOut className="h-4 w-4" />
             </button>
           </div>
         </div>
       </aside>
 
-      {/* Main Content */}
+      {/* Main Panel */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="no-print sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/80 px-4 backdrop-blur-xl sm:px-6">
+        <header
+          className="no-print sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[var(--os-border)] px-4 backdrop-blur-xl sm:px-6"
+          style={{ background: 'var(--os-header)' }}
+        >
           <div className="flex items-center gap-3">
-            <button onClick={() => setMobileOpen(true)} className="rounded-xl border border-slate-200 bg-white p-2 text-[#0b0d10] lg:hidden">
+            <button
+              onClick={() => setMobileOpen(true)}
+              className="os-btn-ghost rounded-xl p-2 lg:hidden"
+            >
               <Menu className="h-4 w-4" />
             </button>
-            <div>
-              <h1 className="text-base font-extrabold text-[#0b0d10]">{isAr ? activeMeta.ar : activeMeta.en}</h1>
-              <span className="font-mono text-[10px] text-zinc-500">CREATIVE Operations · 12-Stage Pipeline</span>
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-sm font-bold text-[var(--os-text)] sm:text-base">
+                {isAr ? activeMeta.ar : activeMeta.en}
+              </h1>
+              {liveCount > 0 && (
+                <button
+                  onClick={() => setActive('live')}
+                  className="hidden items-center gap-1.5 rounded-full border border-[var(--os-success)]/30 bg-[var(--os-success)]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--os-success)] sm:inline-flex"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--os-success)]" />
+                  {liveCount} {isAr ? 'نشط' : 'live'}
+                </button>
+              )}
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button onClick={toggleLang} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0b0d10] hover:border-[#0b0d10]">
-              <Globe className="h-3.5 w-3.5 text-[#0b0d10]" /> {isAr ? 'EN' : 'عربي'}
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => setActive('notifications')}
+              className="os-btn-ghost relative rounded-xl p-2"
+              title={isAr ? 'التنبيهات' : 'Alerts'}
+            >
+              <Bell className="h-3.5 w-3.5" />
+              {unreadCount > 0 && (
+                <span className="absolute -end-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--os-danger)]" />
+              )}
+            </button>
+            <button
+              onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+              className="os-btn-ghost rounded-xl p-2"
+              title={isAr ? 'تبديل المظهر' : 'Toggle theme'}
+            >
+              {resolvedTheme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+            </button>
+            <button
+              onClick={toggleLang}
+              className="os-btn-ghost inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold"
+            >
+              <Globe className="h-3.5 w-3.5" /> {isAr ? 'EN' : 'عربي'}
             </button>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6">
+        <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6">
           <AnimatePresence mode="wait">
             <motion.div
               key={active}
-              initial={{ opacity: 0, y: 6 }}
+              initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.16 }}
+              exit={{ opacity: 0, y: -3 }}
+              transition={{ duration: 0.14 }}
             >
               {renderModule()}
             </motion.div>
@@ -175,14 +292,17 @@ export const App: React.FC = () => {
         </main>
       </div>
 
-      <OrderDetailsModal />
+      <div className="os-legacy-scope">
+        <OrderDetailsModal />
+      </div>
 
       {toastMsg && (
-        <div className="no-print fixed bottom-5 start-1/2 z-[60] -translate-x-1/2 rounded-full bg-[#0b0d10] px-5 py-2.5 text-xs font-semibold text-white shadow-xl">
+        <div className="no-print fixed bottom-5 start-1/2 z-[60] -translate-x-1/2 rounded-full border border-[var(--os-border-strong)] bg-[var(--os-surface)] px-5 py-2.5 text-xs font-semibold text-[var(--os-text)] shadow-2xl">
           {toastMsg}
         </div>
       )}
     </div>
   );
 };
+
 export default App;

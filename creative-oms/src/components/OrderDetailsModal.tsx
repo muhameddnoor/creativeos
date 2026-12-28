@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { X, Printer, MapPin, CheckCircle2, RotateCcw, ExternalLink, AlertTriangle } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { X, Printer, MapPin, CheckCircle2, RotateCcw, ExternalLink, AlertTriangle, Truck, Copy, Check } from 'lucide-react';
 import { useOms } from '../context/OmsContext';
 import { ORDER_STAGES, STAGE_LABELS, getNextStage, validateStageTransition } from '../lib/workflow';
-import { ExtraOrderStatus } from '../types/oms';
+import { getDisplayFullAddress, getMissingAddressFields, getRealMapUrl, hasLegacyStructuredAddress } from '../lib/address';
+import { ExtraOrderStatus, OrderStage } from '../types/oms';
 import { WaybillModal } from './WaybillModal';
 
 const EXTRA_LIST: ExtraOrderStatus[] = [
@@ -12,18 +13,61 @@ const EXTRA_LIST: ExtraOrderStatus[] = [
 
 export const OrderDetailsModal: React.FC = () => {
   const {
-    orders, selectedOrderId, setSelectedOrderId, lang,
-    transitionOrderStage, toggleExtraStatus, toggleItemProduction,
+    orders, selectedOrderId, setSelectedOrderId, lang, notify,
+    transitionOrderStage, toggleExtraStatus, toggleItemProduction, updateOrderTracking,
   } = useOms();
   const [showWaybill, setShowWaybill] = useState(false);
+  const [trackCode, setTrackCode] = useState('');
+  const [courier, setCourier] = useState('');
+  const [trackNote, setTrackNote] = useState('');
+  const [trackStage, setTrackStage] = useState<OrderStage>('01_NEW_ORDER');
+  const [savingTrack, setSavingTrack] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const order = orders.find((o) => o.id === selectedOrderId);
+
+  useEffect(() => {
+    if (!order) return;
+    setTrackCode(order.trackingCode || '');
+    setCourier(order.courier || '');
+    setTrackNote(order.trackingNote || '');
+    setTrackStage(order.stage);
+    setCopiedLink(false);
+  }, [order?.id, order?.trackingCode, order?.courier, order?.trackingNote, order?.stage]);
+
   if (!order) return null;
 
   const isAr = lang === 'ar';
   const nextStage = getNextStage(order.stage);
   const nextCheck = nextStage ? validateStageTransition(order, nextStage) : null;
   const stageMeta = STAGE_LABELS[order.stage];
+
+  const handleSaveTracking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingTrack(true);
+    try {
+      await updateOrderTracking(order.id, {
+        trackingCode: trackCode,
+        courier,
+        trackingNote: trackNote,
+        stage: trackStage,
+      });
+    } finally {
+      setSavingTrack(false);
+    }
+  };
+
+  const handleCopyTrackLink = async () => {
+    const url = `${window.location.origin}/?track=${encodeURIComponent(order.orderNumber)}#support`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      notify(isAr ? 'تم نسخ رابط التتبع للعميل ✓' : 'Tracking link copied ✓');
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      notify(url);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-md">
@@ -57,34 +101,84 @@ export const OrderDetailsModal: React.FC = () => {
         {showWaybill && <WaybillModal orders={[order]} isAr={isAr} onClose={() => setShowWaybill(false)} />}
 
         <div className="mt-5 grid gap-5 lg:grid-cols-3">
-          {/* Customer & Address */}
+          {/* Customer & Complete Delivery Address */}
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 lg:col-span-2">
             <h4 className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-wide text-zinc-700 uppercase">
               <MapPin className="h-3.5 w-3.5 text-[#0b0d10]" /> {isAr ? 'بيانات التوصيل والمقاس' : 'Shipping & Fit Profile'}
             </h4>
-            <p className="text-sm text-[#0b0d10]">
-              {order.shippingAddress.governorate} · {order.shippingAddress.area} · {order.shippingAddress.street || '—'}
-            </p>
-            <p className="mt-1 text-xs text-zinc-500">
-              {isAr
-                ? `عمارة ${order.shippingAddress.building || '—'} · دور ${order.shippingAddress.floor || '—'} · شقة ${order.shippingAddress.apartment || '—'}`
-                : `Bldg ${order.shippingAddress.building || '—'} · Floor ${order.shippingAddress.floor || '—'} · Apt ${order.shippingAddress.apartment || '—'}`}
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className={`rounded-full border px-2.5 py-0.5 text-[11px] ${order.addressVerified ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700'}`}>
-                {order.addressVerified ? (isAr ? '✓ العنوان موثّق' : '✓ Address Verified') : (isAr ? '⚠ يحتاج تأكيد عنوان' : '⚠ Address Unverified')}
-              </span>
-              {order.fitProfile && (
-                <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] text-zinc-700">
-                  {order.fitProfile.heightCm} cm / {order.fitProfile.weightKg} kg
-                </span>
-              )}
-              {order.shippingAddress.mapUrl && (
-                <a href={order.shippingAddress.mapUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-[#0b0d10] hover:underline">
-                  Google Maps <ExternalLink className="h-3 w-3" />
-                </a>
-              )}
-            </div>
+            {(() => {
+              const addr = order.shippingAddress;
+              const missing = getMissingAddressFields(addr, isAr);
+              const realMapUrl = getRealMapUrl(addr);
+              const isLegacy = hasLegacyStructuredAddress(addr);
+              const fullText = getDisplayFullAddress(addr);
+              const rows: Array<{ label: string; value?: string | null }> = [
+                { label: isAr ? 'العميل' : 'Customer', value: order.customerName },
+                { label: isAr ? 'الهاتف' : 'Phone', value: order.phone },
+                { label: isAr ? 'المحافظة / المدينة' : 'Governorate / City', value: isAr && addr.governorateAr ? `${addr.governorateAr} (${addr.governorate})` : addr.governorate },
+                ...(isLegacy ? [
+                  { label: isAr ? 'الدولة' : 'Country', value: addr.country },
+                  { label: isAr ? 'المدينة' : 'City', value: addr.city },
+                  { label: isAr ? 'الحي / المنطقة' : 'Area / District', value: addr.area },
+                  { label: isAr ? 'الشارع' : 'Street', value: addr.street },
+                  { label: isAr ? 'عمارة' : 'Building', value: addr.building },
+                  { label: isAr ? 'الدور' : 'Floor', value: addr.floor },
+                  { label: isAr ? 'الشقة' : 'Apartment', value: addr.apartment },
+                  { label: isAr ? 'علامة مميزة' : 'Landmark', value: addr.landmark },
+                  { label: isAr ? 'الرمز البريدي' : 'Postal Code', value: addr.postalCode },
+                ] : []),
+              ].filter((r) => r.value !== undefined && r.value !== null && String(r.value).trim() !== '');
+
+              return (
+                <>
+                  <ul className="space-y-1.5 text-sm text-[#0b0d10]">
+                    {rows.map((r) => (
+                      <li key={r.label} className="flex flex-wrap items-baseline gap-1.5 text-xs">
+                        <span className="font-semibold text-zinc-500">{r.label}:</span>
+                        <span className="font-medium text-[#0b0d10]">{r.value}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {!isLegacy && fullText && (
+                    <div className="mt-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-[#0b0d10]">
+                      <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+                        {isAr ? 'العنوان الكامل للتوصيل' : 'Full Delivery Address'}
+                      </div>
+                      <div className="whitespace-pre-line font-medium leading-relaxed">{fullText}</div>
+                    </div>
+                  )}
+                  {order.notes && (
+                    <div className="mt-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-zinc-700">
+                      <span className="font-semibold text-[#0b0d10]">{isAr ? 'ملاحظات الطلب:' : 'Order Notes:'}</span>{' '}
+                      <span className="whitespace-pre-line">{order.notes}</span>
+                    </div>
+                  )}
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {missing.length === 0 ? (
+                      <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] text-emerald-700">
+                        {isAr ? '✓ العنوان مكتمل وموثّق' : '✓ Complete Address'}
+                      </span>
+                    ) : (
+                      <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] text-amber-700">
+                        {isAr
+                          ? `⚠ بيانات ناقصة: ${missing.join('، ')}`
+                          : `⚠ Missing: ${missing.join(', ')}`}
+                      </span>
+                    )}
+                    {order.fitProfile && (
+                      <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] text-zinc-700">
+                        {order.fitProfile.heightCm} cm / {order.fitProfile.weightKg} kg
+                      </span>
+                    )}
+                    {realMapUrl && (
+                      <a href={realMapUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium text-[#0b0d10] hover:underline">
+                        Google Maps <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                  </div>
+                </>
+              );
+            })()}
           </div>
 
           {/* Financial Summary */}
@@ -132,6 +226,92 @@ export const OrderDetailsModal: React.FC = () => {
             ))}
           </div>
         </div>
+
+        {/* Live Customer Tracking Control */}
+        <form onSubmit={handleSaveTracking} className="no-print mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h4 className="flex items-center gap-2 text-xs font-semibold tracking-wide text-zinc-700 uppercase">
+              <Truck className="h-3.5 w-3.5 text-[#0b0d10]" />
+              {isAr ? 'إدارة التتبع للعميل (مباشر على الموقع)' : 'Customer Tracking (Live on Website)'}
+            </h4>
+            <button
+              type="button"
+              onClick={handleCopyTrackLink}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0b0d10] hover:bg-slate-100"
+            >
+              {copiedLink ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+              {isAr ? 'نسخ رابط التتبع' : 'Copy Track Link'}
+            </button>
+          </div>
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-[10px] font-semibold text-zinc-500">
+                {isAr ? 'رقم التتبع / البوليصة' : 'Tracking Number'}
+              </label>
+              <input
+                value={trackCode}
+                onChange={(e) => setTrackCode(e.target.value)}
+                placeholder="e.g. ENJ-902841"
+                className="oms-input font-mono text-xs"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-semibold text-zinc-500">
+                {isAr ? 'شركة الشحن / المندوب' : 'Courier'}
+              </label>
+              <input
+                value={courier}
+                onChange={(e) => setCourier(e.target.value)}
+                list="cr-couriers"
+                placeholder={isAr ? 'Enjad / Bosta / مندوب' : 'Enjad / Bosta / Rider'}
+                className="oms-input text-xs"
+              />
+              <datalist id="cr-couriers">
+                <option value="Enjad" />
+                <option value="Bosta" />
+                <option value="Mylerz" />
+                <option value="Aramex" />
+                <option value="مندوب خاص" />
+              </datalist>
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-semibold text-zinc-500">
+                {isAr ? 'حالة التتبع الظاهرة للعميل' : 'Live Order Status'}
+              </label>
+              <select
+                value={trackStage}
+                onChange={(e) => setTrackStage(e.target.value as OrderStage)}
+                className="oms-input text-xs"
+              >
+                {ORDER_STAGES.map((st) => (
+                  <option key={st} value={st}>
+                    {isAr ? STAGE_LABELS[st].ar : STAGE_LABELS[st].en}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div className="mt-2.5 flex flex-col gap-2.5 sm:flex-row sm:items-end">
+            <div className="flex-1">
+              <label className="mb-1 block text-[10px] font-semibold text-zinc-500">
+                {isAr ? 'رسالة للعميل عند البحث (اختياري)' : 'Customer Status Note (optional)'}
+              </label>
+              <input
+                value={trackNote}
+                onChange={(e) => setTrackNote(e.target.value)}
+                placeholder={isAr ? 'مثال: الشحنة خرجت مع المندوب وستصل غداً' : 'e.g. Dispatched — expected delivery tomorrow'}
+                className="oms-input text-xs"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={savingTrack}
+              className="rounded-xl bg-[#0b0d10] px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-60"
+            >
+              {savingTrack ? (isAr ? 'جاري الحفظ...' : 'Saving...') : (isAr ? 'حفظ ونشر للعميل' : 'Save & Publish Tracking')}
+            </button>
+          </div>
+        </form>
 
         {/* Strict Stage Advancement & Extra Statuses */}
         <div className="no-print mt-5 grid gap-5 lg:grid-cols-2">

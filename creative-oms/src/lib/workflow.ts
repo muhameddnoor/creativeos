@@ -1,4 +1,5 @@
 import { Order, OrderStage } from '../types/oms';
+import { hasRequiredAddressFields } from './address';
 
 export const ORDER_STAGES: OrderStage[] = [
   '01_NEW_ORDER',
@@ -31,14 +32,7 @@ export const STAGE_LABELS: Record<OrderStage, { en: string; ar: string; color: s
 };
 
 export function isAddressComplete(order: Order): boolean {
-  const a = order.shippingAddress;
-  return Boolean(
-    a.governorate?.trim() &&
-    a.area?.trim() &&
-    a.street?.trim() &&
-    a.building?.trim() &&
-    a.apartment?.trim()
-  );
+  return hasRequiredAddressFields(order.shippingAddress);
 }
 
 export interface TransitionResult {

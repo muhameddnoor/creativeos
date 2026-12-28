@@ -1,4 +1,4 @@
-export type UserRole = 'OWNER' | 'ADMIN' | 'PRODUCTION' | 'SHIPPING';
+export type UserRole = 'OWNER' | 'PARTNER' | 'ADMIN' | 'PRODUCTION' | 'SHIPPING';
 
 export interface StaffUser {
   uid: string;
@@ -61,14 +61,22 @@ export interface TimelineEntry {
 }
 
 export interface ShippingAddress {
+  country?: string;
   governorate: string;
+  governorateAr?: string;
+  city?: string;
   area: string;
   street: string;
   building: string;
   floor: string;
   apartment: string;
   landmark?: string;
+  postalCode?: string;
+  lat?: number;
+  lng?: number;
   mapUrl?: string;
+  fullAddress?: string;
+  rawAddress?: string;
 }
 
 export interface Order {
@@ -93,6 +101,8 @@ export interface Order {
   items: OrderItem[];
   batchId?: string;
   trackingCode?: string;
+  courier?: string;
+  trackingNote?: string;
   source: 'STOREFRONT' | 'MANUAL' | 'SHOPIFY' | 'INSTAGRAM' | 'WHATSAPP';
   notes?: string;
   timeline: TimelineEntry[];
@@ -261,20 +271,29 @@ export interface IntegrationStatus {
 }
 
 export type OmsModuleId =
-  | 'executive'
+  | 'overview'
+  | 'funnel'
+  | 'abandonment'
   | 'products'
+  | 'sizes'
+  | 'live'
+  | 'traffic'
+  | 'locations'
+  | 'insights'
   | 'orders'
+  | 'customers'
+  | 'notifications'
+  | 'settings'
+  | 'executive'
   | 'address'
   | 'production'
   | 'shipping'
   | 'recovery'
   | 'ai'
-  | 'customers'
   | 'whatsapp'
   | 'instagram'
   | 'analytics'
-  | 'notifications'
-  | 'settings'
   | 'audit';
 
+export type OsTheme = 'dark' | 'light' | 'auto';
 export type Lang = 'ar' | 'en';

@@ -1,7 +1,10 @@
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
+import zlib from 'zlib';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
+import { createCreativeOsRouter } from './creative-os-api.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -17,6 +20,11 @@ const DEFAULT_MUSE_MODEL = 'muse-spark-1.3';
 const ALLOWED_MUSE_HOSTS = new Set(['api.meta.ai', 'api.llama.com', 'openrouter.ai', 'api.openai.com']);
 
 const app = express();
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  next();
+});
 app.use(express.json({ limit: '512kb' }));
 
 function isPrivateHostname(hostname) {
@@ -200,17 +208,160 @@ function sanitizeProposedActions(rawActions) {
     }));
 }
 
-// Cache headers matching creative-store/_headers
-app.use((req, res, next) => {
-  const urlPath = req.path;
-  if (urlPath.startsWith('/assets/') || urlPath.startsWith('/admin/assets/')) {
-    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-  } else if (urlPath === '/products.js' || urlPath === '/index.html' || urlPath === '/') {
-    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-  } else if (urlPath.endsWith('.css') || urlPath.endsWith('.js')) {
-    res.setHeader('Cache-Control', 'public, max-age=3600');
+// Smart cache headers + in-memory Brotli/Gzip pre-compression for text assets
+const TEXT_MIME_MAP = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+};
+const compressedAssetCache = new Map();
+
+function safeResolveUnder(baseDir, reqPath) {
+  const rel = decodeURIComponent(reqPath).replace(/^\/+/, '');
+  const full = path.resolve(baseDir, rel);
+  if (!full.startsWith(baseDir + path.sep) && full !== baseDir) return null;
+  return full;
+}
+
+function getCachedTextAsset(filePath, ext) {
+  const stat = fs.statSync(filePath);
+  if (!stat.isFile()) return null;
+  const cached = compressedAssetCache.get(filePath);
+  if (cached && cached.mtimeMs === stat.mtimeMs) return cached;
+
+  const raw = fs.readFileSync(filePath);
+  const hash = crypto.createHash('sha1').update(raw).digest('hex').slice(0, 16);
+  const entry = {
+    mtimeMs: stat.mtimeMs,
+    etag: `"${hash}"`,
+    contentType: TEXT_MIME_MAP[ext],
+    raw,
+    br: raw.length >= 256 ? zlib.brotliCompressSync(raw, {
+      params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 },
+    }) : null,
+    gz: raw.length >= 256 ? zlib.gzipSync(raw, { level: 9 }) : null,
+  };
+  compressedAssetCache.set(filePath, entry);
+  return entry;
+}
+
+function sendCompressedEntry(req, res, entry, cacheControl) {
+  res.setHeader('Content-Type', entry.contentType);
+  res.setHeader('Cache-Control', cacheControl);
+  res.setHeader('ETag', entry.etag);
+  res.setHeader('Vary', 'Accept-Encoding');
+
+  if (req.headers['if-none-match'] === entry.etag) {
+    return res.status(304).end();
   }
-  next();
+
+  const ae = String(req.headers['accept-encoding'] || '');
+  if (entry.br && /\bbr\b/i.test(ae)) {
+    res.setHeader('Content-Encoding', 'br');
+    res.setHeader('Content-Length', entry.br.length);
+    return res.send(entry.br);
+  }
+  if (entry.gz && /\bgzip\b/i.test(ae)) {
+    res.setHeader('Content-Encoding', 'gzip');
+    res.setHeader('Content-Length', entry.gz.length);
+    return res.send(entry.gz);
+  }
+  res.setHeader('Content-Length', entry.raw.length);
+  return res.send(entry.raw);
+}
+
+function getCacheHeaderForPath(urlPath, hasVersionQuery) {
+  if (urlPath.startsWith('/assets/') || urlPath.startsWith('/admin/assets/')) {
+    return 'public, max-age=31536000, immutable';
+  }
+  if (hasVersionQuery && (urlPath.endsWith('.css') || urlPath.endsWith('.js') || urlPath.endsWith('.mjs'))) {
+    return 'public, max-age=31536000, immutable';
+  }
+  if (urlPath === '/products.js' || urlPath === '/index.html' || urlPath === '/' || urlPath === '/admin/' || urlPath === '/admin/index.html') {
+    return 'public, max-age=0, must-revalidate';
+  }
+  if (urlPath.endsWith('.css') || urlPath.endsWith('.js') || urlPath.endsWith('.mjs')) {
+    return 'public, max-age=3600, stale-while-revalidate=86400';
+  }
+  return 'public, max-age=3600';
+}
+
+function sendJsonCompressed(req, res, payload, cacheControl) {
+  const raw = Buffer.from(JSON.stringify(payload));
+  const hash = crypto.createHash('sha1').update(raw).digest('hex').slice(0, 14);
+  const etag = `"${hash}"`;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  if (cacheControl) res.setHeader('Cache-Control', cacheControl);
+  res.setHeader('ETag', etag);
+  res.setHeader('Vary', 'Accept-Encoding');
+  if (req.headers['if-none-match'] === etag) return res.status(304).end();
+  const ae = String(req.headers['accept-encoding'] || '');
+  if (raw.length >= 256 && /\bbr\b/i.test(ae)) {
+    const br = zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } });
+    res.setHeader('Content-Encoding', 'br');
+    res.setHeader('Content-Length', br.length);
+    return res.send(br);
+  }
+  if (raw.length >= 256 && /\bgzip\b/i.test(ae)) {
+    const gz = zlib.gzipSync(raw, { level: 6 });
+    res.setHeader('Content-Encoding', 'gzip');
+    res.setHeader('Content-Length', gz.length);
+    return res.send(gz);
+  }
+  res.setHeader('Content-Length', raw.length);
+  return res.send(raw);
+}
+
+// Serve compressed storefront & admin text assets straight from memory
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  const urlPath = req.path;
+  if (urlPath.startsWith('/api/')) return next();
+
+  const hasVersion = Boolean(req.query && req.query.v);
+  const cc = getCacheHeaderForPath(urlPath, hasVersion);
+  res.setHeader('Cache-Control', cc);
+
+  let targetFile = null;
+  let ext = path.extname(urlPath).toLowerCase();
+
+  try {
+    if (urlPath === '/' || urlPath === '/index.html') {
+      targetFile = path.join(STORE_DIR, 'index.html');
+      ext = '.html';
+    } else if (urlPath === '/admin/' || urlPath === '/admin/index.html') {
+      targetFile = path.join(ADMIN_DIR, 'index.html');
+      ext = '.html';
+    } else if (TEXT_MIME_MAP[ext]) {
+      if (urlPath.startsWith('/admin/')) {
+        targetFile = safeResolveUnder(ADMIN_DIR, urlPath.slice('/admin/'.length));
+      } else if (!urlPath.startsWith('/yuzu') && !urlPath.startsWith('/assets/aistudio')) {
+        targetFile = safeResolveUnder(STORE_DIR, urlPath);
+      }
+    }
+
+    if (targetFile && fs.existsSync(targetFile)) {
+      const entry = getCachedTextAsset(targetFile, ext);
+      if (entry) {
+        if (req.method === 'HEAD') {
+          res.setHeader('Content-Type', entry.contentType);
+          res.setHeader('ETag', entry.etag);
+          res.setHeader('Vary', 'Accept-Encoding');
+          return res.status(200).end();
+        }
+        return sendCompressedEntry(req, res, entry, cc);
+      }
+    }
+  } catch {
+    // Fall through cleanly to express.static
+  }
+  return next();
 });
 
 // ---- Muse AI Operations Manager Server Proxy ----
@@ -333,6 +484,8 @@ const IG_CACHE_TTL_MS = 15 * 60 * 1000;
 const IG_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 
 let igCache = { fetchedAt: 0, posts: [], imageByCode: new Map(), followers: null };
+const igImgBufferCache = new Map(); // sc -> { buf, contentType, etag, fetchedAt }
+const IG_IMG_CACHE_MAX = 24;
 
 function isAllowedIgImageHost(urlStr) {
   try {
@@ -342,6 +495,34 @@ function isAllowedIgImageHost(urlStr) {
     return h.endsWith('.cdninstagram.com') || h.endsWith('.fbcdn.net') || h === 'cdninstagram.com';
   } catch {
     return false;
+  }
+}
+
+async function fetchAndCacheIgImage(sc, targetUrl) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const upstream = await fetch(targetUrl, {
+      headers: { 'User-Agent': IG_UA },
+      signal: controller.signal,
+    });
+    if (!upstream.ok) return null;
+    const contentType = upstream.headers.get('content-type') || 'image/jpeg';
+    if (!contentType.startsWith('image/')) return null;
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    if (buf.length > 1024 * 1024 * 2) return null; // skip >2MB outlier
+    const etag = `"ig-${crypto.createHash('sha1').update(buf).digest('hex').slice(0, 12)}"`;
+    const entry = { buf, contentType, etag, fetchedAt: Date.now() };
+    if (igImgBufferCache.size >= IG_IMG_CACHE_MAX) {
+      const oldestKey = igImgBufferCache.keys().next().value;
+      if (oldestKey) igImgBufferCache.delete(oldestKey);
+    }
+    igImgBufferCache.set(sc, entry);
+    return entry;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -390,6 +571,17 @@ async function fetchLiveInstagramFeed() {
     if (!posts.length) throw new Error('No posts extracted from embed');
     const followers = Number(ctx?.context?.profile_follower_count) || igCache.followers;
     igCache = { fetchedAt: now, posts, imageByCode, followers };
+
+    // Pre-warm image buffers asynchronously so visitors get ~1ms local responses
+    setImmediate(() => {
+      for (const [sc, url] of imageByCode.entries()) {
+        const hit = igImgBufferCache.get(sc);
+        if (!hit || Date.now() - hit.fetchedAt >= IG_CACHE_TTL_MS) {
+          fetchAndCacheIgImage(sc, url).catch(() => {});
+        }
+      }
+    });
+
     return igCache;
   } catch (err) {
     if (igCache.posts.length > 0) return igCache;
@@ -402,14 +594,18 @@ async function fetchLiveInstagramFeed() {
 app.get('/api/instagram', async (req, res) => {
   try {
     const data = await fetchLiveInstagramFeed();
-    res.setHeader('Cache-Control', 'public, max-age=300');
-    return res.json({
-      username: IG_USERNAME,
-      profileUrl: IG_PROFILE_URL,
-      followers: data.followers,
-      updatedAt: new Date(data.fetchedAt).toISOString(),
-      posts: data.posts,
-    });
+    return sendJsonCompressed(
+      req,
+      res,
+      {
+        username: IG_USERNAME,
+        profileUrl: IG_PROFILE_URL,
+        followers: data.followers,
+        updatedAt: new Date(data.fetchedAt).toISOString(),
+        posts: data.posts,
+      },
+      'public, max-age=300, stale-while-revalidate=900'
+    );
   } catch {
     return res.status(503).json({
       error: 'Instagram feed temporarily unavailable',
@@ -426,35 +622,33 @@ app.get('/api/instagram/img', async (req, res) => {
     return res.status(400).send('Invalid shortcode');
   }
   try {
-    if (!igCache.imageByCode.has(sc)) {
-      await fetchLiveInstagramFeed();
+    const now = Date.now();
+    let entry = igImgBufferCache.get(sc);
+    if (!entry || now - entry.fetchedAt >= IG_CACHE_TTL_MS) {
+      if (!igCache.imageByCode.has(sc)) {
+        await fetchLiveInstagramFeed();
+      }
+      const targetUrl = igCache.imageByCode.get(sc);
+      if (!targetUrl || !isAllowedIgImageHost(targetUrl)) {
+        return res.status(404).send('Image not found');
+      }
+      entry = await fetchAndCacheIgImage(sc, targetUrl);
+      if (!entry) return res.status(502).send('Upstream image failed');
     }
-    const targetUrl = igCache.imageByCode.get(sc);
-    if (!targetUrl || !isAllowedIgImageHost(targetUrl)) {
-      return res.status(404).send('Image not found');
-    }
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
-    try {
-      const upstream = await fetch(targetUrl, {
-        headers: { 'User-Agent': IG_UA },
-        signal: controller.signal,
-      });
-      if (!upstream.ok) return res.status(502).send('Upstream image failed');
-      const contentType = upstream.headers.get('content-type') || 'image/jpeg';
-      if (!contentType.startsWith('image/')) return res.status(502).send('Invalid content type');
-      const buf = Buffer.from(await upstream.arrayBuffer());
-      res.setHeader('Content-Type', contentType);
-      res.setHeader('Cache-Control', 'public, max-age=1800');
-      res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
-      return res.send(buf);
-    } finally {
-      clearTimeout(timer);
-    }
+    res.setHeader('Content-Type', entry.contentType);
+    res.setHeader('Cache-Control', 'public, max-age=1800, stale-while-revalidate=3600');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
+    res.setHeader('ETag', entry.etag);
+    if (req.headers['if-none-match'] === entry.etag) return res.status(304).end();
+    res.setHeader('Content-Length', entry.buf.length);
+    return res.send(entry.buf);
   } catch {
     return res.status(502).send('Failed to fetch Instagram image');
   }
 });
+
+// ---- CREATIVE OS Analytics API (free-tier lightweight engine) ----
+app.use('/api/os', createCreativeOsRouter({ dataDir: path.join(__dirname, '.data'), express }));
 
 // Unknown API routes return JSON 404 (never HTML fallback)
 app.use('/api', (req, res) => {
@@ -504,6 +698,17 @@ app.use((req, res) => {
 
 app.listen(PORT, HOST, () => {
   const cfg = getMuseConfig();
+  // Pre-warm core storefront text assets (Brotli + Gzip) in memory at boot
+  const warmFiles = [
+    ['index.html', '.html'],
+    ['styles.css', '.css'],
+    ['products.js', '.js'],
+    ['orders-api.js', '.js'],
+    ['app.js', '.js'],
+  ];
+  for (const [f, ext] of warmFiles) {
+    try { getCachedTextAsset(path.join(STORE_DIR, f), ext); } catch {}
+  }
   console.log(`CREATIVE® server running at http://${HOST}:${PORT}`);
   console.log(`- Storefront (Light Glass): http://${HOST}:${PORT}/`);
   console.log(`- Admin OMS:                http://${HOST}:${PORT}/admin/`);

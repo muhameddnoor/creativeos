@@ -4,6 +4,7 @@ import { useOms } from '../context/OmsContext';
 import { STAGE_LABELS } from '../lib/workflow';
 import { Order } from '../types/oms';
 import { WaybillModal } from '../components/WaybillModal';
+import { getDisplayFullAddress } from '../lib/address';
 
 export const ShippingCenter: React.FC = () => {
   const { orders, shipments, lang, dispatchToEnjad, transitionOrderStage } = useOms();
@@ -51,7 +52,19 @@ export const ShippingCenter: React.FC = () => {
               </span>
             </div>
             <div className="text-xs text-zinc-700">
-              {o.customerName} · {o.shippingAddress.governorate}, {o.shippingAddress.area}
+              <div className="font-semibold text-[#0b0d10]">
+                {o.customerName} · <span className="font-mono">{o.phone}</span> · {o.shippingAddress.governorate}
+              </div>
+              {getDisplayFullAddress(o.shippingAddress) && (
+                <div className="mt-1 whitespace-pre-line text-[11px] leading-snug text-zinc-600">
+                  {getDisplayFullAddress(o.shippingAddress)}
+                </div>
+              )}
+              {o.notes && (
+                <div className="mt-1 whitespace-pre-line rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-zinc-600">
+                  <strong className="text-[#0b0d10]">{isAr ? 'ملاحظات:' : 'Notes:'}</strong> {o.notes}
+                </div>
+              )}
             </div>
             <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs">
               <span className="text-zinc-500">COD</span>

@@ -9,12 +9,15 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Permanent+Marker&family=Rock+Salt&family=Rubik+Spray+Paint&family=Sedgwick+Ave+Display&family=Unbounded:wght@600;700;800&family=Water+Brush&display=swap" />
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Permanent+Marker&family=Rock+Salt&family=Rubik+Spray+Paint&family=Sedgwick+Ave+Display&family=Unbounded:wght@600;700;800&family=Water+Brush&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Permanent+Marker&family=Rock+Salt&family=Rubik+Spray+Paint&family=Sedgwick+Ave+Display&family=Unbounded:wght@600;700;800&family=Water+Brush&display=swap" rel="stylesheet" /></noscript>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Rock+Salt&family=Rubik+Spray+Paint&family=Sedgwick+Ave+Display&family=Water+Brush&text=CREATIVE&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Rock+Salt&family=Rubik+Spray+Paint&family=Sedgwick+Ave+Display&family=Water+Brush&text=CREATIVE&display=swap" rel="stylesheet" />
+  </noscript>
 
   <link rel="preload" as="image" href="assets/video/hero-poster.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="styles.css?v=statiq13" />
+  <link rel="stylesheet" href="styles.css?v=statiq19" />
 </head>
 <body>
   <!-- ========== STATIQ-STYLE GRAFFITI INTRO SPLASH OVERLAY ========== -->
@@ -45,7 +48,7 @@
           </button>
 
           <nav class="sq-nav-links" aria-label="Primary navigation">
-            <button type="button" class="sq-nav-link" data-nav="all">All Items</button>
+            <button type="button" class="sq-nav-link" data-nav="all">All Products</button>
             <button type="button" class="sq-nav-link" data-mega-filter="new">New in</button>
             <button type="button" class="sq-nav-link" data-nav="bundle">Bundles</button>
             <button type="button" class="sq-nav-link" data-nav="fit">Size Guide</button>
@@ -87,7 +90,7 @@
         </button>
       </div>
       <nav class="v-drawer-nav">
-        <button type="button" data-nav="all">All Items</button>
+        <button type="button" data-nav="all">All Products</button>
         <button type="button" data-mega-filter="new">New in</button>
         <button type="button" data-mega-filter="all">Crewnecks</button>
         <button type="button" data-nav="bundle">Bundles</button>
@@ -156,13 +159,13 @@
         <section class="sq-hero" id="sqHero" aria-label="New Drop Hero">
           <video
             class="sq-hero-video"
-            src="assets/video/hero.mp4?v=opt1"
+            id="sqHeroVideo"
+            data-src="assets/video/hero.mp4?v=opt1"
             poster="assets/video/hero-poster.webp"
-            autoplay
             muted
             loop
             playsinline
-            preload="auto"
+            preload="none"
             aria-hidden="true"
           ></video>
           <div class="sq-hero-scrim" aria-hidden="true"></div>
@@ -265,17 +268,7 @@
             <div class="sq-model-track" id="sqModelTrack"></div>
           </section>
 
-          <!-- 9. Instagram Grid @CREATIVESTORE_EG -->
-          <section class="sq-ig-sec" aria-label="Instagram Gallery">
-            <div class="sq-sec-head">
-              <div>
-                <h2>@CREATIVESTORE_EG</h2>
-                <span class="sq-sec-sub">Tag us on Instagram to be featured</span>
-              </div>
-              <a href="https://www.instagram.com/creativestore_eg/?hl=ar" target="_blank" rel="noopener" class="sq-text-link">Follow on Instagram ↗</a>
-            </div>
-            <div class="sq-ig-grid" id="sqIgGrid"></div>
-          </section>
+          <!-- 9. Removed Instagram Gallery per request -->
 
           <!-- 10. Bundle Deals Section (2 for LE 1,740 Free Ship) -->
           <section class="sq-bundles-sec">
@@ -317,7 +310,7 @@
           <div class="sq-all-title-row">
             <div>
               <span class="v-kicker">CREATIVE® · FULL CATALOG</span>
-              <h1>ALL ITEMS<sup id="allItemsSup">35</sup></h1>
+              <h1>ALL PRODUCTS<sup id="allItemsSup">35</sup></h1>
             </div>
             <button type="button" class="sq-col-bundle-hint" data-nav="bundle">
               1 pc LE 950 · 2 for LE 1,740 + Free Ship →
@@ -466,10 +459,10 @@
         <div class="two-col">
           <div class="panel-card" style="display:flex;flex-direction:column;gap:0.9rem;">
             <strong>Track Your Order</strong>
-            <p style="font-size:0.84rem;color:var(--text-muted);">Enter your order code from checkout (e.g. CR-XXXX).</p>
+            <p style="font-size:0.84rem;color:var(--text-muted);">Enter your order code (e.g. CR-XXXX) or tracking number to check live status.</p>
             <form id="trackForm" style="display:flex;gap:0.55rem;">
-              <input type="text" class="glass-input" id="trackInput" placeholder="CR-XXXX" required />
-              <button type="submit" class="btn btn-primary">Check</button>
+              <input type="text" class="glass-input" id="trackInput" placeholder="CR-XXXX or Tracking #" required />
+              <button type="submit" class="btn btn-primary">Track</button>
             </form>
             <div id="trackResult"></div>
           </div>
@@ -507,7 +500,7 @@
           </div>
           <div class="sq-fcol">
             <h4>Shop</h4>
-            <button type="button" data-nav="all">All Items</button>
+            <button type="button" data-nav="all">All Products</button>
             <button type="button" data-mega-filter="new">New in</button>
             <button type="button" data-mega-filter="all">Crewnecks</button>
             <button type="button" data-mega-filter="front-back">Front &amp; Back</button>
@@ -534,30 +527,48 @@
     </footer>
   </div>
 
-  <!-- ========== SLIDE-OVER CART DRAWER ========== -->
+  <!-- ========== SLIDE-OVER CART / ADDED TO BASKET DRAWER ========== -->
   <div class="overlay-root" id="cartDrawer" aria-hidden="true">
     <div class="overlay-backdrop" data-close="cartDrawer"></div>
-    <aside class="drawer-panel">
-      <div class="drawer-head">
-        <strong>Your Bag</strong>
-        <button type="button" class="modal-close" style="position:static;" data-close="cartDrawer" aria-label="Close bag">
+    <aside class="drawer-panel sq-basket-panel">
+      <div class="drawer-head sq-basket-head">
+        <strong id="cartHeadTitle">Your bag</strong>
+        <button type="button" class="sq-basket-close" data-close="cartDrawer" aria-label="Close bag">
           <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
-      <div class="ship-bar">
-        <span id="shipBarText">2-Pack LE 1,740 + FREE Shipping · COD · Inspect on Delivery</span>
-        <div class="progress-track"><div class="progress-fill" id="shipBarFill"></div></div>
-      </div>
-      <div class="cart-upsell-bar" id="cartUpsellBox" style="display:none;"></div>
-      <div class="drawer-body" id="cartBody"></div>
-      <div class="drawer-foot">
-        <div class="totals-box" style="border-top:none;padding-top:0;">
-          <div class="total-row"><span>Subtotal</span><span id="cartSub">LE 0</span></div>
-          <div class="total-row" id="cartDiscRow" style="display:none;"><span>Bundle Savings</span><span id="cartDisc" class="save-green">- LE 0</span></div>
-          <div class="total-row grand"><span>Total</span><span id="cartTotal">LE 0</span></div>
+      <div class="sq-basket-scroll">
+        <div class="ship-bar sq-basket-progress">
+          <span id="shipBarText">Add 2 pieces to save LE 160 + FREE Shipping</span>
+          <div class="progress-track sq-basket-track"><div class="progress-fill" id="shipBarFill"></div></div>
         </div>
-        <button type="button" class="btn btn-primary btn-full" id="checkoutBtn" disabled>Checkout</button>
-        <div class="cart-trust-line">Cash on Delivery · No Deposit · 10-Day Exchange</div>
+        <div class="sq-basket-items" id="cartBody"></div>
+        <div class="sq-basket-actions">
+          <button type="button" class="sq-basket-outline" id="cartSeeAllBtn">SEE ALL PRODUCTS (35)</button>
+          <div class="sq-savings-card" id="cartSavingsCard">
+            <div class="sq-savings-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 2l2.4 2.1L17.6 4l1 3 2.8 1.6-.6 3.1 1.6 2.8-2.3 2.2-.2 3.2-3.1.6L15 23l-3-1.4L9 23l-1.8-2.5-3.1-.6-.2-3.2-2.3-2.2 1.6-2.8-.6-3.1L5.4 7l1-3 3.2.1L12 2z"/><path d="M9 12.2l2 2 4-4.2"/></svg>
+            </div>
+            <div class="sq-savings-copy">
+              <strong id="cartSavingsTitle">2 pieces for LE 1,740 — Save LE 160 + FREE Shipping</strong>
+              <span id="cartSavingsSub">1 pc LE 950 · 2 pcs LE 1,740 · 3 pcs LE 2,500 · 4 pcs LE 3,200</span>
+            </div>
+          </div>
+          <div class="sq-basket-totals" id="cartTotalsBox" style="display:none;">
+            <div class="total-row"><span>Subtotal</span><span id="cartSub">LE 0</span></div>
+            <div class="total-row sq-disc-row" id="cartDiscRow" style="display:none;">
+              <span id="cartDiscLabel">Bundle discount</span>
+              <span id="cartDisc" class="sq-disc-pill">- LE 0</span>
+            </div>
+            <div class="total-row grand"><span>Total</span><span id="cartTotal">LE 0</span></div>
+          </div>
+          <button type="button" class="sq-basket-checkout" id="checkoutBtn" disabled>CHECKOUT</button>
+          <div class="cart-trust-line">Inspect on Delivery · Cash on Delivery · 10-Day Exchange</div>
+        </div>
+        <div class="sq-basket-recs" id="cartRecsSection">
+          <h3 class="sq-recs-head">YOU MIGHT LIKE THIS</h3>
+          <div class="sq-recs-track" id="cartRecsTrack"></div>
+        </div>
       </div>
     </aside>
   </div>
@@ -605,15 +616,21 @@
     </div>
   </div>
 
-  <!-- ========== SMART CHECKOUT MODAL (NO DEPOSIT · 27 GOVS · 2-WAY AUTO-LOCATION) ========== -->
+  <!-- ========== SIMPLIFIED CHECKOUT MODAL (COD · 27 GOVS) ========== -->
   <div class="overlay-root" id="checkoutModal" aria-hidden="true">
     <div class="overlay-backdrop" data-close="checkoutModal"></div>
     <div class="modal-wrap">
       <div class="modal-card checkout-wide">
+        <div class="co-mobile-bar">
+          <span class="co-mobile-title">CHECKOUT</span>
+          <button type="button" class="co-mobile-close" data-close="checkoutModal" aria-label="Close">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
         <button type="button" class="modal-close" data-close="checkoutModal" aria-label="Close">
           <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
-        <div id="checkoutBody"></div>
+        <div id="checkoutBody" class="co-body-scroll"></div>
       </div>
     </div>
   </div>
@@ -666,8 +683,8 @@
 
   <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
 
-  <script src="products.js?v=statiq9"></script>
-  <script type="module" src="orders-api.js?v=2"></script>
-  <script src="app.js?v=statiq15"></script>
+  <script src="products.js?v=statiq9" defer></script>
+  <script type="module" src="orders-api.js?v=7"></script>
+  <script src="app.js?v=statiq25" defer></script>
 </body>
 </html>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { MapPin, CheckCircle2, MessageCircle } from 'lucide-react';
 import { useOms } from '../context/OmsContext';
 import { Order, ShippingAddress } from '../types/oms';
+import { getDisplayFullAddress, hasLegacyStructuredAddress } from '../lib/address';
 
 export const AddressVerification: React.FC = () => {
   const { orders, lang, verifyOrderAddress } = useOms();
@@ -11,7 +12,14 @@ export const AddressVerification: React.FC = () => {
 
   const getDraft = (o: Order): ShippingAddress => drafts[o.id] || { ...o.shippingAddress };
   const patch = (id: string, o: Order, field: keyof ShippingAddress, val: string) => {
-    setDrafts((prev) => ({ ...prev, [id]: { ...getDraft(o), [field]: val } }));
+    setDrafts((prev) => ({
+      ...prev,
+      [id]: {
+        ...getDraft(o),
+        [field]: val,
+        ...(field === 'fullAddress' ? { rawAddress: val, street: val } : {}),
+      },
+    }));
   };
 
   return (
@@ -22,8 +30,8 @@ export const AddressVerification: React.FC = () => {
         </h3>
         <p className="mt-1 text-xs text-zinc-500">
           {isAr
-            ? 'لا يُسمح ببدء الإنتاج أو التأكيد النهائي قبل اكتمال المحافظة، المنطقة، الشارع، رقم العمارة والشقة.'
-            : 'Orders cannot advance to confirmation or production until street, building, and apartment are verified.'}
+            ? 'لا يُسمح ببدء الإنتاج أو التأكيد النهائي قبل اكتمال المحافظة والعنوان الكامل للتوصيل.'
+            : 'Orders cannot advance to confirmation or production until governorate and full delivery address are verified.'}
         </p>
       </div>
 
@@ -55,13 +63,26 @@ export const AddressVerification: React.FC = () => {
                 <MessageCircle className="h-3.5 w-3.5" /> {isAr ? 'تجهيز رسالة تأكيد واتساب' : 'Draft WhatsApp Confirm'}
               </a>
             </div>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <input className="oms-input" placeholder={isAr ? 'المحافظة' : 'Governorate'} value={d.governorate} onChange={(e) => patch(o.id, o, 'governorate', e.target.value)} />
-              <input className="oms-input" placeholder={isAr ? 'المنطقة' : 'Area'} value={d.area} onChange={(e) => patch(o.id, o, 'area', e.target.value)} />
-              <input className="oms-input" placeholder={isAr ? 'الشارع *' : 'Street *'} value={d.street} onChange={(e) => patch(o.id, o, 'street', e.target.value)} />
-              <input className="oms-input" placeholder={isAr ? 'رقم العمارة *' : 'Building *'} value={d.building} onChange={(e) => patch(o.id, o, 'building', e.target.value)} />
-              <input className="oms-input" placeholder={isAr ? 'الدور' : 'Floor'} value={d.floor} onChange={(e) => patch(o.id, o, 'floor', e.target.value)} />
-              <input className="oms-input" placeholder={isAr ? 'رقم الشقة *' : 'Apartment *'} value={d.apartment} onChange={(e) => patch(o.id, o, 'apartment', e.target.value)} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input className="oms-input" placeholder={isAr ? 'المحافظة / المدينة *' : 'Governorate / City *'} value={d.governorate || ''} onChange={(e) => patch(o.id, o, 'governorate', e.target.value)} />
+              <input className="oms-input" placeholder={isAr ? 'الدولة' : 'Country'} value={d.country || 'Egypt'} onChange={(e) => patch(o.id, o, 'country', e.target.value)} />
+              <textarea
+                rows={3}
+                className="oms-input sm:col-span-2"
+                placeholder={isAr ? 'العنوان الكامل للتوصيل *' : 'Full Delivery Address * (street, building, floor, apartment, landmark)'}
+                value={d.fullAddress ?? d.rawAddress ?? getDisplayFullAddress(d)}
+                onChange={(e) => patch(o.id, o, 'fullAddress', e.target.value)}
+              />
+              {hasLegacyStructuredAddress(d) && (
+                <>
+                  <input className="oms-input" placeholder={isAr ? 'المدينة' : 'City'} value={d.city || ''} onChange={(e) => patch(o.id, o, 'city', e.target.value)} />
+                  <input className="oms-input" placeholder={isAr ? 'الحي / المنطقة' : 'Area / District'} value={d.area || ''} onChange={(e) => patch(o.id, o, 'area', e.target.value)} />
+                  <input className="oms-input" placeholder={isAr ? 'رقم العمارة' : 'Building'} value={d.building || ''} onChange={(e) => patch(o.id, o, 'building', e.target.value)} />
+                  <input className="oms-input" placeholder={isAr ? 'الدور' : 'Floor'} value={d.floor || ''} onChange={(e) => patch(o.id, o, 'floor', e.target.value)} />
+                  <input className="oms-input" placeholder={isAr ? 'رقم الشقة' : 'Apartment'} value={d.apartment || ''} onChange={(e) => patch(o.id, o, 'apartment', e.target.value)} />
+                  <input className="oms-input" placeholder={isAr ? 'علامة مميزة' : 'Landmark'} value={d.landmark || ''} onChange={(e) => patch(o.id, o, 'landmark', e.target.value)} />
+                </>
+              )}
             </div>
             <button onClick={() => verifyOrderAddress(o.id, d)} className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b0d10] px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800">
               <CheckCircle2 className="h-4 w-4" /> {isAr ? 'حفظ وتوثيق العنوان' : 'Save & Verify Address'}
