@@ -1,0 +1,184 @@
+{
+  "entities": {
+    "User": {
+      "title": "Staff User",
+      "description": "Pre-authorized OMS staff account with RBAC role.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["OWNER", "ADMIN", "PRODUCTION", "SHIPPING"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "email", "displayName", "role", "active"]
+    },
+    "Product": {
+      "title": "Catalog Product",
+      "description": "Publicly readable storefront product managed by OWNER/ADMIN.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "nameEn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "nameAr": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "price": { "type": "number" },
+        "frontImg": { "type": "string", "maxLength": 600 },
+        "active": { "type": "boolean" }
+      },
+      "required": ["id", "sku", "nameEn", "nameAr", "price"]
+    },
+    "StoreConfig": {
+      "title": "Storefront Config",
+      "description": "Publicly readable payment, shipping, and bundle rules.",
+      "type": "object",
+      "properties": {
+        "whatsappNumber": { "type": "string", "maxLength": 32 },
+        "instapayPhone": { "type": "string", "maxLength": 32 },
+        "vodafoneCashNumber": { "type": "string", "maxLength": 32 },
+        "depositPercent": { "type": "number" },
+        "freeShippingThreshold": { "type": "number" },
+        "defaultShippingFee": { "type": "number" }
+      },
+      "required": ["whatsappNumber", "depositPercent", "freeShippingThreshold"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order submitted from storefront (create-only publicly) and managed by authorized staff.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderNumber": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 32 },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "01_NEW_ORDER",
+            "02_NEEDS_ADDRESS_CONFIRMATION",
+            "03_PENDING_CONFIRMATION",
+            "04_CONFIRMED",
+            "05_WAITING_PRODUCTION",
+            "06_IN_PRODUCTION",
+            "07_PRODUCTION_DONE",
+            "08_READY_TO_PACK",
+            "09_READY_TO_SHIP",
+            "10_SENT_TO_ENJAD",
+            "11_SHIPPED",
+            "12_DELIVERED"
+          ]
+        },
+        "addressVerified": { "type": "boolean" },
+        "paymentMethod": { "type": "string", "enum": ["COD", "INSTAPAY", "VODAFONE_CASH", "ONLINE"] },
+        "total": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "depositAmount": { "type": "number" },
+        "codAmount": { "type": "number" },
+        "source": { "type": "string", "enum": ["STOREFRONT", "MANUAL", "SHOPIFY", "INSTAGRAM", "WHATSAPP"] },
+        "items": { "type": "array" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "orderNumber", "customerName", "phone", "stage", "total", "items", "isDemo"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "CRM customer profile restricted to authorized staff.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "governorate": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "name", "phone"]
+    },
+    "ProductionBatch": {
+      "title": "Production Batch",
+      "description": "Manufacturing batch tracking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "batchCode": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "COMPLETED"] }
+      },
+      "required": ["id", "batchCode", "title", "status"]
+    },
+    "Shipment": {
+      "title": "Shipment",
+      "description": "Enjad courier dispatch record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "orderNumber": { "type": "string", "maxLength": 32 },
+        "carrier": { "type": "string", "enum": ["ENJAD"] },
+        "status": { "type": "string", "enum": ["READY_TO_PACK", "READY_TO_SHIP", "SENT_TO_ENJAD", "IN_TRANSIT", "DELIVERED", "ISSUE"] }
+      },
+      "required": ["id", "orderId", "orderNumber", "carrier", "status"]
+    },
+    "DeliveryRecoveryTask": {
+      "title": "Delivery Recovery Task",
+      "description": "Follow-up task for missed or rescheduled deliveries.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "orderNumber": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["OPEN", "REPLIED", "RESCHEDULED", "RESOLVED"] }
+      },
+      "required": ["id", "orderId", "orderNumber", "status"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Internal operations notification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "read": { "type": "boolean" }
+      },
+      "required": ["id", "title", "read"]
+    },
+    "AuditLog": {
+      "title": "Audit Log",
+      "description": "Append-only immutable audit log entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorId": { "type": "string", "maxLength": 128 },
+        "action": { "type": "string", "maxLength": 80 },
+        "entityType": { "type": "string", "maxLength": 40 },
+        "entityId": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "actorId", "action", "entityType", "entityId"]
+    },
+    "Integration": {
+      "title": "Integration Metadata",
+      "description": "Non-secret integration registry metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": { "schema": { "$ref": "#/entities/User" }, "description": "Staff RBAC profiles" },
+    "/products/{productId}": { "schema": { "$ref": "#/entities/Product" }, "description": "Public storefront catalog" },
+    "/store_config/{configId}": { "schema": { "$ref": "#/entities/StoreConfig" }, "description": "Public storefront configuration" },
+    "/orders/{orderId}": { "schema": { "$ref": "#/entities/Order" }, "description": "Orders (public create-only, staff read/manage)" },
+    "/customers/{customerId}": { "schema": { "$ref": "#/entities/Customer" }, "description": "Staff-only CRM customers" },
+    "/production_batches/{batchId}": { "schema": { "$ref": "#/entities/ProductionBatch" }, "description": "Production batches" },
+    "/shipments/{shipmentId}": { "schema": { "$ref": "#/entities/Shipment" }, "description": "Enjad shipping records" },
+    "/delivery_recovery_tasks/{taskId}": { "schema": { "$ref": "#/entities/DeliveryRecoveryTask" }, "description": "Delivery recovery tasks" },
+    "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/Notification" }, "description": "Staff notifications" },
+    "/audit_logs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Append-only audit trail" },
+    "/integrations/{integrationId}": { "schema": { "$ref": "#/entities/Integration" }, "description": "Integration status metadata" }
+  }
+}

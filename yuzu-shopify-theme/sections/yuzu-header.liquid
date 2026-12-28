@@ -1,0 +1,27 @@
+<div class="yz-header-wrap">
+  <header class="yz-header">
+    <a href="{{ routes.root_url }}" class="yz-brand">{{ section.settings.brand_text | default: shop.name }}</a>
+    <nav class="yz-nav" aria-label="Main navigation">
+      {% for link in linklists[section.settings.menu].links %}
+        <a href="{{ link.url }}">{{ link.title }}</a>
+      {% endfor %}
+    </nav>
+    <div class="yz-header-actions">
+      <a href="{{ routes.search_url }}" class="yz-icon-btn" aria-label="Search">Search</a>
+      <a href="{{ routes.cart_url }}" class="yz-icon-btn" aria-label="Cart">Cart ({{ cart.item_count }})</a>
+      <a href="{{ section.settings.quote_url | default: '/pages/request-quote' }}" class="btn btn-sm">{{ section.settings.quote_label }}</a>
+    </div>
+  </header>
+</div>
+
+{% schema %}
+{
+  "name": "YUZU Floating Header",
+  "settings": [
+    { "type": "text", "id": "brand_text", "label": "Wordmark Text", "default": "YUZU" },
+    { "type": "link_list", "id": "menu", "label": "Navigation Menu", "default": "main-menu" },
+    { "type": "text", "id": "quote_label", "label": "Primary Action Label", "default": "Request Quote" },
+    { "type": "url", "id": "quote_url", "label": "Request Quote Page URL" }
+  ]
+}
+{% endschema %}

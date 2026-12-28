@@ -1,0 +1,63 @@
+{%- assign raw_rows = settings.size_guide_rows | default: '' | split: '
+' -%}
+<section class="page-section container-narrow" {{ section.shopify_attributes }}>
+  <h1 class="collection-title">{{ page.title | default: settings.size_guide_title }}</h1>
+  <p class="muted-copy">{{ settings.size_guide_fit_note }}</p>
+
+  {%- if raw_rows.size > 0 and settings.size_guide_rows != blank -%}
+    <div class="table-scroll">
+      <table class="size-table tabular-nums">
+        <thead>
+          <tr>
+            <th>Size</th>
+            <th>Length (cm)</th>
+            <th>Width (cm)</th>
+            <th>Height (cm)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {%- for row in raw_rows -%}
+            {%- assign trimmed = row | strip -%}
+            {%- if trimmed != blank -%}
+              {%- assign cols = trimmed | split: '|' -%}
+              <tr>
+                <td><strong>{{ cols[0] | strip }}</strong></td>
+                <td>{{ cols[1] | strip }}</td>
+                <td>{{ cols[2] | strip }}</td>
+                <td>{{ cols[3] | strip }}</td>
+              </tr>
+            {%- endif -%}
+          {%- endfor -%}
+        </tbody>
+      </table>
+    </div>
+  {%- endif -%}
+
+  {%- if settings.enable_size_finder -%}
+    <div class="fit-finder-box glass-panel" data-fit-finder>
+      <h2>{{ 'sections.product.fit_finder' | t }}</h2>
+      <div class="fit-inputs">
+        <label>
+          <span>{{ 'sections.product.height' | t }}</span>
+          <input type="number" min="155" max="200" value="175" inputmode="numeric" data-fit-height>
+        </label>
+      </div>
+      <div class="fit-result">
+        <span>{{ 'sections.product.recommended_size' | t }}</span>
+        <strong data-fit-output>L</strong>
+      </div>
+      <p class="fit-disclaimer">{{ 'sections.product.fit_finder_disclaimer' | t }}</p>
+    </div>
+  {%- endif -%}
+
+  {%- if page.content != blank -%}
+    <div class="page-content rte">{{ page.content }}</div>
+  {%- endif -%}
+</section>
+
+{% schema %}
+{
+  "name": "Size Guide Page",
+  "settings": []
+}
+{% endschema %}

@@ -1,0 +1,121 @@
+{%- liquid
+  assign col = section.settings.collection
+  assign required_count = section.settings.required_count | default: 2
+-%}
+{%- if col != blank and col.products_count > 0 -%}
+  <section
+    class="page-section container-wide"
+    data-bundle-builder
+    data-bundle-required="{{ required_count }}"
+    {{ section.shopify_attributes }}
+  >
+    <div class="section-head">
+      <div>
+        {%- if section.settings.eyebrow != blank -%}
+          <p class="section-eyebrow">{{ section.settings.eyebrow }}</p>
+        {%- endif -%}
+        <h2 class="section-title">{{ section.settings.heading | default: 'Build Your Pack' }}</h2>
+      </div>
+      {%- if section.settings.discount_note != blank -%}
+        <p class="muted-copy">{{ section.settings.discount_note }}</p>
+      {%- endif -%}
+    </div>
+
+    <div class="bundle-layout">
+      <div class="bundle-catalog">
+        {%- for product in col.products limit: 12 -%}
+          {%- if product.available -%}
+            <article class="bundle-product-card">
+              <div class="bundle-prod-media">
+                {%- if product.featured_image -%}
+                  {{ product.featured_image | image_url: width: 480 | image_tag: loading: 'lazy', alt: product.title }}
+                {%- endif -%}
+              </div>
+              <div class="bundle-prod-info">
+                <h3>{{ product.title }}</h3>
+                {% render 'price', product: product %}
+                <div class="bundle-prod-controls">
+                  <select class="form-select form-select-sm" data-bundle-variant aria-label="{{ 'sections.product.select_size' | t }}">
+                    {%- for v in product.variants -%}
+                      <option value="{{ v.id }}"{% unless v.available %} disabled{% endunless %}>
+                        {{ v.title }}{% unless v.available %} — {{ 'sections.product.sold_out' | t }}{% endunless %}
+                      </option>
+                    {%- endfor -%}
+                  </select>
+                  <button
+                    type="button"
+                    class="btn btn-outline btn-sm"
+                    data-bundle-pick
+                    data-title="{{ product.title | escape }}"
+                    data-image="{% if product.featured_image %}{{ product.featured_image | image_url: width: 160 }}{% endif %}"
+                    data-price="{{ product.price | money | escape }}"
+                  >
+                    + Add
+                  </button>
+                </div>
+              </div>
+            </article>
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+
+      <aside class="bundle-summary glass-panel">
+        <div class="bundle-summary-head">
+          <h3>{{ 'sections.bundle.slots' | t }}</h3>
+          <span class="tabular-nums" data-bundle-counter>0 / {{ required_count }}</span>
+        </div>
+        <div class="bundle-slots" data-bundle-slots></div>
+        <p class="bundle-disclaimer">{{ 'sections.bundle.discount_note' | t }}</p>
+        <button type="button" class="btn btn-primary btn-full" data-bundle-submit disabled>
+          {{ 'sections.bundle.select_more' | t: count: required_count }}
+        </button>
+      </aside>
+    </div>
+  </section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Bundle Builder",
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow (optional)",
+      "default": "PACK OFFER"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Build Your Pack"
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "Eligible Shopify collection"
+    },
+    {
+      "type": "range",
+      "id": "required_count",
+      "label": "Required pieces in pack",
+      "min": 2,
+      "max": 4,
+      "step": 1,
+      "default": 2
+    },
+    {
+      "type": "text",
+      "id": "discount_note",
+      "label": "Verified Shopify discount description",
+      "info": "Configure matching Automatic Discount or Shopify Function inside Shopify Admin > Discounts. Never rely on frontend-only pricing.",
+      "default": "Pair with an active Shopify Automatic Discount for checkout pricing."
+    }
+  ],
+  "presets": [
+    {
+      "name": "Bundle Builder"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,168 @@
+{%- liquid
+  assign main_menu = section.settings.menu
+  assign logo_img = settings.brand_logo
+-%}
+<header class="site-header glass-header" data-site-header>
+  <div class="header-inner container-wide">
+    <div class="header-left">
+      <button
+        type="button"
+        class="icon-btn mobile-only"
+        data-drawer-open="MobileMenuDrawer"
+        aria-label="{{ 'general.accessibility.menu' | t }}"
+      >
+        {% render 'icon', name: 'menu' %}
+      </button>
+
+      <a href="{{ routes.root_url }}" class="brand-mark" aria-label="{{ shop.name }}">
+        {%- if logo_img != blank -%}
+          {{
+            logo_img
+            | image_url: width: 280
+            | image_tag:
+              class: 'brand-logo-img',
+              widths: '140, 220, 280',
+              loading: 'eager',
+              alt: shop.name
+          }}
+        {%- else -%}
+          <span class="brand-wordmark">{{ section.settings.wordmark_text | default: shop.name }}</span>
+        {%- endif -%}
+      </a>
+    </div>
+
+    <nav class="header-nav desktop-only" aria-label="Main navigation">
+      {%- if main_menu != blank and main_menu.links.size > 0 -%}
+        {%- for link in main_menu.links limit: 7 -%}
+          <a
+            href="{{ link.url }}"
+            class="nav-link{% if link.active %} is-active{% endif %}"
+          >
+            {{ link.title }}
+          </a>
+        {%- endfor -%}
+      {%- else -%}
+        <a href="{{ routes.all_products_collection_url }}" class="nav-link">{{ 'sections.header.shop' | t }}</a>
+        {%- if section.settings.track_order_page != blank -%}
+          <a href="{{ section.settings.track_order_page.url }}" class="nav-link">{{ 'sections.header.track_order' | t }}</a>
+        {%- endif -%}
+      {%- endif -%}
+    </nav>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="icon-btn"
+        data-drawer-open="SearchDrawer"
+        aria-label="{{ 'general.accessibility.search' | t }}"
+      >
+        {% render 'icon', name: 'search' %}
+      </button>
+
+      {%- if shop.customer_accounts_enabled -%}
+        <a
+          href="{% if customer %}{{ routes.account_url }}{% else %}{{ routes.account_login_url }}{% endif %}"
+          class="icon-btn desktop-only"
+          aria-label="{{ 'general.accessibility.account' | t }}"
+        >
+          {% render 'icon', name: 'account' %}
+        </a>
+      {%- endif -%}
+
+      {%- if settings.enable_wishlist -%}
+        <button
+          type="button"
+          class="icon-btn count-trigger desktop-only"
+          data-drawer-open="WishlistDrawer"
+          aria-label="{{ 'general.accessibility.wishlist' | t }}"
+        >
+          {% render 'icon', name: 'heart' %}
+          <span class="count-dot" data-wishlist-count>0</span>
+        </button>
+      {%- endif -%}
+
+      <button
+        type="button"
+        class="icon-btn count-trigger"
+        data-drawer-open="CartDrawer"
+        aria-label="{{ 'general.accessibility.cart' | t }}"
+      >
+        {% render 'icon', name: 'bag' %}
+        <span class="count-dot" data-cart-count>{{ cart.item_count }}</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="drawer-root" id="MobileMenuDrawer" aria-hidden="true">
+  <div class="drawer-scrim" data-drawer-close="MobileMenuDrawer"></div>
+  <aside class="glass-drawer is-start" role="dialog" aria-modal="true" aria-label="{{ 'general.accessibility.menu' | t }}">
+    <div class="drawer-head">
+      <span class="brand-wordmark">{{ section.settings.wordmark_text | default: shop.name }}</span>
+      <button type="button" class="icon-btn" data-drawer-close="MobileMenuDrawer" aria-label="{{ 'general.accessibility.close' | t }}">
+        {% render 'icon', name: 'close' %}
+      </button>
+    </div>
+
+    <nav class="mobile-nav-list" aria-label="Mobile menu">
+      {%- if main_menu != blank and main_menu.links.size > 0 -%}
+        {%- for link in main_menu.links -%}
+          <a href="{{ link.url }}" class="mobile-nav-link">{{ link.title }}</a>
+        {%- endfor -%}
+      {%- else -%}
+        <a href="{{ routes.root_url }}" class="mobile-nav-link">{{ 'sections.header.home' | t }}</a>
+        <a href="{{ routes.all_products_collection_url }}" class="mobile-nav-link">{{ 'sections.header.shop' | t }}</a>
+      {%- endif -%}
+
+      {%- if shop.customer_accounts_enabled -%}
+        <a
+          href="{% if customer %}{{ routes.account_url }}{% else %}{{ routes.account_login_url }}{% endif %}"
+          class="mobile-nav-link"
+        >
+          {{ 'sections.header.account' | t }}
+        </a>
+      {%- endif -%}
+
+      {%- if settings.enable_wishlist -%}
+        <button type="button" class="mobile-nav-link is-btn" data-drawer-close="MobileMenuDrawer" data-drawer-open="WishlistDrawer">
+          {{ 'sections.header.wishlist' | t }}
+        </button>
+      {%- endif -%}
+    </nav>
+
+    <div class="mobile-drawer-foot">
+      {%- if settings.instagram_url != blank -%}
+        <a href="{{ settings.instagram_url }}" target="_blank" rel="noopener" class="footer-social-link">
+          {% render 'icon', name: 'instagram' %}
+          <span>{{ settings.instagram_handle | default: '@creativestore_eg' }}</span>
+        </a>
+      {%- endif -%}
+    </div>
+  </aside>
+</div>
+
+{% schema %}
+{
+  "name": "Header",
+  "settings": [
+    {
+      "type": "text",
+      "id": "wordmark_text",
+      "label": "Wordmark text (used when no logo image is set)",
+      "default": "CREATIVE"
+    },
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "Navigation menu",
+      "info": "Select a Shopify menu containing only real existing collections and pages (e.g. Shop, Crewnecks, Hoodies, Zipper Jackets, New Arrivals, Track Order).",
+      "default": "main-menu"
+    },
+    {
+      "type": "page",
+      "id": "track_order_page",
+      "label": "Fallback Track Order page"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,37 @@
+<section class="yz-hero">
+  <div class="container">
+    <div class="yz-hero-grid">
+      <div class="yz-hero-copy">
+        <span class="yz-kicker">{{ section.settings.kicker }}</span>
+        <h1 class="yz-hero-title">{{ section.settings.headline }}</h1>
+        <p class="yz-hero-lead">{{ section.settings.subtext }}</p>
+        <div class="yz-hero-ctas">
+          <a href="{{ section.settings.primary_url }}" class="btn btn-solid">{{ section.settings.primary_label }}</a>
+          <a href="{{ section.settings.secondary_url }}" class="btn">{{ section.settings.secondary_label }}</a>
+        </div>
+      </div>
+      <div class="yz-hero-visual">
+        {% if section.settings.hero_image != blank %}
+          {{ section.settings.hero_image | image_url: width: 1600 | image_tag: class: 'yz-hero-img', loading: 'eager' }}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "YUZU Hero",
+  "settings": [
+    { "type": "text", "id": "kicker", "label": "Kicker", "default": "Printing Without Limits" },
+    { "type": "text", "id": "headline", "label": "Headline", "default": "Engineering the Future of Printing." },
+    { "type": "textarea", "id": "subtext", "label": "Supporting Text", "default": "Discover advanced printing materials, industrial machinery, and professional solutions designed to move your business forward." },
+    { "type": "text", "id": "primary_label", "label": "Primary Button Label", "default": "Explore Products" },
+    { "type": "url", "id": "primary_url", "label": "Primary Button Link" },
+    { "type": "text", "id": "secondary_label", "label": "Secondary Button Label", "default": "Discover Our Machines" },
+    { "type": "url", "id": "secondary_url", "label": "Secondary Button Link" },
+    { "type": "image_picker", "id": "hero_image", "label": "Hero Machine Image" }
+  ],
+  "presets": [{ "name": "YUZU Hero" }]
+}
+{% endschema %}

@@ -1,0 +1,168 @@
+{%- liquid
+  assign threshold_cents = settings.free_shipping_threshold | default: 0 | times: 100
+  assign rec_collection = settings.cart_recommendations_collection
+-%}
+<div class="drawer-root" id="CartDrawer" aria-hidden="true" data-section-id="{{ section.id }}">
+  <div class="drawer-scrim" data-drawer-close="CartDrawer"></div>
+  <aside class="glass-drawer cart-drawer-panel" role="dialog" aria-modal="true" aria-label="{{ 'sections.cart.title' | t }}">
+    <div class="drawer-head">
+      <h2>
+        {{ 'sections.cart.title' | t }}
+        <span class="drawer-head-count tabular-nums">(<span data-cart-count>{{ cart.item_count }}</span>)</span>
+      </h2>
+      <button type="button" class="icon-btn" data-drawer-close="CartDrawer" aria-label="{{ 'general.accessibility.close' | t }}">
+        {% render 'icon', name: 'close' %}
+      </button>
+    </div>
+
+    {%- if threshold_cents > 0 -%}
+      {%- liquid
+        assign remaining = threshold_cents | minus: cart.total_price
+        assign pct = cart.total_price | times: 100 | divided_by: threshold_cents
+        if pct > 100
+          assign pct = 100
+        endif
+      -%}
+      <div class="shipping-progress" data-shipping-progress>
+        <p class="shipping-progress-text">
+          {%- if remaining > 0 -%}
+            {%- assign remaining_money = remaining | money -%}
+            {{ 'sections.cart.free_shipping_progress' | t: remaining: remaining_money }}
+          {%- else -%}
+            {{ 'sections.cart.free_shipping_unlocked' | t }}
+          {%- endif -%}
+        </p>
+        <div class="progress-rail">
+          <div class="progress-bar" style="width: {{ pct }}%"></div>
+        </div>
+      </div>
+    {%- endif -%}
+
+    <div class="drawer-body" id="CartDrawerItems" data-cart-items>
+      {%- if cart.empty? -%}
+        <div class="drawer-empty">
+          <p>{{ 'sections.cart.empty' | t }}</p>
+          <a href="{{ routes.all_products_collection_url }}" class="btn btn-primary">
+            {{ 'sections.cart.continue_shopping' | t }}
+          </a>
+        </div>
+      {%- else -%}
+        <ul class="cart-list">
+          {%- for item in cart.items -%}
+            <li class="cart-item" data-cart-line="{{ forloop.index }}">
+              <a href="{{ item.url }}" class="cart-item-media">
+                {%- if item.image -%}
+                  {{
+                    item.image
+                    | image_url: width: 240
+                    | image_tag: widths: '120, 240', loading: 'lazy', alt: item.product.title
+                  }}
+                {%- endif -%}
+              </a>
+              <div class="cart-item-info">
+                <a href="{{ item.url }}" class="cart-item-title">{{ item.product.title }}</a>
+                {%- unless item.product.has_only_default_variant -%}
+                  <span class="cart-item-variant">{{ item.variant.title }}</span>
+                {%- endunless -%}
+                {%- if item.line_level_discount_allocations.size > 0 -%}
+                  <div class="cart-item-discounts">
+                    {%- for discount in item.line_level_discount_allocations -%}
+                      <span>{{ discount.discount_application.title }} (−{{ discount.amount | money }})</span>
+                    {%- endfor -%}
+                  </div>
+                {%- endif -%}
+                <div class="cart-item-bottom">
+                  <div class="qty-stepper" aria-label="{{ 'sections.cart.quantity' | t }}">
+                    <button
+                      type="button"
+                      data-cart-qty-change="{{ forloop.index }}"
+                      data-qty="{{ item.quantity | minus: 1 }}"
+                      aria-label="Decrease quantity"
+                    >{% render 'icon', name: 'minus' %}</button>
+                    <span class="tabular-nums">{{ item.quantity }}</span>
+                    <button
+                      type="button"
+                      data-cart-qty-change="{{ forloop.index }}"
+                      data-qty="{{ item.quantity | plus: 1 }}"
+                      aria-label="Increase quantity"
+                    >{% render 'icon', name: 'plus' %}</button>
+                  </div>
+                  <div class="cart-item-price tabular-nums">
+                    {{ item.final_line_price | money }}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="cart-item-remove"
+                  data-cart-qty-change="{{ forloop.index }}"
+                  data-qty="0"
+                >
+                  {{ 'sections.cart.remove' | t }}
+                </button>
+              </div>
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+
+      {%- if rec_collection != blank and rec_collection.products_count > 0 -%}
+        <div class="cart-recommendations">
+          <h3>{{ 'sections.cart.recommended' | t }}</h3>
+          <div class="cart-rec-grid">
+            {%- for rec_prod in rec_collection.products limit: 4 -%}
+              {%- assign rec_var = rec_prod.selected_or_first_available_variant -%}
+              <div class="cart-rec-item">
+                <a href="{{ rec_prod.url }}" class="cart-rec-img">
+                  {%- if rec_prod.featured_image -%}
+                    {{ rec_prod.featured_image | image_url: width: 200 | image_tag: loading: 'lazy', alt: rec_prod.title }}
+                  {%- endif -%}
+                </a>
+                <div class="cart-rec-meta">
+                  <a href="{{ rec_prod.url }}">{{ rec_prod.title }}</a>
+                  <span class="tabular-nums">{{ rec_prod.price | money }}</span>
+                </div>
+                {%- if rec_prod.available -%}
+                  <button type="button" class="btn btn-outline btn-xs" data-quick-add="{{ rec_var.id }}">
+                    {{ 'sections.product.quick_add' | t }}
+                  </button>
+                {%- endif -%}
+              </div>
+            {%- endfor -%}
+          </div>
+        </div>
+      {%- endif -%}
+    </div>
+
+    {%- unless cart.empty? -%}
+      <div class="drawer-foot" data-cart-footer>
+        {%- if cart.total_discount > 0 -%}
+          <div class="summary-row is-discount">
+            <span>{{ 'sections.cart.discounts' | t }}</span>
+            <span class="tabular-nums">−{{ cart.total_discount | money }}</span>
+          </div>
+        {%- endif -%}
+        <div class="summary-row is-total">
+          <span>{{ 'sections.cart.subtotal' | t }}</span>
+          <span class="tabular-nums" data-cart-subtotal>{{ cart.total_price | money }}</span>
+        </div>
+        <p class="drawer-note">{{ settings.shipping_summary | default: 'Shipping & taxes calculated at checkout.' }}</p>
+        {%- if settings.deposit_policy_note != blank -%}
+          <p class="drawer-note">{{ settings.deposit_policy_note }}</p>
+        {%- endif -%}
+        <form action="{{ routes.cart_url }}" method="post">
+          <button type="submit" name="checkout" class="btn btn-primary btn-full">
+            {{ 'sections.cart.checkout' | t }}
+          </button>
+        </form>
+        <a href="{{ routes.cart_url }}" class="drawer-view-cart-link">{{ 'sections.cart.view_cart' | t }}</a>
+      </div>
+    {%- endunless -%}
+  </aside>
+</div>
+
+{% schema %}
+{
+  "name": "Cart Drawer",
+  "settings": []
+}
+{% endschema %}

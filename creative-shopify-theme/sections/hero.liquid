@@ -1,0 +1,170 @@
+{%- liquid
+  assign desk_img = section.settings.desktop_image
+  assign mob_img = section.settings.mobile_image | default: desk_img
+  assign desk_vid = section.settings.desktop_video
+  assign mob_vid = section.settings.mobile_video | default: desk_vid
+-%}
+<section class="hero-section" {{ section.shopify_attributes }}>
+  <div class="hero-media-frame">
+    {%- if desk_vid != blank -%}
+      <div class="hero-video-wrap desktop-only">
+        {{
+          desk_vid
+          | video_tag:
+            autoplay: true,
+            loop: true,
+            muted: true,
+            playsinline: true,
+            controls: false,
+            image_size: '1600x',
+            class: 'hero-media-el'
+        }}
+      </div>
+      <div class="hero-video-wrap mobile-only">
+        {{
+          mob_vid
+          | video_tag:
+            autoplay: true,
+            loop: true,
+            muted: true,
+            playsinline: true,
+            controls: false,
+            image_size: '900x',
+            class: 'hero-media-el'
+        }}
+      </div>
+    {%- elsif desk_img != blank -%}
+      {%- assign hero_desk_alt = desk_img.alt | default: section.settings.heading -%}
+      {%- assign hero_mob_alt = mob_img.alt | default: section.settings.heading -%}
+      {{
+        desk_img
+        | image_url: width: 2000
+        | image_tag:
+          class: 'hero-media-el desktop-only',
+          widths: '1000, 1440, 1800, 2000',
+          sizes: '100vw',
+          loading: 'eager',
+          fetchpriority: 'high',
+          alt: hero_desk_alt
+      }}
+      {{
+        mob_img
+        | image_url: width: 1000
+        | image_tag:
+          class: 'hero-media-el mobile-only',
+          widths: '480, 750, 1000',
+          sizes: '100vw',
+          loading: 'eager',
+          fetchpriority: 'high',
+          alt: hero_mob_alt
+      }}
+    {%- else -%}
+      <div class="hero-editorial-canvas" aria-hidden="true"></div>
+    {%- endif -%}
+
+    {%- if desk_img != blank or desk_vid != blank -%}
+      <div class="hero-scrim" aria-hidden="true"></div>
+    {%- endif -%}
+
+    <div class="hero-content container-wide{% if desk_img == blank and desk_vid == blank %} is-light-surface{% endif %}">
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="hero-eyebrow">{{ section.settings.eyebrow }}</p>
+      {%- endif -%}
+      <h1 class="hero-headline">{{ section.settings.heading | default: 'DISTINCT BY NATURE. TIMELESS BY DESIGN.' }}</h1>
+      {%- if section.settings.subheading != blank -%}
+        <p class="hero-subcopy">{{ section.settings.subheading }}</p>
+      {%- endif -%}
+
+      <div class="hero-actions">
+        {%- if section.settings.primary_cta_label != blank -%}
+          <a
+            href="{{ section.settings.primary_cta_link | default: routes.all_products_collection_url }}"
+            class="btn btn-primary"
+          >
+            {{ section.settings.primary_cta_label }}
+          </a>
+        {%- endif -%}
+        {%- if section.settings.secondary_cta_label != blank and section.settings.secondary_cta_link != blank -%}
+          <a
+            href="{{ section.settings.secondary_cta_link }}"
+            class="btn btn-glass-cta"
+          >
+            {{ section.settings.secondary_cta_label }}
+          </a>
+        {%- endif -%}
+      </div>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Editorial Hero",
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "desktop_image",
+      "label": "Desktop campaign image"
+    },
+    {
+      "type": "image_picker",
+      "id": "mobile_image",
+      "label": "Mobile campaign image (optional)"
+    },
+    {
+      "type": "video",
+      "id": "desktop_video",
+      "label": "Desktop campaign video (Shopify-hosted, overrides image)"
+    },
+    {
+      "type": "video",
+      "id": "mobile_video",
+      "label": "Mobile campaign video (optional)"
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow label (optional)",
+      "default": "CREATIVE"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Headline",
+      "default": "DISTINCT BY NATURE. TIMELESS BY DESIGN."
+    },
+    {
+      "type": "textarea",
+      "id": "subheading",
+      "label": "Supporting line (optional)",
+      "default": "Independent Egyptian streetwear."
+    },
+    {
+      "type": "text",
+      "id": "primary_cta_label",
+      "label": "Primary button label",
+      "default": "SHOP THE DROP"
+    },
+    {
+      "type": "url",
+      "id": "primary_cta_link",
+      "label": "Primary button link"
+    },
+    {
+      "type": "text",
+      "id": "secondary_cta_label",
+      "label": "Secondary button label (optional)"
+    },
+    {
+      "type": "url",
+      "id": "secondary_cta_link",
+      "label": "Secondary button link"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Editorial Hero"
+    }
+  ]
+}
+{% endschema %}

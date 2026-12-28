@@ -1,0 +1,125 @@
+{%- comment -%}
+  Open editorial product card for CREATIVE Light Glass.
+  No heavy boxed card wrapper, no fake stock, no fake discounts.
+{%- endcomment -%}
+{%- liquid
+  assign first_img = product.featured_image
+  assign second_img = product.images[1]
+  assign first_avail = product.selected_or_first_available_variant
+  assign total_tracked = 0
+  assign is_tracked = false
+  if settings.show_low_stock_only_when_tracked
+    for v in product.variants
+      if v.inventory_management == 'shopify' and v.available
+        assign is_tracked = true
+        assign total_tracked = total_tracked | plus: v.inventory_quantity
+      endif
+    endfor
+  endif
+  assign low_limit = settings.low_stock_threshold | default: 5
+-%}
+<article class="product-card" data-product-handle="{{ product.handle }}">
+  <div class="pc-media">
+    <a href="{{ product.url }}" class="pc-image-link" aria-label="{{ product.title | escape }}">
+      {%- if first_img != blank -%}
+        {%- assign primary_alt = first_img.alt | default: product.title -%}
+        {{
+          first_img
+          | image_url: width: 900
+          | image_tag:
+            class: 'pc-img pc-img-primary',
+            widths: '360, 540, 720, 900',
+            sizes: '(max-width: 767px) 50vw, (max-width: 1199px) 33vw, 25vw',
+            loading: 'lazy',
+            decoding: 'async',
+            alt: primary_alt
+        }}
+        {%- if second_img != blank -%}
+          {%- assign secondary_alt = second_img.alt | default: product.title -%}
+          {{
+            second_img
+            | image_url: width: 900
+            | image_tag:
+              class: 'pc-img pc-img-secondary',
+              widths: '360, 540, 720, 900',
+              sizes: '(max-width: 767px) 50vw, (max-width: 1199px) 33vw, 25vw',
+              loading: 'lazy',
+              decoding: 'async',
+              alt: secondary_alt
+          }}
+        {%- endif -%}
+      {%- else -%}
+        <div class="pc-placeholder">{{ product.title | escape }}</div>
+      {%- endif -%}
+    </a>
+
+    {%- if settings.enable_wishlist -%}
+      <button
+        type="button"
+        class="pc-wish-btn glass-control"
+        data-wishlist-toggle="{{ product.handle }}"
+        data-product-title="{{ product.title | escape }}"
+        data-product-url="{{ product.url }}"
+        data-product-price="{{ product.price | money | escape }}"
+        data-product-image="{% if first_img %}{{ first_img | image_url: width: 480 }}{% endif %}"
+        aria-label="{{ 'sections.product.save_to_wishlist' | t }} {{ product.title | escape }}"
+        aria-pressed="false"
+      >
+        {% render 'icon', name: 'heart' %}
+      </button>
+    {%- endif -%}
+
+    {%- if product.available -%}
+      <div class="pc-quickadd glass-control">
+        {%- if product.has_only_default_variant -%}
+          <button
+            type="button"
+            class="pc-qa-single"
+            data-quick-add="{{ first_avail.id }}"
+          >
+            {{ 'sections.product.quick_add' | t }}
+          </button>
+        {%- else -%}
+          <div class="pc-qa-sizes" aria-label="{{ 'sections.product.select_size' | t }}">
+            {%- for v in product.variants limit: 6 -%}
+              <button
+                type="button"
+                class="pc-qa-size"
+                {% if v.available %}
+                  data-quick-add="{{ v.id }}"
+                {% else %}
+                  disabled
+                {% endif %}
+                aria-label="{{ product.title | escape }} - {{ v.title | escape }}"
+              >
+                {{ v.option1 | default: v.title }}
+              </button>
+            {%- endfor -%}
+          </div>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+  </div>
+
+  <div class="pc-info">
+    <a href="{{ product.url }}" class="pc-title">{{ product.title }}</a>
+    <div class="pc-price-row">
+      {% render 'price', product: product %}
+      {%- unless product.available -%}
+        <span class="pc-meta-status is-out">{{ 'sections.product.sold_out' | t }}</span>
+      {%- else -%}
+        {%- if is_tracked and total_tracked > 0 and total_tracked <= low_limit -%}
+          <span class="pc-meta-status is-low">{{ 'sections.product.low_stock' | t: count: total_tracked }}</span>
+        {%- endif -%}
+      {%- endunless -%}
+    </div>
+
+    {%- unless product.has_only_default_variant -%}
+      <div class="pc-sizes-line" aria-label="Available sizes">
+        {%- for v in product.variants limit: 6 -%}
+          <span class="pc-size-text{% unless v.available %} is-off{% endunless %}">{{ v.option1 | default: v.title }}</span>
+        {%- endfor -%}
+      </div>
+    {%- endunless -%}
+  </div>
+</article>

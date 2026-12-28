@@ -1,0 +1,43 @@
+{%- liquid
+  assign wa_num = settings.whatsapp_number | remove: ' ' | remove: '+' | remove: '-'
+  assign wa_msg = settings.whatsapp_prefill | url_encode
+-%}
+<section class="page-section container-narrow" {{ section.shopify_attributes }}>
+  <div class="glass-panel info-card">
+    <h1 class="collection-title">{{ 'sections.track.heading' | t }}</h1>
+    <p class="muted-copy">{{ 'sections.track.description' | t }}</p>
+
+    <div class="track-actions">
+      {%- if shop.customer_accounts_enabled -%}
+        <a
+          href="{% if customer %}{{ routes.account_url }}{% else %}{{ routes.account_login_url }}{% endif %}"
+          class="btn btn-primary"
+        >
+          {{ 'sections.track.account_cta' | t }}
+        </a>
+      {%- endif -%}
+
+      {%- if wa_num != blank -%}
+        <a
+          href="https://wa.me/{{ wa_num }}?text={{ wa_msg }}"
+          target="_blank"
+          rel="noopener"
+          class="btn btn-outline"
+        >
+          {{ 'sections.track.whatsapp_cta' | t }}
+        </a>
+      {%- endif -%}
+    </div>
+
+    {%- if page.content != blank -%}
+      <div class="page-content rte">{{ page.content }}</div>
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Track Order Page",
+  "settings": []
+}
+{% endschema %}

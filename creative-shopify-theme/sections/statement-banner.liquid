@@ -1,0 +1,42 @@
+<section class="page-section container-wide statement-section" {{ section.shopify_attributes }}>
+  <div class="statement-banner glass-liquid">
+    {%- if section.settings.eyebrow != blank -%}
+      <p class="statement-eyebrow">{{ section.settings.eyebrow }}</p>
+    {%- endif -%}
+    <h2 class="statement-headline">{{ section.settings.heading | default: 'BEYOND THE ORDINARY.' }}</h2>
+    {%- if section.settings.subtext != blank -%}
+      <p class="statement-subtext">{{ section.settings.subtext }}</p>
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Brand Statement Banner",
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow label (optional)",
+      "default": "EGYPTIAN STREETWEAR"
+    },
+    {
+      "type": "textarea",
+      "id": "heading",
+      "label": "Statement headline",
+      "default": "BEYOND THE ORDINARY."
+    },
+    {
+      "type": "textarea",
+      "id": "subtext",
+      "label": "Supporting line (optional)",
+      "default": "Built for people who refuse to blend in."
+    }
+  ],
+  "presets": [
+    {
+      "name": "Brand Statement Banner"
+    }
+  ]
+}
+{% endschema %}

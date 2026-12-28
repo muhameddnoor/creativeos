@@ -1,0 +1,61 @@
+<section
+  class="page-section container-wide"
+  data-related-products
+  data-recommendations-url="{{ routes.product_recommendations_url }}?section_id={{ section.id }}&product_id={{ product.id }}&limit={{ section.settings.limit | default: 4 }}"
+  {{ section.shopify_attributes }}
+>
+  <div class="section-head">
+    <h2 class="section-title">{{ section.settings.heading | default: 'Related Pieces' }}</h2>
+  </div>
+
+  <div class="product-grid" data-recommendations-grid>
+    {%- if recommendations.performed and recommendations.products_count > 0 -%}
+      {%- for rec in recommendations.products limit: section.settings.limit -%}
+        {% render 'product-card', product: rec %}
+      {%- endfor -%}
+    {%- elsif section.settings.fallback_collection != blank -%}
+      {%- for rec in section.settings.fallback_collection.products limit: section.settings.limit -%}
+        {%- unless rec.id == product.id -%}
+          {% render 'product-card', product: rec %}
+        {%- endunless -%}
+      {%- endfor -%}
+    {%- endif -%}
+  </div>
+
+  {%- if settings.enable_recently_viewed -%}
+    <div class="recently-viewed-block" data-recently-viewed hidden>
+      <div class="section-head">
+        <h2 class="section-title">{{ 'sections.product.recently_viewed' | t }}</h2>
+      </div>
+      <div class="recently-viewed-grid" data-recently-viewed-grid></div>
+    </div>
+  {%- endif -%}
+</section>
+
+{% schema %}
+{
+  "name": "Related & Recently Viewed",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Related Pieces"
+    },
+    {
+      "type": "range",
+      "id": "limit",
+      "label": "Number of related products",
+      "min": 4,
+      "max": 8,
+      "step": 4,
+      "default": 4
+    },
+    {
+      "type": "collection",
+      "id": "fallback_collection",
+      "label": "Fallback collection (optional)"
+    }
+  ]
+}
+{% endschema %}

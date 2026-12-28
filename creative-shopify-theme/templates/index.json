@@ -1,0 +1,99 @@
+{
+  "sections": {
+    "hero": {
+      "type": "hero",
+      "settings": {
+        "eyebrow": "CREATIVE",
+        "heading": "WEAR THE STATEMENT.",
+        "subheading": "BEYOND THE ORDINARY.",
+        "primary_cta_label": "SHOP NOW"
+      }
+    },
+    "featured": {
+      "type": "featured-collection",
+      "settings": {
+        "eyebrow": "NEW ARRIVALS",
+        "heading": "THE DROP",
+        "products_limit": 8,
+        "view_all_label": "View All"
+      }
+    },
+    "statement": {
+      "type": "statement-banner",
+      "settings": {
+        "eyebrow": "EGYPTIAN STREETWEAR",
+        "heading": "BEYOND THE ORDINARY.",
+        "subtext": "Built for people who refuse to blend in."
+      }
+    },
+    "categories": {
+      "type": "category-grid",
+      "settings": {
+        "heading": "SHOP BY COLLECTION"
+      },
+      "blocks": {
+        "cat_1": {
+          "type": "category",
+          "settings": { "custom_label": "GRAPHIC" }
+        },
+        "cat_2": {
+          "type": "category",
+          "settings": { "custom_label": "BACK PRINT" }
+        },
+        "cat_3": {
+          "type": "category",
+          "settings": { "custom_label": "MINIMAL" }
+        },
+        "cat_4": {
+          "type": "category",
+          "settings": { "custom_label": "ALL DROPS" }
+        }
+      },
+      "block_order": ["cat_1", "cat_2", "cat_3", "cat_4"]
+    },
+    "trust": {
+      "type": "trust-strip",
+      "blocks": {
+        "t1": {
+          "type": "trust_item",
+          "settings": {
+            "icon": "cash",
+            "title": "Cash on Delivery",
+            "subtitle": "Available on orders across Egypt"
+          }
+        },
+        "t2": {
+          "type": "trust_item",
+          "settings": {
+            "icon": "truck",
+            "title": "Shipping Across Egypt",
+            "subtitle": "Cairo, Giza, Alex & all governorates"
+          }
+        },
+        "t3": {
+          "type": "trust_item",
+          "settings": {
+            "icon": "exchange",
+            "title": "Easy Exchange",
+            "subtitle": "Simple size exchanges"
+          }
+        }
+      },
+      "block_order": ["t1", "t2", "t3"]
+    },
+    "community": {
+      "type": "community-instagram",
+      "settings": {
+        "heading": "COMMUNITY"
+      }
+    }
+  },
+  "order": [
+    "hero",
+    "featured",
+    "statement",
+    "categories",
+    "trust",
+    "community"
+  ]
+}

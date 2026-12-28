@@ -1,0 +1,584 @@
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import {
+  AuditLog,
+  CatalogProduct,
+  Customer,
+  DeliveryRecoveryTask,
+  ExtraOrderStatus,
+  Lang,
+  NotificationItem,
+  Order,
+  OrderStage,
+  PaymentMethod,
+  ProductionBatch,
+  Shipment,
+  ShippingAddress,
+  StorefrontConfig,
+} from '../types/oms';
+import { DataAdapter } from '../lib/adapter';
+import { validateStageTransition } from '../lib/workflow';
+import { DEFAULT_STORE_CONFIG } from '../data/catalogSeed';
+import { useAuth } from './AuthContext';
+
+interface OmsContextValue {
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  toggleLang: () => void;
+  mode: 'FIRESTORE' | 'LOCAL_DEMO';
+  showDemoData: boolean;
+  setShowDemoData: (v: boolean) => void;
+  orders: Order[];
+  customers: Customer[];
+  batches: ProductionBatch[];
+  shipments: Shipment[];
+  recovery: DeliveryRecoveryTask[];
+  notifications: NotificationItem[];
+  auditLogs: AuditLog[];
+  products: CatalogProduct[];
+  storeConfig: StorefrontConfig;
+  toastMsg: string | null;
+  notify: (msg: string) => void;
+  selectedOrderId: string | null;
+  setSelectedOrderId: (id: string | null) => void;
+  transitionOrderStage: (orderId: string, nextStage: OrderStage, note?: string) => Promise<boolean>;
+  toggleExtraStatus: (orderId: string, status: ExtraOrderStatus) => Promise<void>;
+  verifyOrderAddress: (orderId: string, addr: ShippingAddress) => Promise<void>;
+  toggleItemProduction: (orderId: string, itemId: string) => Promise<void>;
+  createManualOrder: (payload: {
+    customerName: string;
+    phone: string;
+    governorate: string;
+    area: string;
+    street: string;
+    building: string;
+    apartment: string;
+    itemName: string;
+    sku: string;
+    color: string;
+    size: string;
+    qty: number;
+    unitPrice: number;
+    paymentMethod: PaymentMethod;
+  }) => Promise<void>;
+  createProductionBatch: (title: string, orderIds: string[]) => Promise<void>;
+  dispatchToEnjad: (orderId: string) => Promise<void>;
+  updateRecoveryTask: (taskId: string, status: DeliveryRecoveryTask['status'], note?: string) => Promise<void>;
+  markNotificationRead: (id: string) => Promise<void>;
+  markAllNotificationsRead: () => void;
+  saveProduct: (product: CatalogProduct, isNew?: boolean) => Promise<void>;
+  deleteProduct: (productId: string) => Promise<void>;
+  replaceAllProducts: (list: CatalogProduct[], auditAction?: string, details?: string) => Promise<void>;
+  bulkSetPrice: (newPrice: number, compareAt: number | null) => Promise<void>;
+  saveStoreConfig: (cfg: StorefrontConfig) => Promise<void>;
+  syncCatalogToCloud: () => Promise<void>;
+  resetCatalogToDefault: () => Promise<void>;
+}
+
+const OmsContext = createContext<OmsContextValue | null>(null);
+
+export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, authReady } = useAuth();
+  const [lang, setLangState] = useState<Lang>(() => (localStorage.getItem('cr_oms_lang') as Lang) || 'ar');
+  const [mode, setMode] = useState<'FIRESTORE' | 'LOCAL_DEMO'>('LOCAL_DEMO');
+  const [showDemoData, setShowDemoData] = useState(true);
+
+  const [rawOrders, setRawOrders] = useState<Order[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [batches, setBatches] = useState<ProductionBatch[]>([]);
+  const [shipments, setShipments] = useState<Shipment[]>([]);
+  const [recovery, setRecovery] = useState<DeliveryRecoveryTask[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [products, setProducts] = useState<CatalogProduct[]>([]);
+  const [storeConfig, setStoreConfig] = useState<StorefrontConfig>(DEFAULT_STORE_CONFIG);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const notify = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg((prev) => (prev === msg ? null : prev)), 2800);
+  };
+
+  const setLang = (l: Lang) => {
+    setLangState(l);
+    localStorage.setItem('cr_oms_lang', l);
+    document.documentElement.lang = l;
+    document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+  };
+
+  const toggleLang = () => setLang(lang === 'ar' ? 'en' : 'ar');
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  }, [lang]);
+
+  useEffect(() => {
+    if (!authReady) return;
+    let active = true;
+    const isAuthed = Boolean(user);
+
+    DataAdapter.loadAll(isAuthed)
+      .then((snap) => {
+        if (!active) return;
+        setMode(snap.mode);
+        setRawOrders(snap.orders);
+        setCustomers(snap.customers);
+        setBatches(snap.batches);
+        setShipments(snap.shipments);
+        setRecovery(snap.recovery);
+        setNotifications(snap.notifications);
+        setAuditLogs(snap.auditLogs);
+        setProducts(snap.products);
+        setStoreConfig(snap.storeConfig);
+      })
+      .catch((err) => {
+        console.error('Failed to load OMS data:', err);
+        notify(lang === 'ar' ? 'تعذر تحميل بيانات Firestore — راجع الصلاحيات' : 'Failed to load Firestore data — check permissions');
+      });
+
+    if (!isAuthed) {
+      return () => { active = false; };
+    }
+
+    const unsubOrders = DataAdapter.subscribeOrders((liveOrders) => {
+      if (!active) return;
+      setRawOrders(liveOrders);
+    });
+
+    return () => {
+      active = false;
+      if (unsubOrders) unsubOrders();
+    };
+  }, [authReady, user?.uid]);
+
+  const orders = showDemoData ? rawOrders : rawOrders.filter((o) => !o.isDemo);
+
+  const logAction = async (
+    action: string,
+    entityType: AuditLog['entityType'],
+    entityId: string,
+    details: string,
+    isDemo = false
+  ) => {
+    if (!user) return;
+    const entry = await DataAdapter.appendAuditLog(
+      { actorId: user.uid, actorName: user.displayName, actorRole: user.role, action, entityType, entityId, details, isDemo },
+      user
+    );
+    setAuditLogs((prev) => [entry, ...prev]);
+  };
+
+  const persistOrders = async (updated: Order, nextAll: Order[]) => {
+    setRawOrders(nextAll);
+    await DataAdapter.saveOrder(updated);
+  };
+
+  const transitionOrderStage = async (orderId: string, nextStage: OrderStage, note?: string): Promise<boolean> => {
+    const target = rawOrders.find((o) => o.id === orderId);
+    if (!target) return false;
+    const check = validateStageTransition(target, nextStage);
+    if (!check.allowed) {
+      notify(lang === 'ar' ? check.reasonAr || 'انتقال غير مسموح' : check.reasonEn || 'Transition blocked');
+      return false;
+    }
+
+    const updated: Order = {
+      ...target,
+      stage: nextStage,
+      updatedAt: new Date().toISOString(),
+      timeline: [
+        ...target.timeline,
+        {
+          at: new Date().toISOString(),
+          actor: user?.displayName || 'Staff',
+          label: note || `Moved to ${nextStage}`,
+          labelAr: note || `انتقل إلى ${nextStage}`,
+          stage: nextStage,
+        },
+      ],
+    };
+    await persistOrders(updated, rawOrders.map((o) => (o.id === orderId ? updated : o)));
+    await logAction('STAGE_CHANGE', 'ORDER', target.orderNumber, `${target.stage} → ${nextStage}`, target.isDemo);
+    notify(lang === 'ar' ? `تم تحديث حالة ${target.orderNumber}` : `Updated ${target.orderNumber} stage`);
+    return true;
+  };
+
+  const toggleExtraStatus = async (orderId: string, status: ExtraOrderStatus) => {
+    const target = rawOrders.find((o) => o.id === orderId);
+    if (!target) return;
+    const has = target.extraStatuses.includes(status);
+    const nextExtras = has ? target.extraStatuses.filter((s) => s !== status) : [...target.extraStatuses, status];
+    const updated: Order = {
+      ...target,
+      extraStatuses: nextExtras,
+      depositStatus:
+        status === 'DEPOSIT_PAID' && !has ? 'DEPOSIT_PAID' : status === 'DEPOSIT_PENDING' && !has ? 'DEPOSIT_PENDING' : target.depositStatus,
+      updatedAt: new Date().toISOString(),
+    };
+    await persistOrders(updated, rawOrders.map((o) => (o.id === orderId ? updated : o)));
+    await logAction('EXTRA_STATUS_TOGGLE', 'ORDER', target.orderNumber, `${has ? 'Removed' : 'Added'} ${status}`, target.isDemo);
+
+    if (status === 'DELIVERY_NO_ANSWER' && !has) {
+      const task: DeliveryRecoveryTask = {
+        id: `rec-${Date.now()}`,
+        orderId: target.id,
+        orderNumber: target.orderNumber,
+        customerName: target.customerName,
+        phone: target.phone,
+        reason: 'DELIVERY_NO_ANSWER',
+        attempts: 1,
+        status: 'OPEN',
+        nextActionAt: new Date(Date.now() + 2 * 3600_000).toISOString(),
+        notes: 'Auto-created recovery task after no-answer status.',
+        isDemo: target.isDemo,
+      };
+      const nextRec = [task, ...recovery];
+      setRecovery(nextRec);
+      await DataAdapter.saveRecoveryTask(task);
+      await DataAdapter.saveCollectionLocal('recovery', nextRec);
+    }
+  };
+
+  const verifyOrderAddress = async (orderId: string, addr: ShippingAddress) => {
+    const target = rawOrders.find((o) => o.id === orderId);
+    if (!target) return;
+    const complete = Boolean(addr.governorate && addr.area && addr.street && addr.building && addr.apartment);
+    const updated: Order = {
+      ...target,
+      shippingAddress: addr,
+      addressVerified: complete,
+      stage: complete && target.stage === '02_NEEDS_ADDRESS_CONFIRMATION' ? '03_PENDING_CONFIRMATION' : target.stage,
+      updatedAt: new Date().toISOString(),
+      timeline: [
+        ...target.timeline,
+        {
+          at: new Date().toISOString(),
+          actor: user?.displayName || 'Staff',
+          label: complete ? 'Address verified & confirmed' : 'Address updated (incomplete)',
+          labelAr: complete ? 'تم توثيق العنوان بنجاح' : 'تم تحديث العنوان (ناقص بيانات)',
+        },
+      ],
+    };
+    await persistOrders(updated, rawOrders.map((o) => (o.id === orderId ? updated : o)));
+    await logAction('ADDRESS_VERIFIED', 'ORDER', target.orderNumber, `${addr.area}, ${addr.street}, Bldg ${addr.building}, Apt ${addr.apartment}`, target.isDemo);
+    notify(lang === 'ar' ? (complete ? 'تم تأكيد العنوان ✓' : 'تم الحفظ — أكمل رقم العمارة والشقة') : (complete ? 'Address verified ✓' : 'Saved — complete building/apt'));
+  };
+
+  // Per-item DONE / UNDO DONE with automatic order stage transition!
+  const toggleItemProduction = async (orderId: string, itemId: string) => {
+    const target = rawOrders.find((o) => o.id === orderId);
+    if (!target) return;
+    const stageIdx = ['01_NEW_ORDER', '02_NEEDS_ADDRESS_CONFIRMATION', '03_PENDING_CONFIRMATION'].includes(target.stage);
+    if (stageIdx || !target.addressVerified) {
+      notify(lang === 'ar' ? 'ممنوع الإنتاج قبل تأكيد الطلب وتوثيق العنوان' : 'Confirm order & verify address before production');
+      return;
+    }
+
+    const nextItems = target.items.map((it) => {
+      if (it.id !== itemId) return it;
+      const toDone = it.productionStatus !== 'DONE';
+      return {
+        ...it,
+        productionStatus: toDone ? 'DONE' : 'PENDING',
+        completedAt: toDone ? new Date().toISOString() : undefined,
+        completedBy: toDone ? user?.displayName : undefined,
+      } as typeof it;
+    });
+
+    const changedItem = nextItems.find((i) => i.id === itemId)!;
+    const allDone = nextItems.every((i) => i.productionStatus === 'DONE');
+    let nextStage: OrderStage = target.stage;
+
+    if (allDone && ['04_CONFIRMED', '05_WAITING_PRODUCTION', '06_IN_PRODUCTION'].includes(target.stage)) {
+      nextStage = '07_PRODUCTION_DONE';
+    } else if (!allDone && ['07_PRODUCTION_DONE', '08_READY_TO_PACK'].includes(target.stage)) {
+      nextStage = '06_IN_PRODUCTION';
+    } else if (target.stage === '04_CONFIRMED' || target.stage === '05_WAITING_PRODUCTION') {
+      nextStage = '06_IN_PRODUCTION';
+    }
+
+    const updated: Order = {
+      ...target,
+      items: nextItems,
+      stage: nextStage,
+      updatedAt: new Date().toISOString(),
+      timeline: [
+        ...target.timeline,
+        {
+          at: new Date().toISOString(),
+          actor: user?.displayName || 'Production',
+          label: `${changedItem.sku} marked ${changedItem.productionStatus}${allDone ? ' (All DONE)' : ''}`,
+          labelAr: `تم تعليم ${changedItem.sku} بـ ${changedItem.productionStatus === 'DONE' ? 'DONE' : 'UNDO DONE'}`,
+          stage: nextStage,
+        },
+      ],
+    };
+
+    await persistOrders(updated, rawOrders.map((o) => (o.id === orderId ? updated : o)));
+    await logAction(
+      changedItem.productionStatus === 'DONE' ? 'PRODUCTION_ITEM_DONE' : 'PRODUCTION_ITEM_UNDO',
+      'PRODUCTION',
+      target.orderNumber,
+      `${changedItem.name} (${changedItem.size}) → ${changedItem.productionStatus}`,
+      target.isDemo
+    );
+    notify(
+      lang === 'ar'
+        ? allDone ? `اكتمل كل قطع ${target.orderNumber} → جاهز بعد الإنتاج` : `تم تحديث حالة القطعة (${changedItem.productionStatus})`
+        : allDone ? `All pieces DONE for ${target.orderNumber} → 07_PRODUCTION_DONE` : `Item marked ${changedItem.productionStatus}`
+    );
+  };
+
+  const createManualOrder: OmsContextValue['createManualOrder'] = async (p) => {
+    const subtotal = p.qty * p.unitPrice;
+    const ship = p.paymentMethod === 'ONLINE' ? 0 : 75;
+    const total = subtotal + ship;
+    const dep = p.paymentMethod === 'COD' ? 0 : Math.round(total * 0.25);
+    const num = `CR-${Math.floor(5000 + Math.random() * 4999)}`;
+    const hasFullAddr = Boolean(p.area && p.street && p.building && p.apartment);
+
+    const newOrder: Order = {
+      id: `ord-${Date.now()}`,
+      orderNumber: num,
+      customerId: `cust-${p.phone.replace(/\W/g, '')}`,
+      customerName: p.customerName,
+      phone: p.phone,
+      shippingAddress: {
+        governorate: p.governorate,
+        area: p.area,
+        street: p.street,
+        building: p.building,
+        floor: '1',
+        apartment: p.apartment,
+      },
+      addressVerified: hasFullAddr,
+      stage: hasFullAddr ? '03_PENDING_CONFIRMATION' : '02_NEEDS_ADDRESS_CONFIRMATION',
+      extraStatuses: p.paymentMethod === 'COD' ? [] : ['DEPOSIT_PENDING'],
+      paymentMethod: p.paymentMethod,
+      depositStatus: p.paymentMethod === 'COD' ? 'NONE' : 'DEPOSIT_PENDING',
+      depositAmount: dep,
+      codAmount: Math.max(0, total - dep),
+      subtotal, discount: 0, shippingFee: ship, total,
+      source: 'MANUAL',
+      items: [
+        {
+          id: `it-${Date.now()}`, sku: p.sku || 'CR-01', name: p.itemName,
+          color: p.color, size: p.size, qty: p.qty, unitPrice: p.unitPrice,
+          productionStatus: 'PENDING',
+        },
+      ],
+      timeline: [
+        { at: new Date().toISOString(), actor: user?.displayName || 'Admin', label: 'Manual order created', labelAr: 'تم إنشاء طلب يدوي', stage: '01_NEW_ORDER' },
+      ],
+      isDemo: mode === 'LOCAL_DEMO',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    await persistOrders(newOrder, [newOrder, ...rawOrders]);
+    await logAction('ORDER_CREATED_MANUAL', 'ORDER', num, `${p.customerName} — LE ${total}`, newOrder.isDemo);
+    notify(lang === 'ar' ? `تم إنشاء الطلب ${num}` : `Created order ${num}`);
+  };
+
+  const createProductionBatch = async (title: string, orderIds: string[]) => {
+    const batch: ProductionBatch = {
+      id: `batch-${Date.now()}`,
+      batchCode: `B-${Math.floor(100 + Math.random() * 899)}`,
+      title,
+      status: 'IN_PROGRESS',
+      orderIds,
+      createdAt: new Date().toISOString(),
+      isDemo: mode === 'LOCAL_DEMO',
+    };
+    const nextBatches = [batch, ...batches];
+    setBatches(nextBatches);
+    await DataAdapter.saveBatch(batch);
+    await DataAdapter.saveCollectionLocal('batches', nextBatches);
+
+    const affectedOrders = rawOrders
+      .filter((o) => orderIds.includes(o.id))
+      .map((o) => ({ ...o, batchId: batch.id, stage: '06_IN_PRODUCTION' as OrderStage }));
+    const nextOrders = rawOrders.map((o) =>
+      orderIds.includes(o.id) ? { ...o, batchId: batch.id, stage: '06_IN_PRODUCTION' as OrderStage } : o
+    );
+    setRawOrders(nextOrders);
+    await Promise.all(affectedOrders.map((o) => DataAdapter.saveOrder(o)));
+    await DataAdapter.saveCollectionLocal('orders', nextOrders);
+    await logAction('BATCH_CREATED', 'PRODUCTION', batch.batchCode, `${title} (${orderIds.length} orders)`, batch.isDemo);
+    notify(lang === 'ar' ? `تم إنشاء دفعة الإنتاج ${batch.batchCode}` : `Created batch ${batch.batchCode}`);
+  };
+
+  const dispatchToEnjad = async (orderId: string) => {
+    const target = rawOrders.find((o) => o.id === orderId);
+    if (!target) return;
+    const allDone = target.items.every((i) => i.productionStatus === 'DONE');
+    if (!allDone) {
+      notify(lang === 'ar' ? 'يجب إكمال كل القطع في الإنتاج أولاً' : 'All items must be DONE first');
+      return;
+    }
+    const tracking = `ENJ-${Math.floor(910000 + Math.random() * 89999)}`;
+    const updated: Order = {
+      ...target,
+      stage: '10_SENT_TO_ENJAD',
+      trackingCode: tracking,
+      updatedAt: new Date().toISOString(),
+      timeline: [
+        ...target.timeline,
+        { at: new Date().toISOString(), actor: user?.displayName || 'Shipping', label: `Queued for Enjad (${tracking})`, labelAr: `تجهيز الإرسال لـ Enjad (${tracking})`, stage: '10_SENT_TO_ENJAD' },
+      ],
+    };
+    await persistOrders(updated, rawOrders.map((o) => (o.id === orderId ? updated : o)));
+    const newShipment: Shipment = {
+      id: `shp-${Date.now()}`,
+      orderId: target.id,
+      orderNumber: target.orderNumber,
+      carrier: 'ENJAD',
+      trackingNumber: tracking,
+      codAmount: target.codAmount,
+      status: 'SENT_TO_ENJAD',
+      dispatchedAt: new Date().toISOString(),
+      isDemo: target.isDemo,
+    };
+    const nextShip: Shipment[] = [newShipment, ...shipments];
+    setShipments(nextShip);
+    await DataAdapter.saveShipment(newShipment);
+    await DataAdapter.saveCollectionLocal('shipments', nextShip);
+    await logAction('SENT_TO_ENJAD', 'SHIPMENT', target.orderNumber, `AWB ${tracking} (COD LE ${target.codAmount})`, target.isDemo);
+    notify(lang === 'ar' ? `تم تجهيز الشحنة ${tracking} (بانتظار API Enjad)` : `Prepared AWB ${tracking} (Enjad API awaiting credentials)`);
+  };
+
+  const updateRecoveryTask = async (taskId: string, status: DeliveryRecoveryTask['status'], note?: string) => {
+    const next = recovery.map((r) =>
+      r.id === taskId ? { ...r, status, attempts: status === 'OPEN' ? r.attempts + 1 : r.attempts, notes: note ?? r.notes } : r
+    );
+    const updatedTask = next.find((r) => r.id === taskId);
+    setRecovery(next);
+    if (updatedTask) await DataAdapter.saveRecoveryTask(updatedTask);
+    await DataAdapter.saveCollectionLocal('recovery', next);
+    await logAction('RECOVERY_UPDATED', 'RECOVERY', taskId, `Status → ${status}`);
+    notify(lang === 'ar' ? 'تم تحديث مهمة إعادة التوصيل' : 'Recovery task updated');
+  };
+
+  const markNotificationRead = async (id: string) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    await DataAdapter.markNotificationRead(id);
+  };
+
+  const markAllNotificationsRead = () => {
+    const next = notifications.map((n) => ({ ...n, read: true }));
+    setNotifications(next);
+    DataAdapter.saveCollectionLocal('notifications', next);
+  };
+
+  const persistProductsList = async (next: CatalogProduct[], action: string, entityId: string, details: string) => {
+    const ok = await DataAdapter.saveCatalog(next);
+    if (!ok) {
+      notify(lang === 'ar' ? 'المساحة ممتلئة — صغّر حجم الصور أو استخدم رابط' : 'Storage full — compress images or use URL');
+      return false;
+    }
+    setProducts(next);
+    await logAction(action, 'PRODUCT', entityId, details);
+    return true;
+  };
+
+  const saveProduct = async (product: CatalogProduct, isNew = false) => {
+    const exists = products.some((p) => p.id === product.id);
+    const next = exists
+      ? products.map((p) => (p.id === product.id ? product : p))
+      : [...products, { ...product, featured: product.featured || products.length + 1 }];
+    const ok = await persistProductsList(
+      next,
+      isNew || !exists ? 'PRODUCT_CREATED' : 'PRODUCT_UPDATED',
+      product.sku,
+      `${product.nameEn} — LE ${product.price} (Stock: ${(product.stock.M || 0) + (product.stock.L || 0) + (product.stock.XL || 0) + (product.stock['2XL'] || 0)})`
+    );
+    if (ok) {
+      notify(lang === 'ar' ? `تم حفظ ${product.nameAr} ومزامنته مع المتجر ✓` : `Saved ${product.nameEn} & synced to storefront ✓`);
+    }
+  };
+
+  const deleteProduct = async (productId: string) => {
+    const target = products.find((p) => p.id === productId);
+    if (!target) return;
+    await DataAdapter.deleteProduct(productId);
+    const next = products.filter((p) => p.id !== productId).map((p, i) => ({ ...p, featured: i + 1 }));
+    const ok = await persistProductsList(next, 'PRODUCT_DELETED', target.sku, `Deleted ${target.nameEn}`);
+    if (ok) {
+      notify(lang === 'ar' ? `تم حذف ${target.nameAr}` : `Deleted ${target.nameEn}`);
+    }
+  };
+
+  const replaceAllProducts = async (list: CatalogProduct[], auditAction = 'CATALOG_REPLACED', details = '') => {
+    const normalized = list.map((p, i) => ({ ...p, featured: i + 1 }));
+    const ok = await persistProductsList(normalized, auditAction, 'CATALOG', details || `${normalized.length} products`);
+    if (ok && auditAction !== 'PRODUCTS_REORDERED') {
+      notify(lang === 'ar' ? 'تم تحديث الكتالوج بالكامل ✓' : 'Catalog updated ✓');
+    }
+  };
+
+  const bulkSetPrice = async (newPrice: number, compareAt: number | null) => {
+    const next = products.map((p) => ({ ...p, price: newPrice, compareAt }));
+    const ok = await persistProductsList(
+      next,
+      'BULK_PRICE_UPDATED',
+      'ALL_PRODUCTS',
+      `All ${next.length} products → LE ${newPrice}${compareAt ? ` (was LE ${compareAt})` : ''}`
+    );
+    if (ok) {
+      notify(lang === 'ar' ? `تم تحديث سعر كل المنتجات إلى ${newPrice} ج.م ✓` : `Updated all product prices to LE ${newPrice} ✓`);
+    }
+  };
+
+  const saveStoreConfig = async (cfg: StorefrontConfig) => {
+    const ok = await DataAdapter.saveStoreConfig(cfg);
+    if (!ok) {
+      notify(lang === 'ar' ? 'فشل حفظ الإعدادات' : 'Failed to save store settings');
+      return;
+    }
+    setStoreConfig(cfg);
+    await logAction('STORE_CONFIG_UPDATED', 'SYSTEM', 'STORE_CONFIG', `Dep ${Math.round(cfg.depositPercent * 100)}% · FreeShip ${cfg.freeShippingThreshold} · VF/IP ${cfg.vodafoneCashNumber}`);
+    notify(lang === 'ar' ? 'تم حفظ إعدادات المتجر والأسعار والشحن ✓' : 'Saved store payment & shipping settings ✓');
+  };
+
+  const syncCatalogToCloud = async () => {
+    const okCat = await DataAdapter.saveCatalog(products);
+    const okCfg = await DataAdapter.saveStoreConfig(storeConfig);
+    if (okCat && okCfg) {
+      await logAction('CATALOG_SYNCED_CLOUD', 'SYSTEM', 'FIRESTORE', `Synced ${products.length} products + config to Firestore`);
+      notify(lang === 'ar' ? `تم رفع ${products.length} منتج وإعدادات المتجر إلى Firestore ✓` : `Synced ${products.length} products & config to Firestore ✓`);
+    } else {
+      notify(lang === 'ar' ? 'تعذر الرفع إلى Firestore — تأكد من صلاحية OWNER/ADMIN' : 'Cloud sync failed — check OWNER/ADMIN permissions');
+    }
+  };
+
+  const resetCatalogToDefault = async () => {
+    const { DEFAULT_CATALOG } = await import('../data/catalogSeed');
+    await persistProductsList(DEFAULT_CATALOG, 'CATALOG_RESET', 'CATALOG', `Restored ${DEFAULT_CATALOG.length} default CREATIVE products`);
+    await saveStoreConfig(DEFAULT_STORE_CONFIG);
+    notify(lang === 'ar' ? 'تم استرجاع الكتالوج الأصلي' : 'Restored default catalog');
+  };
+
+  return (
+    <OmsContext.Provider
+      value={{
+        lang, setLang, toggleLang, mode, showDemoData, setShowDemoData,
+        orders, customers, batches, shipments, recovery, notifications, auditLogs,
+        products, storeConfig,
+        toastMsg, notify, selectedOrderId, setSelectedOrderId,
+        transitionOrderStage, toggleExtraStatus, verifyOrderAddress, toggleItemProduction,
+        createManualOrder, createProductionBatch, dispatchToEnjad, updateRecoveryTask,
+        markNotificationRead, markAllNotificationsRead,
+        saveProduct, deleteProduct, replaceAllProducts, bulkSetPrice, saveStoreConfig, syncCatalogToCloud, resetCatalogToDefault,
+      }}
+    >
+      {children}
+    </OmsContext.Provider>
+  );
+};
+
+export const useOms = () => {
+  const ctx = useContext(OmsContext);
+  if (!ctx) throw new Error('useOms must be used inside OmsProvider');
+  return ctx;
+};

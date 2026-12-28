@@ -1,0 +1,53 @@
+{%- comment -%}
+  Renders real Shopify variant option selectors honoring real variant.available state.
+{%- endcomment -%}
+{%- unless product.has_only_default_variant -%}
+  <div class="variant-selectors" data-variant-selectors>
+    {%- for option in product.options_with_values -%}
+      {%- assign option_name_lc = option.name | downcase -%}
+      {%- assign is_size_option = false -%}
+      {%- if option_name_lc == 'size' or option_name_lc contains 'مقاس' -%}
+        {%- assign is_size_option = true -%}
+      {%- endif -%}
+      <fieldset class="option-group" data-option-index="{{ forloop.index0 }}">
+        <div class="option-group-head">
+          <legend class="option-label">
+            {{ option.name }}: <strong data-selected-value="{{ forloop.index0 }}">{{ option.selected_value }}</strong>
+          </legend>
+          {%- if is_size_option and show_size_guide -%}
+            <button type="button" class="text-link-btn size-guide-trigger" data-modal-open="SizeGuideModal">
+              {% render 'icon', name: 'ruler' %}
+              <span>{{ 'sections.product.size_guide' | t }}</span>
+            </button>
+          {%- endif -%}
+        </div>
+        <div class="option-values{% if is_size_option %} is-size-grid{% endif %}">
+          {%- for value in option.values -%}
+            {%- liquid
+              assign is_available = false
+              assign opt_idx = option.position | minus: 1
+              for v in product.variants
+                assign match_val = v.options[opt_idx]
+                if match_val == value and v.available
+                  assign is_available = true
+                  break
+                endif
+              endfor
+            -%}
+            <label class="option-chip{% unless is_available %} is-unavailable{% endunless %}">
+              <input
+                type="radio"
+                name="options[{{ option.name | escape }}]-{{ section_id }}"
+                value="{{ value | escape }}"
+                {% if option.selected_value == value %}checked{% endif %}
+                data-option-input
+                data-option-position="{{ forloop.parentloop.index0 }}"
+              >
+              <span>{{ value }}</span>
+            </label>
+          {%- endfor -%}
+        </div>
+      </fieldset>
+    {%- endfor -%}
+  </div>
+{%- endunless -%}

@@ -1,0 +1,17 @@
+{
+  "name": "Footer",
+  "type": "footer",
+  "sections": {
+    "footer": {
+      "type": "footer",
+      "settings": {
+        "brand_tagline": "Egyptian streetwear. Designed with clarity.",
+        "shop_heading": "Shop",
+        "policies_heading": "Policies & Help"
+      }
+    }
+  },
+  "order": [
+    "footer"
+  ]
+}

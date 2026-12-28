@@ -1,0 +1,42 @@
+<section class="section">
+  <div class="container">
+    <div class="sec-head">
+      <div>
+        <span class="yz-kicker">{{ section.settings.kicker }}</span>
+        <h2 class="sec-title">{{ section.settings.title }}</h2>
+      </div>
+    </div>
+    <div class="yz-prod-grid">
+      {% assign target_collection = collections[section.settings.collection] %}
+      {% for product in target_collection.products limit: section.settings.products_limit %}
+        <article class="yz-prod-card">
+          <a href="{{ product.url }}" class="yz-prod-media">
+            {% if product.featured_image %}
+              {{ product.featured_image | image_url: width: 900 | image_tag: loading: 'lazy' }}
+            {% endif %}
+          </a>
+          <div class="yz-prod-body">
+            <h3 class="yz-prod-title"><a href="{{ product.url }}">{{ product.title }}</a></h3>
+            <div class="yz-prod-foot">
+              <span class="yz-price-txt">{{ product.price | money }}</span>
+              <a href="{{ product.url }}" class="btn btn-sm">View</a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "YUZU Featured Collection",
+  "settings": [
+    { "type": "text", "id": "kicker", "label": "Kicker", "default": "Dynamic Collection" },
+    { "type": "text", "id": "title", "label": "Section Title", "default": "Featured Solutions" },
+    { "type": "collection", "id": "collection", "label": "Collection" },
+    { "type": "range", "id": "products_limit", "label": "Max Products", "min": 3, "max": 12, "step": 3, "default": 6 }
+  ],
+  "presets": [{ "name": "YUZU Featured Collection" }]
+}
+{% endschema %}

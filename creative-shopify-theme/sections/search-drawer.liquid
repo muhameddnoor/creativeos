@@ -1,0 +1,36 @@
+<div class="drawer-root" id="SearchDrawer" aria-hidden="true">
+  <div class="drawer-scrim" data-drawer-close="SearchDrawer"></div>
+  <aside class="glass-drawer" role="dialog" aria-modal="true" aria-label="{{ 'general.accessibility.search' | t }}">
+    <div class="drawer-head">
+      <h2>{{ 'general.accessibility.search' | t }}</h2>
+      <button type="button" class="icon-btn" data-drawer-close="SearchDrawer" aria-label="{{ 'general.accessibility.close' | t }}">
+        {% render 'icon', name: 'close' %}
+      </button>
+    </div>
+
+    <form action="{{ routes.search_url }}" method="get" class="search-drawer-form" role="search">
+      <input type="hidden" name="type" value="product">
+      <label for="PredictiveSearchInput" class="visually-hidden">{{ 'general.search.placeholder' | t }}</label>
+      <input
+        id="PredictiveSearchInput"
+        type="search"
+        name="q"
+        value="{{ search.terms | escape }}"
+        placeholder="{{ 'general.search.placeholder' | t }}"
+        autocomplete="off"
+        class="form-input"
+        data-predictive-search-input
+      >
+      <button type="submit" class="btn btn-primary">{{ 'general.search.submit' | t }}</button>
+    </form>
+
+    <div class="drawer-body" id="PredictiveSearchResults" data-predictive-search-results></div>
+  </aside>
+</div>
+
+{% schema %}
+{
+  "name": "Search Drawer",
+  "settings": []
+}
+{% endschema %}

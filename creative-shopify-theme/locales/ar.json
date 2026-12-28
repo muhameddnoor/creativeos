@@ -1,0 +1,127 @@
+{
+  "general": {
+    "meta": {
+      "tags": "وسم \"{{ tags }}\"",
+      "page": "صفحة {{ page }}"
+    },
+    "accessibility": {
+      "skip_to_content": "تخطى إلى المحتوى",
+      "close": "إغلاق",
+      "menu": "القائمة",
+      "search": "بحث",
+      "cart": "السلة",
+      "account": "الحساب",
+      "wishlist": "المفضلة",
+      "language": "اللغة"
+    },
+    "search": {
+      "placeholder": "ابحث عن المنتجات...",
+      "submit": "بحث",
+      "view_all": "عرض كل النتائج",
+      "no_results": "لا توجد منتجات مطابقة للبحث.",
+      "results_count": "{{ count }} نتيجة"
+    },
+    "breadcrumbs": {
+      "home": "الرئيسية",
+      "collections": "الأقسام",
+      "search": "بحث"
+    },
+    "language": {
+      "label": "اللغة",
+      "en": "English",
+      "ar": "العربية"
+    }
+  },
+  "sections": {
+    "header": {
+      "shop": "تسوق",
+      "track_order": "تتبع الطلب",
+      "wishlist": "المفضلة",
+      "account": "الحساب",
+      "cart": "السلة",
+      "home": "الرئيسية"
+    },
+    "footer": {
+      "shop": "التسوق",
+      "policies": "السياسات والمساعدة",
+      "connect": "تواصل معنا",
+      "rights": "جميع الحقوق محفوظة.",
+      "whatsapp_support": "دعم واتساب"
+    },
+    "cart": {
+      "title": "سلة التسوق",
+      "empty": "سلة التسوق فارغة حالياً.",
+      "continue_shopping": "متابعة التسوق",
+      "subtotal": "المجموع الفرعي",
+      "discounts": "الخصومات",
+      "shipping_note": "الشحن والضرائب تُحسب عند إتمام الطلب.",
+      "free_shipping_progress": "أضف {{ remaining }} للحصول على الشحن المجاني.",
+      "free_shipping_unlocked": "طلبك مؤهل للشحن المجاني.",
+      "checkout": "إتمام الطلب",
+      "view_cart": "عرض السلة كاملة",
+      "remove": "حذف",
+      "quantity": "الكمية",
+      "recommended": "قد يعجبك أيضاً",
+      "error": "تعذر تحديث السلة. حاول مرة أخرى.",
+      "sold_out_error": "الكمية المختارة غير متوفرة حالياً."
+    },
+    "collection": {
+      "filters": "التصفية",
+      "sort": "الترتيب",
+      "apply": "تطبيق",
+      "clear_all": "مسح الكل",
+      "empty": "لا توجد منتجات مطابقة للتصفية المختارة.",
+      "product_count": "{{ count }} منتج",
+      "show_filters": "تصفية وترتيب"
+    },
+    "product": {
+      "add_to_cart": "أضف إلى السلة",
+      "quick_add": "إضافة سريعة",
+      "adding": "جاري الإضافة...",
+      "added": "تمت الإضافة",
+      "sold_out": "نفدت الكمية",
+      "unavailable": "غير متاح",
+      "buy_now": "اشترِ الآن",
+      "select_size": "اختر المقاس",
+      "size_guide": "دليل المقاسات",
+      "quantity": "الكمية",
+      "description": "التفاصيل",
+      "shipping": "الشحن",
+      "exchange": "الاستبدال والاسترجاع",
+      "low_stock": "متبقي {{ count }} فقط في المخزون",
+      "in_stock": "متوفر",
+      "save_to_wishlist": "حفظ",
+      "saved_to_wishlist": "محفوظ",
+      "fit_finder": "ترشيح المقاس",
+      "fit_finder_disclaimer": "هذا الترشيح تقريبي بناءً على الطول والوزن. راجع جدول المقاسات بالسنتيمتر للدقة.",
+      "height": "الطول (سم)",
+      "weight": "الوزن (كجم)",
+      "recommended_size": "المقاس المقترح",
+      "back_in_stock": "أبلغني عند التوفر",
+      "back_in_stock_placeholder": "أدخل بريدك الإلكتروني",
+      "back_in_stock_submit": "أبلغني",
+      "back_in_stock_sent": "شكراً لك — تم تسجيل الطلب.",
+      "related": "قطع مشابهة",
+      "recently_viewed": "شوهدت مؤخراً",
+      "model_info": "الموديل يرتدي مقاس {{ size }} ({{ height }})",
+      "share": "مشاركة"
+    },
+    "bundle": {
+      "slots": "القطع المختارة",
+      "add_bundle": "أضف الباكدج للسلة",
+      "select_more": "اختر {{ count }} قطعة أخرى",
+      "discount_note": "تُطبَّق خصومات الباكدج النهائية تلقائياً عبر Shopify عند إتمام الطلب."
+    },
+    "wishlist": {
+      "title": "القطع المحفوظة",
+      "empty": "لا توجد قطع محفوظة بعد. اضغط على القلب لحفظ أي منتج على هذا الجهاز.",
+      "device_note": "محفوظة محلياً على هذا الجهاز."
+    },
+    "track": {
+      "heading": "تتبع طلبك",
+      "description": "سجّل الدخول إلى حسابك لمتابعة حالة الطلب المباشرة وتفاصيل الشحن عبر Shopify.",
+      "account_cta": "الدخول إلى الحساب",
+      "whatsapp_cta": "تواصل عبر واتساب"
+    }
+  }
+}

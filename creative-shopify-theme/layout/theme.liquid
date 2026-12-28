@@ -1,0 +1,159 @@
+{%- liquid
+  assign locale_iso = request.locale.iso_code | default: 'en' | downcase
+  assign is_rtl = false
+  if locale_iso == 'ar' or locale_iso == 'he' or locale_iso == 'fa' or locale_iso == 'ur'
+    assign is_rtl = true
+  endif
+  assign glass_tint = settings.color_glass_tint | default: '#DCE8FF'
+  assign glass_blur = settings.glass_blur | default: 18
+-%}
+<!doctype html>
+<html
+  lang="{{ locale_iso }}"
+  dir="{% if is_rtl %}rtl{% else %}ltr{% endif %}"
+  class="no-js"
+>
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="{{ settings.color_background | default: '#FFFFFF' }}">
+
+    {%- if settings.favicon != blank -%}
+      <link rel="icon" type="image/png" href="{{ settings.favicon | image_url: width: 64, height: 64 }}">
+    {%- endif -%}
+
+    {% render 'seo-meta' %}
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    >
+
+    <style>
+      :root {
+        --color-bg: {{ settings.color_background | default: '#F2F5FA' }};
+        --color-surface: {{ settings.color_surface | default: '#E9EEF6' }};
+        --color-ink: {{ settings.color_text | default: '#0A0A0A' }};
+        --color-muted: {{ settings.color_text_muted | default: '#4B5563' }};
+        --color-accent: {{ settings.color_accent | default: '#1D4ED8' }};
+        --color-sale: #FF2A1F;
+        --color-glass-tint: {{ glass_tint }};
+        --glass-blur: {{ glass_blur }}px;
+        --radius-sm: 0px;
+        --radius-md: 0px;
+        --radius-lg: 0px;
+        --font-display: 'Anton', 'IBM Plex Sans Arabic', sans-serif;
+        --font-body: {% if is_rtl %}'IBM Plex Sans Arabic', 'Archivo', sans-serif{% else %}'Archivo', 'IBM Plex Sans Arabic', sans-serif{% endif %};
+      }
+    </style>
+
+    {{ 'base.css' | asset_url | stylesheet_tag }}
+    {{ 'glass.css' | asset_url | stylesheet_tag }}
+
+    {{ content_for_header }}
+
+    <script>
+      document.documentElement.className = document.documentElement.className.replace('no-js', 'js');
+      window.CREATIVE_SHOPIFY = {
+        routes: {
+          root: {{ routes.root_url | json }},
+          cart: {{ routes.cart_url | json }},
+          cartAdd: {{ routes.cart_add_url | json }},
+          cartChange: {{ routes.cart_change_url | json }},
+          cartUpdate: {{ routes.cart_update_url | json }},
+          predictiveSearch: {{ routes.predictive_search_url | json }},
+          search: {{ routes.search_url | json }},
+          checkout: '/checkout'
+        },
+        moneyFormat: {{ shop.money_format | json }},
+        currency: {{ cart.currency.iso_code | default: shop.currency | json }},
+        freeShippingThreshold: {{ settings.free_shipping_threshold | default: 0 | times: 100 | json }},
+        enableCartDrawer: {% if settings.enable_cart_drawer == false %}false{% else %}true{% endif %},
+        enableWishlist: {% if settings.enable_wishlist == false %}false{% else %}true{% endif %},
+        enableRecentlyViewed: {% if settings.enable_recently_viewed == false %}false{% else %}true{% endif %},
+        strings: {
+          addToCart: {{ 'sections.product.add_to_cart' | t | json }},
+          adding: {{ 'sections.product.adding' | t | json }},
+          added: {{ 'sections.product.added' | t | json }},
+          soldOut: {{ 'sections.product.sold_out' | t | json }},
+          unavailable: {{ 'sections.product.unavailable' | t | json }},
+          selectSize: {{ 'sections.product.select_size' | t | json }},
+          save: {{ 'sections.product.save_to_wishlist' | t | json }},
+          saved: {{ 'sections.product.saved_to_wishlist' | t | json }},
+          cartError: {{ 'sections.cart.error' | t | json }},
+          freeShipProgress: {{ 'sections.cart.free_shipping_progress' | t | json }},
+          freeShipUnlocked: {{ 'sections.cart.free_shipping_unlocked' | t | json }},
+          wishlistEmpty: {{ 'sections.wishlist.empty' | t | json }},
+          noResults: {{ 'general.search.no_results' | t | json }},
+          selectMore: {{ 'sections.bundle.select_more' | t | json }},
+          addBundle: {{ 'sections.bundle.add_bundle' | t | json }}
+        }
+      };
+    </script>
+  </head>
+
+  <body class="template-{{ template.name | handle }}">
+    <a class="skip-link" href="#MainContent">
+      {{ 'general.accessibility.skip_to_content' | t }}
+    </a>
+
+    {% sections 'header-group' %}
+
+    <main id="MainContent" class="site-main" role="main" tabindex="-1">
+      {{ content_for_layout }}
+    </main>
+
+    {% sections 'footer-group' %}
+
+    {% section 'cart-drawer' %}
+    {% section 'search-drawer' %}
+    {% render 'size-guide-modal' %}
+
+    {%- if settings.enable_wishlist -%}
+      <div class="drawer-root" id="WishlistDrawer" aria-hidden="true">
+        <div class="drawer-scrim" data-drawer-close="WishlistDrawer"></div>
+        <aside class="glass-drawer" role="dialog" aria-modal="true" aria-label="{{ 'sections.wishlist.title' | t }}">
+          <div class="drawer-head">
+            <h2>{{ 'sections.wishlist.title' | t }}</h2>
+            <button type="button" class="icon-btn" data-drawer-close="WishlistDrawer" aria-label="{{ 'general.accessibility.close' | t }}">
+              {% render 'icon', name: 'close' %}
+            </button>
+          </div>
+          <p class="drawer-subnote">{{ 'sections.wishlist.device_note' | t }}</p>
+          <div class="drawer-body" id="WishlistDrawerBody"></div>
+        </aside>
+      </div>
+    {%- endif -%}
+
+    {%- if settings.enable_mobile_bottom_nav -%}
+      <nav class="mobile-bottom-nav glass-surface" aria-label="Mobile quick navigation">
+        <a href="{{ routes.root_url }}" class="mbn-item{% if template.name == 'index' %} is-active{% endif %}">
+          {% render 'icon', name: 'home' %}
+          <span>{{ 'sections.header.home' | t }}</span>
+        </a>
+        <a href="{{ routes.all_products_collection_url }}" class="mbn-item{% if template.name == 'collection' %} is-active{% endif %}">
+          {% render 'icon', name: 'grid' %}
+          <span>{{ 'sections.header.shop' | t }}</span>
+        </a>
+        <button type="button" class="mbn-item" data-drawer-open="SearchDrawer">
+          {% render 'icon', name: 'search' %}
+          <span>{{ 'general.accessibility.search' | t }}</span>
+        </button>
+        <button type="button" class="mbn-item" data-drawer-open="CartDrawer">
+          <span class="mbn-icon-wrap">
+            {% render 'icon', name: 'bag' %}
+            <span class="count-dot" data-cart-count>{{ cart.item_count }}</span>
+          </span>
+          <span>{{ 'sections.header.cart' | t }}</span>
+        </button>
+      </nav>
+    {%- endif -%}
+
+    <div class="toast-region" id="ToastRegion" aria-live="polite" aria-atomic="true"></div>
+
+    <script src="{{ 'theme.js' | asset_url }}" defer="defer"></script>
+  </body>
+</html>

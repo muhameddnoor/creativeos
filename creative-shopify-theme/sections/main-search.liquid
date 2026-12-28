@@ -1,0 +1,50 @@
+{%- paginate search.results by 16 -%}
+  <section class="page-section container-wide" {{ section.shopify_attributes }}>
+    <header class="collection-header">
+      <h1 class="collection-title">{{ 'general.breadcrumbs.search' | t }}</h1>
+      <form action="{{ routes.search_url }}" method="get" class="search-page-form" role="search">
+        <input type="hidden" name="type" value="product">
+        <input
+          type="search"
+          name="q"
+          value="{{ search.terms | escape }}"
+          placeholder="{{ 'general.search.placeholder' | t }}"
+          class="form-input"
+        >
+        <button type="submit" class="btn btn-primary">{{ 'general.search.submit' | t }}</button>
+      </form>
+      {%- if search.performed -%}
+        <p class="muted-copy">{{ 'general.search.results_count' | t: count: search.results_count }}</p>
+      {%- endif -%}
+    </header>
+
+    {%- if search.performed and search.results_count > 0 -%}
+      <div class="product-grid">
+        {%- for item in search.results -%}
+          {%- if item.object_type == 'product' -%}
+            {% render 'product-card', product: item %}
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+    {%- elsif search.performed -%}
+      <div class="empty-state">
+        <p>{{ 'general.search.no_results' | t }}</p>
+      </div>
+    {%- endif -%}
+
+    {%- if paginate.pages > 1 -%}
+      <nav class="pagination" aria-label="Pagination">
+        {%- if paginate.previous -%}<a href="{{ paginate.previous.url }}" class="btn btn-outline btn-sm">&larr;</a>{%- endif -%}
+        <span class="tabular-nums">{{ paginate.current_page }} / {{ paginate.pages }}</span>
+        {%- if paginate.next -%}<a href="{{ paginate.next.url }}" class="btn btn-outline btn-sm">&rarr;</a>{%- endif -%}
+      </nav>
+    {%- endif -%}
+  </section>
+{%- endpaginate -%}
+
+{% schema %}
+{
+  "name": "Main Search",
+  "settings": []
+}
+{% endschema %}

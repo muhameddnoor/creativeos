@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YUZU — Printing Without Limits | Industrial Materials &amp; Machinery</title>
+  <meta name="description" content="YUZU — Industrial printing materials, DTF film rolls, heat transfer vinyl, printing machinery, laser equipment, and technical support. Materials. Machinery. Technology." />
+  <meta property="og:title" content="YUZU — Printing Without Limits" />
+  <meta property="og:description" content="Advanced printing materials, industrial machinery, and professional solutions designed to move your business forward." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=1" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "YUZU",
+    "description": "Industrial printing materials, printing machinery, laser equipment, and professional printing solutions.",
+    "slogan": "Printing Without Limits."
+  }
+  </script>
+</head>
+<body>
+  <!-- Minimal YUZU Loader -->
+  <div class="yz-loader" id="yzLoader" aria-hidden="true">
+    <div class="yz-loader-mark">YUZU</div>
+    <div class="yz-loader-line"><span></span></div>
+  </div>
+
+  <!-- Floating Translucent Glass Header -->
+  <div class="yz-header-wrap">
+    <header class="yz-header" id="yzHeader">
+      <a href="#top" class="yz-brand">YUZU</a>
+
+      <nav class="yz-nav" aria-label="Primary navigation">
+        <a href="#products" data-i18n="nav_products">Products</a>
+        <a href="#dtf" data-i18n="nav_dtf">DTF Materials</a>
+        <a href="#heat-transfer" data-i18n="nav_htv">Heat Transfer</a>
+        <a href="#machinery" data-i18n="nav_machines">Machines</a>
+        <a href="#support" data-i18n="nav_support">Support</a>
+      </nav>
+
+      <div class="yz-header-actions">
+        <button type="button" class="yz-icon-btn" id="openSearchBtn" aria-label="Search catalog">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        </button>
+        <button type="button" class="yz-icon-btn" id="openQuotesBtn" aria-label="Saved quotes and wishlist">
+          <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </button>
+        <button type="button" class="yz-lang-btn" id="langToggle" aria-label="Switch language">عربي</button>
+        <button type="button" class="yz-icon-btn" id="openCartBtn" aria-label="Open cart">
+          <svg viewBox="0 0 24 24"><path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg>
+          <span class="yz-cart-count" id="cartCount">0</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-header-quote" id="headerQuoteBtn" data-i18n="cta_quote">Request Quote</button>
+        <button type="button" class="yz-icon-btn yz-burger" id="openMenuBtn" aria-label="Open menu">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </header>
+  </div>
+
+  <!-- Mobile Navigation Drawer -->
+  <div class="yz-scrim" id="yzScrim"></div>
+  <aside class="yz-drawer" id="yzDrawer" aria-label="Mobile menu">
+    <div class="yz-drawer-head">
+      <span class="yz-brand">YUZU</span>
+      <button type="button" class="yz-icon-btn" id="closeMenuBtn" aria-label="Close menu">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <nav class="yz-drawer-links">
+      <a href="#top" data-drawer-close data-i18n="nav_home">Home</a>
+      <a href="#categories" data-drawer-close data-i18n="nav_categories">Categories</a>
+      <a href="#products" data-drawer-close data-i18n="nav_products">Products</a>
+      <a href="#dtf" data-drawer-close data-i18n="nav_dtf">DTF Materials</a>
+      <a href="#heat-transfer" data-drawer-close data-i18n="nav_htv">Heat Transfer</a>
+      <a href="#machinery" data-drawer-close data-i18n="nav_machines">Printing &amp; Laser Machines</a>
+      <a href="#wholesale" data-drawer-close data-i18n="nav_wholesale">Wholesale &amp; B2B</a>
+      <a href="#support" data-drawer-close data-i18n="nav_support">Technical Support</a>
+    </nav>
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px;">
+      <button type="button" class="btn btn-solid btn-full" id="drawerQuoteBtn" data-i18n="cta_quote">Request Quote</button>
+      <button type="button" class="btn btn-subtle btn-full" id="drawerWaBtn" data-i18n="wa_support">WhatsApp Support</button>
+    </div>
+  </aside>
+
+  <main id="top">
+    <!-- SECTION 01: HERO EXPERIENCE -->
+    <section class="yz-hero">
+      <div class="ambient-field" aria-hidden="true">
+        <div class="ambient-orb ambient-orb-1"></div>
+        <div class="ambient-orb ambient-orb-2"></div>
+      </div>
+      <div class="container">
+        <div class="yz-hero-grid">
+          <div class="yz-hero-copy">
+            <span class="yz-kicker" data-i18n="hero_kicker">Printing Without Limits</span>
+            <h1 class="yz-hero-title" data-i18n="hero_title">Engineering the Future of Printing.</h1>
+            <p class="yz-hero-lead" data-i18n="hero_lead">
+              Discover advanced printing materials, industrial machinery, and professional solutions designed to move your business forward.
+            </p>
+            <div class="yz-hero-ctas">
+              <a href="#products" class="btn btn-solid">
+                <span data-i18n="hero_cta_primary">Explore Products</span>
+                <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+              <a href="#machinery" class="btn">
+                <span data-i18n="hero_cta_secondary">Discover Our Machines</span>
+                <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+            </div>
+            <div class="yz-hero-meta" data-i18n="hero_meta">
+              Materials · Machinery · Technology
+            </div>
+          </div>
+
+          <div class="yz-hero-visual" id="heroVisual">
+            <img
+              src="/assets/images/hero-dtf-printer.jpg"
+              alt="YUZU industrial roll-to-roll DTF printing machine in white studio"
+              class="yz-hero-img"
+              referrerpolicy="no-referrer"
+            />
+            <div class="yz-glass-float yz-float-top">
+              <strong data-i18n="hero_float_1_title">Industrial DTF Series</strong>
+              <span data-i18n="hero_float_1_sub">Roll-to-roll CMYK+W production</span>
+            </div>
+            <div class="yz-glass-float yz-float-bottom">
+              <strong data-i18n="hero_float_2_title">B2B &amp; Quotation Ready</strong>
+              <span data-i18n="hero_float_2_sub">Shopify-structured catalog</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 02: TRUST & HIGHLIGHTS (Editable / Dynamic — Zero Fake Stats) -->
+    <section class="section" style="padding-top:1.5rem;padding-bottom:3.25rem;">
+      <div class="container">
+        <div class="yz-highlights reveal" id="yzHighlights"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 03: SHOP BY CATEGORY -->
+    <section class="section section-ice" id="categories">
+      <div class="container">
+        <div class="sec-head reveal">
+          <div class="sec-head-copy">
+            <span class="yz-kicker" data-i18n="cat_kicker">Catalog Architecture</span>
+            <h2 class="sec-title" data-i18n="cat_title">Shop by Category</h2>
+            <p class="sec-desc" data-i18n="cat_desc">Explore structured collections built for DTF studios, apparel decorators, signage workshops, and industrial production lines.</p>
+          </div>
+        </div>
+        <div class="yz-cat-grid" id="yzCategoryGrid"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 04: FEATURED PRODUCTS -->
+    <section class="section" id="products">
+      <div class="container">
+        <div class="sec-head reveal">
+          <div class="sec-head-copy">
+            <span class="yz-kicker" data-i18n="prod_kicker">Dynamic Collections</span>
+            <h2 class="sec-title" data-i18n="prod_title">Featured Solutions</h2>
+            <p class="sec-desc" data-i18n="prod_desc">Every item supports variant selection, unit configuration, cart collection, or direct quotation requests.</p>
+          </div>
+          <button type="button" class="btn btn-sm" id="productsQuoteBtn">
+            <span data-i18n="cta_quote">Request Quote</span>
+            <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+
+        <div class="yz-filter-bar" id="yzFilterBar" role="tablist" aria-label="Filter products by category"></div>
+        <div class="yz-prod-grid" id="yzProductGrid"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 05: DTF MATERIALS -->
+    <section class="section section-ice" id="dtf">
+      <div class="container">
+        <div class="yz-split reveal">
+          <div class="yz-split-media">
+            <img
+              src="/assets/images/dtf-materials.jpg"
+              alt="DTF PET film rolls, CMYK+W pigment inks, and fine adhesive TPU powder"
+              loading="lazy"
+              referrerpolicy="no-referrer"
+            />
+          </div>
+          <div>
+            <span class="yz-kicker" data-i18n="dtf_kicker">DTF Consumables</span>
+            <h2 class="sec-title" data-i18n="dtf_title">Engineered DTF Material Systems</h2>
+            <p class="sec-desc" data-i18n="dtf_desc">Matched film coatings, pigment ink viscosity, and TPU powder particle sizes designed to work together cleanly across continuous shift runs.</p>
+            <div class="yz-spec-list">
+              <div class="yz-spec-item">
+                <strong data-i18n="dtf_i1_t">DTF Film Rolls</strong>
+                <span data-i18n="dtf_i1_d">30 cm &amp; 60 cm · Cold / Hot peel</span>
+              </div>
+              <div class="yz-spec-item">
+                <strong data-i18n="dtf_i2_t">DTF Pigment Inks</strong>
+                <span data-i18n="dtf_i2_d">Balanced CMYK + high-opacity White</span>
+              </div>
+              <div class="yz-spec-item">
+                <strong data-i18n="dtf_i3_t">Adhesive TPU Powder</strong>
+                <span data-i18n="dtf_i3_d">Fine &amp; medium hot-melt grades</span>
+              </div>
+              <div class="yz-spec-item">
+                <strong data-i18n="dtf_i4_t">Printing Consumables</strong>
+                <span data-i18n="dtf_i4_d">Cleaning fluids &amp; maintenance kits</span>
+              </div>
+            </div>
+            <button type="button" class="btn" id="exploreDtfBtn">
+              <span data-i18n="dtf_cta">Browse DTF Collection</span>
+              <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 06: HEAT TRANSFER MATERIALS -->
+    <section class="section" id="heat-transfer">
+      <div class="container">
+        <div class="sec-head reveal">
+          <div class="sec-head-copy">
+            <span class="yz-kicker" data-i18n="htv_kicker">Surface Finishes</span>
+            <h2 class="sec-title" data-i18n="htv_title">Heat Transfer Materials</h2>
+            <p class="sec-desc" data-i18n="htv_desc">Metallic, reflective, expanding 3D PUFF, and solid color vinyl rolls represented across true industrial surface tones.</p>
+          </div>
+          <button type="button" class="btn btn-sm" id="exploreHtvBtn">
+            <span data-i18n="htv_cta">Request Material Swatches</span>
+            <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+        <div class="yz-htv-grid reveal" id="yzHtvGrid"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 07: INDUSTRIAL MACHINERY -->
+    <section class="section section-ice" id="machinery">
+      <div class="container">
+        <div class="sec-head reveal">
+          <div class="sec-head-copy">
+            <span class="yz-kicker" data-i18n="mch_kicker">Hardware Platforms</span>
+            <h2 class="sec-title" data-i18n="mch_title">Industrial Printing &amp; Laser Machinery</h2>
+            <p class="sec-desc" data-i18n="mch_desc">Technical specifications, model configurations, commissioning guidance, and dedicated quotation workflows.</p>
+          </div>
+        </div>
+        <div class="yz-machine-grid" id="yzMachineGrid"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 08: WHOLESALE & B2B -->
+    <section class="section" id="wholesale">
+      <div class="container">
+        <div class="yz-wholesale-panel reveal">
+          <div>
+            <span class="yz-kicker" data-i18n="ws_kicker">Wholesale &amp; B2B Supply</span>
+            <h2 class="sec-title" data-i18n="ws_title">Built for Businesses That Print Big.</h2>
+            <p class="sec-desc" data-i18n="ws_desc">
+              Streamlined supply for printing shops, regional distributors, and industrial production teams seeking consistent batch quality, structured minimum order terms, and direct quotation support.
+            </p>
+            <div style="margin-top:24px;display:flex;flex-wrap:wrap;gap:12px;">
+              <button type="button" class="btn btn-solid" id="openWholesaleBtn">
+                <span data-i18n="ws_cta">Request Wholesale Pricing</span>
+                <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+              <button type="button" class="btn btn-subtle" id="wsOpenQuoteBtn" data-i18n="cta_quote">Request Quote</button>
+            </div>
+          </div>
+
+          <div class="yz-wholesale-types">
+            <div class="yz-ws-type">
+              <strong data-i18n="ws_t1">Retail Buyers</strong>
+              <span data-i18n="ws_d1">Single rolls, meters &amp; kits</span>
+            </div>
+            <div class="yz-ws-type">
+              <strong data-i18n="ws_t2">Printing Shops</strong>
+              <span data-i18n="ws_d2">Recurring consumables supply</span>
+            </div>
+            <div class="yz-ws-type">
+              <strong data-i18n="ws_t3">Wholesale Dealers</strong>
+              <span data-i18n="ws_d3">Carton quantities &amp; tiers</span>
+            </div>
+            <div class="yz-ws-type">
+              <strong data-i18n="ws_t4">Industrial Companies</strong>
+              <span data-i18n="ws_d4">Machinery, parts &amp; contracts</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 09: TECHNICAL SUPPORT -->
+    <section class="section section-ice" id="support">
+      <div class="container">
+        <div class="sec-head reveal">
+          <div class="sec-head-copy">
+            <span class="yz-kicker" data-i18n="sup_kicker">After-Sales Engineering</span>
+            <h2 class="sec-title" data-i18n="sup_title">Technical Support &amp; Lifecycle Care</h2>
+            <p class="sec-desc" data-i18n="sup_desc">From initial machine installation to preventive maintenance and replacement parts, our team keeps production running smoothly.</p>
+          </div>
+          <button type="button" class="btn btn-sm" id="supportWaBtn">
+            <span data-i18n="wa_support">WhatsApp Support</span>
+            <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+        <div class="yz-support-grid reveal">
+          <div class="yz-support-card">
+            <h3 data-i18n="sup_c1_t">Technical Assistance</h3>
+            <p data-i18n="sup_c1_d">Color profiling, RIP parameter calibration, and transfer temperature guidance for your exact material stack.</p>
+          </div>
+          <div class="yz-support-card">
+            <h3 data-i18n="sup_c2_t">Machine Installation</h3>
+            <p data-i18n="sup_c2_d">Structured commissioning checklist covering electrical, ventilation, alignment, and first test print verification.</p>
+          </div>
+          <div class="yz-support-card">
+            <h3 data-i18n="sup_c3_t">Preventive Maintenance</h3>
+            <p data-i18n="sup_c3_d">Daily flushing protocols, wiper maintenance, and periodic printhead health checks to prevent downtime.</p>
+          </div>
+          <div class="yz-support-card">
+            <h3 data-i18n="sup_c4_t">Spare Parts Supply</h3>
+            <p data-i18n="sup_c4_d">Direct access to printheads, ink dampers, rails, sensors, mirrors, lenses, and tubing kits.</p>
+          </div>
+          <div class="yz-support-card">
+            <h3 data-i18n="sup_c5_t">Warranty Coverage</h3>
+            <p data-i18n="sup_c5_d">Transparent warranty documentation tailored per machine model and agreed quotation terms.</p>
+          </div>
+          <div class="yz-support-card">
+            <h3 data-i18n="sup_c6_t">Direct Sales &amp; Support</h3>
+            <p data-i18n="sup_c6_d">Dedicated inquiry channels for sales quotes, technical diagnostics, and spare part compatibility checks.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SECTION 10: FOOTER -->
+  <footer class="yz-footer" id="contact">
+    <div class="container">
+      <div class="yz-footer-grid">
+        <div>
+          <div class="yz-brand" style="margin-bottom:10px;">YUZU</div>
+          <p style="margin:0;font-size:0.86rem;color:var(--muted);max-width:34ch;" data-i18n="foot_about">
+            Industrial printing materials, machinery, laser equipment, and professional solutions. Printing Without Limits.
+          </p>
+        </div>
+
+        <div>
+          <h4 data-i18n="foot_cats">Product Categories</h4>
+          <div class="yz-footer-list">
+            <a href="#dtf" data-i18n="nav_dtf">DTF Materials</a>
+            <a href="#heat-transfer" data-i18n="nav_htv">Heat Transfer Vinyl</a>
+            <a href="#machinery" data-i18n="nav_machines">Printing Machines</a>
+            <a href="#machinery" data-i18n="cat_laser">Laser Machines</a>
+          </div>
+        </div>
+
+        <div>
+          <h4 data-i18n="foot_support">Support &amp; Policies</h4>
+          <div class="yz-footer-list">
+            <button type="button" id="footerQuoteBtn" data-i18n="cta_quote">Request a Quote</button>
+            <button type="button" id="footerWholesaleBtn" data-i18n="nav_wholesale">Wholesale &amp; B2B</button>
+            <a href="#support" data-i18n="sup_c5_t">Warranty Information</a>
+            <a href="#support" data-i18n="foot_shipping">Shipping &amp; Returns</a>
+          </div>
+        </div>
+
+        <div>
+          <h4 data-i18n="foot_news_t">Technical Updates</h4>
+          <p style="margin:0;font-size:0.83rem;color:var(--muted);" data-i18n="foot_news_d">Receive new material releases and machinery notices.</p>
+          <form class="yz-newsletter-form" id="yzNewsletterForm">
+            <input type="email" class="yz-input" id="yzNewsletterEmail" required placeholder="you@company.com" aria-label="Email address" />
+            <button type="submit" class="btn btn-solid btn-sm" data-i18n="foot_sub">Subscribe</button>
+          </form>
+          <div id="yzNewsletterMsg" style="font-size:0.78rem;color:var(--blue);margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <div class="yz-footer-bottom">
+        <span>© <span id="yzYear"></span> YUZU · <span data-i18n="hero_meta">Materials · Machinery · Technology</span></span>
+        <span data-i18n="foot_note">Shopify Online Store 2.0 ready architecture · Configurable pricing &amp; contact settings</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Floating WhatsApp Support Widget -->
+  <div class="yz-wa-wrap" id="yzWaWrap">
+    <div class="yz-wa-menu" id="yzWaMenu" role="menu">
+      <button type="button" data-wa-topic="Sales Inquiry" data-i18n="wa_sales">Sales &amp; Pricing</button>
+      <button type="button" data-wa-topic="Technical Support" data-i18n="wa_tech">Technical Support</button>
+      <button type="button" data-wa-topic="Machine Inquiry" data-i18n="wa_machine">Machine Inquiries</button>
+    </div>
+    <button type="button" class="yz-wa-fab" id="yzWaFab" aria-label="WhatsApp Support">
+      <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
+    </button>
+  </div>
+
+  <!-- PRODUCT / MACHINERY DETAIL MODAL -->
+  <div class="yz-modal-backdrop" id="yzProductModal" aria-hidden="true">
+    <div class="yz-modal" role="dialog" aria-modal="true" aria-labelledby="pdpTitle">
+      <div class="yz-modal-head">
+        <div>
+          <span class="yz-kicker mono" id="pdpSku"></span>
+          <h3 class="yz-modal-title" id="pdpTitle"></h3>
+        </div>
+        <button type="button" class="yz-icon-btn" data-close-modal="yzProductModal" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div id="yzPdpBody"></div>
+    </div>
+  </div>
+
+  <!-- REQUEST A QUOTE MODAL -->
+  <div class="yz-modal-backdrop" id="yzQuoteModal" aria-hidden="true">
+    <div class="yz-modal yz-modal-narrow" role="dialog" aria-modal="true" aria-labelledby="quoteModalTitle">
+      <div class="yz-modal-head">
+        <div>
+          <span class="yz-kicker" data-i18n="qt_kicker">Official Quotation Workflow</span>
+          <h3 class="yz-modal-title" id="quoteModalTitle" data-i18n="qt_title">Request a Quote</h3>
+        </div>
+        <button type="button" class="yz-icon-btn" data-close-modal="yzQuoteModal" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div id="yzQuoteBody"></div>
+    </div>
+  </div>
+
+  <!-- WHOLESALE / B2B MODAL -->
+  <div class="yz-modal-backdrop" id="yzWholesaleModal" aria-hidden="true">
+    <div class="yz-modal yz-modal-narrow" role="dialog" aria-modal="true" aria-labelledby="wsModalTitle">
+      <div class="yz-modal-head">
+        <div>
+          <span class="yz-kicker" data-i18n="ws_kicker">Wholesale &amp; B2B Supply</span>
+          <h3 class="yz-modal-title" id="wsModalTitle" data-i18n="ws_modal_title">Business &amp; Wholesale Inquiry</h3>
+        </div>
+        <button type="button" class="yz-icon-btn" data-close-modal="yzWholesaleModal" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div id="yzWholesaleBody"></div>
+    </div>
+  </div>
+
+  <!-- SEARCH MODAL -->
+  <div class="yz-modal-backdrop" id="yzSearchModal" aria-hidden="true">
+    <div class="yz-modal yz-modal-narrow" role="dialog" aria-modal="true" aria-label="Search catalog">
+      <div class="yz-modal-head">
+        <h3 class="yz-modal-title" data-i18n="search_title">Search Products &amp; Machines</h3>
+        <button type="button" class="yz-icon-btn" data-close-modal="yzSearchModal" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <input type="search" class="yz-input" id="yzSearchInput" placeholder="Search DTF film, vinyl, laser, model number..." />
+      <div id="yzSearchResults" style="margin-top:14px;display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- MY QUOTES / ACCOUNT / WISHLIST MODAL -->
+  <div class="yz-modal-backdrop" id="yzAccountModal" aria-hidden="true">
+    <div class="yz-modal yz-modal-narrow" role="dialog" aria-modal="true" aria-labelledby="accModalTitle">
+      <div class="yz-modal-head">
+        <h3 class="yz-modal-title" id="accModalTitle" data-i18n="acc_title">Your Quotes &amp; Saved Items</h3>
+        <button type="button" class="yz-icon-btn" data-close-modal="yzAccountModal" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div id="yzAccountBody"></div>
+    </div>
+  </div>
+
+  <!-- CART DRAWER -->
+  <aside class="yz-cart-drawer" id="yzCartDrawer" aria-label="Shopping cart">
+    <div class="yz-drawer-head">
+      <h3 class="yz-modal-title" style="font-size:1.15rem;" data-i18n="cart_title">Your Cart / Quote List</h3>
+      <button type="button" class="yz-icon-btn" id="closeCartBtn" aria-label="Close cart">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="yz-cart-items" id="yzCartItems"></div>
+    <div style="border-top:1px solid var(--border);padding-top:14px;display:flex;flex-direction:column;gap:10px;">
+      <p style="margin:0;font-size:0.78rem;color:var(--subtle);" data-i18n="cart_note">
+        Pricing and direct checkout connect automatically once linked to your Shopify store. Submit your list anytime as an official quotation request.
+      </p>
+      <button type="button" class="btn btn-solid btn-full" id="cartToQuoteBtn" data-i18n="cart_cta">Convert List to Quote Request</button>
+    </div>
+  </aside>
+
+  <div class="yz-toast" id="yzToast" role="status" aria-live="polite"></div>
+
+  <script src="/data.js?v=1"></script>
+  <script type="module" src="/firebase-bridge.js?v=1"></script>
+  <script src="/app.js?v=1"></script>
+</body>
+</html>

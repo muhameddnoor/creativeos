@@ -1,0 +1,27 @@
+[
+  {
+    "name": "theme_info",
+    "theme_name": "YUZU Industrial Glass",
+    "theme_version": "1.0.0",
+    "theme_author": "YUZU",
+    "theme_documentation_url": "https://shopify.dev/docs/themes",
+    "theme_support_url": "https://help.shopify.com"
+  },
+  {
+    "name": "Colors",
+    "settings": [
+      { "type": "color", "id": "color_white", "label": "Primary Background (Pure White)", "default": "#FFFFFF" },
+      { "type": "color", "id": "color_ice", "label": "Secondary Background (Ice White)", "default": "#F3F7FC" },
+      { "type": "color", "id": "color_accent", "label": "Electric Blue Accent", "default": "#2563EB" },
+      { "type": "color", "id": "color_navy", "label": "Deep Navy", "default": "#172B4D" },
+      { "type": "color", "id": "color_border", "label": "Light Border", "default": "#E5EAF2" }
+    ]
+  },
+  {
+    "name": "Contact & WhatsApp",
+    "settings": [
+      { "type": "text", "id": "whatsapp_number", "label": "WhatsApp Business Number (E.164 digits only)" },
+      { "type": "text", "id": "support_email", "label": "Sales / Technical Support Email" }
+    ]
+  }
+]

@@ -1,0 +1,214 @@
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import {
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  onAuthStateChanged,
+  User as FirebaseUser,
+} from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import {
+  auth,
+  db,
+  googleProvider,
+  isFirebaseConfigured,
+  BOOTSTRAP_OWNER_EMAIL,
+  handleFirestoreError,
+  OperationType,
+} from '../lib/firebase';
+import { StaffUser, UserRole } from '../types/oms';
+
+interface AuthContextValue {
+  user: StaffUser | null;
+  authReady: boolean;
+  loading: boolean;
+  isLiveAuth: boolean;
+  loginWithGoogle: () => Promise<{ ok: boolean; error?: string }>;
+  login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  loginDemoRole: (role: UserRole) => void;
+  logout: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+const DEMO_USER_KEY = 'cr_oms_demo_staff';
+
+async function resolveStaffUser(fbUser: FirebaseUser): Promise<StaffUser | null> {
+  if (!db) return null;
+  const userPath = `users/${fbUser.uid}`;
+  try {
+    const snap = await getDoc(doc(db, 'users', fbUser.uid));
+    if (snap.exists() && snap.data().active === true) {
+      return {
+        uid: fbUser.uid,
+        email: fbUser.email || '',
+        displayName: String(snap.data().displayName || fbUser.displayName || fbUser.email || 'Staff'),
+        role: snap.data().role as UserRole,
+        active: true,
+      };
+    }
+
+    // Bootstrap primary verified owner automatically on first sign-in
+    const isOwnerEmail =
+      fbUser.emailVerified === true &&
+      (fbUser.email || '').toLowerCase() === BOOTSTRAP_OWNER_EMAIL.toLowerCase();
+
+    if (isOwnerEmail) {
+      const ownerDoc: StaffUser & { createdAt: string } = {
+        uid: fbUser.uid,
+        email: fbUser.email || BOOTSTRAP_OWNER_EMAIL,
+        displayName: fbUser.displayName || 'CREATIVE® Owner',
+        role: 'OWNER',
+        active: true,
+        createdAt: new Date().toISOString(),
+      };
+      try {
+        await setDoc(doc(db, 'users', fbUser.uid), ownerDoc, { merge: true });
+      } catch (writeErr) {
+        handleFirestoreError(writeErr, OperationType.WRITE, userPath);
+      }
+      return {
+        uid: ownerDoc.uid,
+        email: ownerDoc.email,
+        displayName: ownerDoc.displayName,
+        role: 'OWNER',
+        active: true,
+      };
+    }
+
+    return null;
+  } catch (err) {
+    console.warn('Unable to load staff profile:', err);
+    return null;
+  }
+}
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<StaffUser | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [authReady, setAuthReady] = useState(false);
+
+  useEffect(() => {
+    if (isFirebaseConfigured && auth && db) {
+      const unsub = onAuthStateChanged(auth, async (fbUser) => {
+        if (!fbUser) {
+          setUser(null);
+          setAuthReady(true);
+          setLoading(false);
+          return;
+        }
+        const staff = await resolveStaffUser(fbUser);
+        if (!staff) {
+          await signOut(auth!);
+          setUser(null);
+        } else {
+          setUser(staff);
+        }
+        setAuthReady(true);
+        setLoading(false);
+      });
+      return () => unsub();
+    }
+
+    try {
+      const raw = sessionStorage.getItem(DEMO_USER_KEY);
+      if (raw) setUser(JSON.parse(raw) as StaffUser);
+    } catch {
+      /* ignore */
+    }
+    setAuthReady(true);
+    setLoading(false);
+  }, []);
+
+  const loginWithGoogle = async () => {
+    if (!isFirebaseConfigured || !auth) {
+      return { ok: false, error: 'Firebase is not configured.' };
+    }
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      const staff = await resolveStaffUser(cred.user);
+      if (!staff) {
+        await signOut(auth);
+        return {
+          ok: false,
+          error: 'هذا الحساب غير مصرح له بالدخول. تواصل مع المالك لإضافة الحساب في users/{uid}.',
+        };
+      }
+      setUser(staff);
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Google sign-in failed.';
+      return { ok: false, error: msg.includes('popup-closed') ? 'تم إغلاق نافذة تسجيل الدخول.' : 'تعذر تسجيل الدخول بـ Google.' };
+    }
+  };
+
+  const login = async (email: string, password: string) => {
+    if (isFirebaseConfigured && auth) {
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        const staff = await resolveStaffUser(cred.user);
+        if (!staff) {
+          await signOut(auth);
+          return { ok: false, error: 'الحساب غير مفعّل في صلاحيات الإدارة (users/{uid}).' };
+        }
+        setUser(staff);
+        return { ok: true };
+      } catch {
+        return {
+          ok: false,
+          error: 'بيانات الدخول غير صحيحة (تأكد من تفعيل Email/Password في Firebase Console أو استخدم الدخول بـ Google).',
+        };
+      }
+    }
+    if (!email.trim() || password.length < 4) {
+      return { ok: false, error: 'Enter staff email and password (demo: min 4 chars).' };
+    }
+    const staff: StaffUser = {
+      uid: 'staff-owner',
+      email: email.trim(),
+      displayName: 'CREATIVE® Owner',
+      role: 'OWNER',
+      active: true,
+    };
+    sessionStorage.setItem(DEMO_USER_KEY, JSON.stringify(staff));
+    setUser(staff);
+    return { ok: true };
+  };
+
+  const loginDemoRole = (role: UserRole) => {
+    const names: Record<UserRole, string> = {
+      OWNER: 'CREATIVE® Owner',
+      ADMIN: 'Operations Admin',
+      PRODUCTION: 'Production Lead',
+      SHIPPING: 'Shipping Coordinator',
+    };
+    const staff: StaffUser = {
+      uid: `staff-${role.toLowerCase()}`,
+      email: `${role.toLowerCase()}@creative-eg.internal`,
+      displayName: names[role],
+      role,
+      active: true,
+    };
+    sessionStorage.setItem(DEMO_USER_KEY, JSON.stringify(staff));
+    setUser(staff);
+  };
+
+  const logout = async () => {
+    if (isFirebaseConfigured && auth) {
+      await signOut(auth);
+    }
+    sessionStorage.removeItem(DEMO_USER_KEY);
+    setUser(null);
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, authReady, loading, isLiveAuth: isFirebaseConfigured, loginWithGoogle, login, loginDemoRole, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+export const useAuth = () => {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
+  return ctx;
+};

@@ -1,0 +1,79 @@
+<section class="page-section container-wide" {{ section.shopify_attributes }}>
+  <div class="section-head">
+    <h1 class="collection-title">{{ 'sections.cart.title' | t }}</h1>
+    <a href="{{ routes.all_products_collection_url }}" class="text-link-underline">
+      {{ 'sections.cart.continue_shopping' | t }}
+    </a>
+  </div>
+
+  {%- if cart.empty? -%}
+    <div class="empty-state">
+      <p>{{ 'sections.cart.empty' | t }}</p>
+      <a href="{{ routes.all_products_collection_url }}" class="btn btn-primary">
+        {{ 'sections.cart.continue_shopping' | t }}
+      </a>
+    </div>
+  {%- else -%}
+    <form action="{{ routes.cart_url }}" method="post" class="cart-page-layout">
+      <div class="cart-page-items">
+        <ul class="cart-list">
+          {%- for item in cart.items -%}
+            <li class="cart-item">
+              <a href="{{ item.url }}" class="cart-item-media">
+                {%- if item.image -%}
+                  {{ item.image | image_url: width: 280 | image_tag: loading: 'lazy', alt: item.product.title }}
+                {%- endif -%}
+              </a>
+              <div class="cart-item-info">
+                <a href="{{ item.url }}" class="cart-item-title">{{ item.product.title }}</a>
+                {%- unless item.product.has_only_default_variant -%}
+                  <span class="cart-item-variant">{{ item.variant.title }}</span>
+                {%- endunless -%}
+                <div class="cart-item-bottom">
+                  <input
+                    type="number"
+                    name="updates[]"
+                    value="{{ item.quantity }}"
+                    min="0"
+                    class="form-input qty-page-input tabular-nums"
+                    aria-label="{{ 'sections.cart.quantity' | t }}"
+                  >
+                  <div class="cart-item-price tabular-nums">{{ item.final_line_price | money }}</div>
+                </div>
+                <a href="{{ item.url_to_remove }}" class="cart-item-remove">{{ 'sections.cart.remove' | t }}</a>
+              </div>
+            </li>
+          {%- endfor -%}
+        </ul>
+      </div>
+
+      <aside class="cart-page-summary glass-panel">
+        {%- if cart.total_discount > 0 -%}
+          <div class="summary-row is-discount">
+            <span>{{ 'sections.cart.discounts' | t }}</span>
+            <span class="tabular-nums">−{{ cart.total_discount | money }}</span>
+          </div>
+        {%- endif -%}
+        <div class="summary-row is-total">
+          <span>{{ 'sections.cart.subtotal' | t }}</span>
+          <span class="tabular-nums">{{ cart.total_price | money }}</span>
+        </div>
+        <p class="drawer-note">{{ settings.shipping_summary }}</p>
+        {%- if settings.deposit_policy_note != blank -%}
+          <p class="drawer-note">{{ settings.deposit_policy_note }}</p>
+        {%- endif -%}
+        <button type="submit" name="update" class="btn btn-outline btn-full">Update Cart</button>
+        <button type="submit" name="checkout" class="btn btn-primary btn-full">
+          {{ 'sections.cart.checkout' | t }}
+        </button>
+      </aside>
+    </form>
+  {%- endif -%}
+</section>
+
+{% schema %}
+{
+  "name": "Main Cart",
+  "settings": []
+}
+{% endschema %}

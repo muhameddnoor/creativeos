@@ -1,0 +1,30 @@
+{
+  "current": {
+    "color_background": "#FFFFFF",
+    "color_surface": "#F5F7FA",
+    "color_text": "#111111",
+    "color_text_muted": "#666666",
+    "color_accent": "#1D4ED8",
+    "color_glass_tint": "#DCE8FF",
+    "glass_blur": 18,
+    "instagram_handle": "@creativestore_eg",
+    "whatsapp_number": "",
+    "whatsapp_prefill": "Hello CREATIVE, I have a question about my order.",
+    "enable_cart_drawer": true,
+    "free_shipping_threshold": 0,
+    "shipping_summary": "Standard delivery across Egypt calculated at checkout.",
+    "exchange_summary": "See our Exchange & Return Policy page for eligibility and timeframes.",
+    "show_low_stock_only_when_tracked": true,
+    "low_stock_threshold": 5,
+    "show_payment_methods_note": true,
+    "payment_methods_note": "Available payment methods are displayed securely at Shopify Checkout.",
+    "deposit_policy_note": "",
+    "enable_wishlist": true,
+    "enable_recently_viewed": true,
+    "enable_mobile_bottom_nav": true,
+    "size_guide_title": "SIZE CHART",
+    "size_guide_fit_note": "Measurements are in centimeters. For the best fit, compare with a similar item.",
+    "size_guide_rows": "M|70|58|160–170\nL|72|60|170–180\nXL|72|62|180–185\nXXL|75|64|185–195",
+    "enable_size_finder": true
+  }
+}

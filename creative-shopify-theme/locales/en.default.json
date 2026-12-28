@@ -1,0 +1,127 @@
+{
+  "general": {
+    "meta": {
+      "tags": "Tagged \"{{ tags }}\"",
+      "page": "Page {{ page }}"
+    },
+    "accessibility": {
+      "skip_to_content": "Skip to content",
+      "close": "Close",
+      "menu": "Menu",
+      "search": "Search",
+      "cart": "Cart",
+      "account": "Account",
+      "wishlist": "Wishlist",
+      "language": "Language"
+    },
+    "search": {
+      "placeholder": "Search products...",
+      "submit": "Search",
+      "view_all": "View all results",
+      "no_results": "No products found matching your search.",
+      "results_count": "{{ count }} results"
+    },
+    "breadcrumbs": {
+      "home": "Home",
+      "collections": "Collections",
+      "search": "Search"
+    },
+    "language": {
+      "label": "Language",
+      "en": "English",
+      "ar": "العربية"
+    }
+  },
+  "sections": {
+    "header": {
+      "shop": "Shop",
+      "track_order": "Track Order",
+      "wishlist": "Wishlist",
+      "account": "Account",
+      "cart": "Cart",
+      "home": "Home"
+    },
+    "footer": {
+      "shop": "Shop",
+      "policies": "Policies & Help",
+      "connect": "Connect",
+      "rights": "All rights reserved.",
+      "whatsapp_support": "WhatsApp Support"
+    },
+    "cart": {
+      "title": "Your Bag",
+      "empty": "Your bag is currently empty.",
+      "continue_shopping": "Continue Shopping",
+      "subtotal": "Subtotal",
+      "discounts": "Discounts",
+      "shipping_note": "Shipping & taxes calculated at checkout.",
+      "free_shipping_progress": "Add {{ remaining }} more to qualify for free shipping.",
+      "free_shipping_unlocked": "Your order qualifies for free shipping.",
+      "checkout": "Checkout",
+      "view_cart": "View Full Bag",
+      "remove": "Remove",
+      "quantity": "Quantity",
+      "recommended": "You may also like",
+      "error": "Could not update cart. Please try again.",
+      "sold_out_error": "Selected quantity is unavailable."
+    },
+    "collection": {
+      "filters": "Filters",
+      "sort": "Sort",
+      "apply": "Apply",
+      "clear_all": "Clear all",
+      "empty": "No products match the selected filters.",
+      "product_count": "{{ count }} products",
+      "show_filters": "Filter & Sort"
+    },
+    "product": {
+      "add_to_cart": "Add to Bag",
+      "quick_add": "Quick Add",
+      "adding": "Adding...",
+      "added": "Added to Bag",
+      "sold_out": "Sold Out",
+      "unavailable": "Unavailable",
+      "buy_now": "Buy Now",
+      "select_size": "Select Size",
+      "size_guide": "Size Guide",
+      "quantity": "Quantity",
+      "description": "Details",
+      "shipping": "Shipping",
+      "exchange": "Exchange & Returns",
+      "low_stock": "Only {{ count }} left in stock",
+      "in_stock": "In stock",
+      "save_to_wishlist": "Save",
+      "saved_to_wishlist": "Saved",
+      "fit_finder": "Size Recommendation",
+      "fit_finder_disclaimer": "Estimate only based on height and weight. Compare flat measurements in the chart above for exact fit.",
+      "height": "Height (cm)",
+      "weight": "Weight (kg)",
+      "recommended_size": "Suggested size",
+      "back_in_stock": "Notify when available",
+      "back_in_stock_placeholder": "Enter your email",
+      "back_in_stock_submit": "Notify Me",
+      "back_in_stock_sent": "Thank you — request recorded.",
+      "related": "Related Pieces",
+      "recently_viewed": "Recently Viewed",
+      "model_info": "Model wears {{ size }} ({{ height }})",
+      "share": "Share"
+    },
+    "bundle": {
+      "slots": "Selected Pieces",
+      "add_bundle": "Add Selected to Bag",
+      "select_more": "Select {{ count }} more piece(s)",
+      "discount_note": "Final bundle discounts are calculated automatically by Shopify at checkout."
+    },
+    "wishlist": {
+      "title": "Saved Pieces",
+      "empty": "No saved pieces yet. Tap the heart icon on any product to save it on this device.",
+      "device_note": "Saved locally on this device."
+    },
+    "track": {
+      "heading": "Track Your Order",
+      "description": "Sign in to your account to view live Shopify order status, tracking links, and fulfillment updates.",
+      "account_cta": "Open Customer Account",
+      "whatsapp_cta": "Contact Support on WhatsApp"
+    }
+  }
+}

@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CREATIVE® — Heavyweight 100% Cotton Streetwear</title>
+  <meta name="description" content="CREATIVE® (@CREATIVESTORE_EG) — Made in Egypt streetwear. One piece LE 950, two pieces LE 1,740 with free shipping. 100% cotton, inspection on delivery, Cash on Delivery." />
+  <link rel="icon" type="image/png" href="assets/brand/logo-c.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Permanent+Marker&family=Rock+Salt&family=Rubik+Spray+Paint&family=Sedgwick+Ave+Display&family=Unbounded:wght@600;700;800&family=Water+Brush&display=swap" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Permanent+Marker&family=Rock+Salt&family=Rubik+Spray+Paint&family=Sedgwick+Ave+Display&family=Unbounded:wght@600;700;800&family=Water+Brush&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Permanent+Marker&family=Rock+Salt&family=Rubik+Spray+Paint&family=Sedgwick+Ave+Display&family=Unbounded:wght@600;700;800&family=Water+Brush&display=swap" rel="stylesheet" /></noscript>
+
+  <link rel="preload" as="image" href="assets/video/hero-poster.webp" fetchpriority="high" />
+  <link rel="stylesheet" href="styles.css?v=statiq13" />
+</head>
+<body>
+  <!-- ========== STATIQ-STYLE GRAFFITI INTRO SPLASH OVERLAY ========== -->
+  <div class="sq-splash" id="sqSplash" aria-label="CREATIVE intro">
+    <div class="sq-splash-inner">
+      <div class="sq-splash-logo wf-0" id="sqSplashLogo">CREATIVE</div>
+      <span class="sq-splash-sub">NEW DROP · 100% COTTON · MADE IN EGYPT</span>
+      <button type="button" class="sq-splash-enter" id="sqSplashEnter">Enter Store →</button>
+    </div>
+  </div>
+
+  <!-- ========== 1-SECOND GRAFFITI PRODUCT TRANSITION OVERLAY ========== -->
+  <div class="sq-trans-overlay" id="sqTransOverlay" aria-hidden="true">
+    <span class="sq-trans-word wf-0" id="sqTransWord">CREATIVE</span>
+  </div>
+
+  <div class="sq-shell is-hero-view" id="appShell">
+    <!-- ========== STICKY FROSTED WHITE HEADER (statiq.zeris.pro style) ========== -->
+    <header class="sq-header" id="vHeader">
+      <div class="sq-header-inner">
+        <!-- Left: Desktop Nav / Mobile Left Icons (2 icons for exact symmetry) -->
+        <div class="sq-h-left">
+          <button type="button" class="sq-icon-btn sq-mobile-only" id="mobileBurgerBtn" aria-label="Open menu">
+            <svg viewBox="0 0 24 24"><path d="M4 9h16M4 15h16"/></svg>
+          </button>
+          <button type="button" class="sq-icon-btn sq-mobile-only" id="mobSearchBtn" aria-label="Search">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.6"/><path d="M19.5 19.5l-3.5-3.5"/></svg>
+          </button>
+
+          <nav class="sq-nav-links" aria-label="Primary navigation">
+            <button type="button" class="sq-nav-link" data-nav="all">All Items</button>
+            <button type="button" class="sq-nav-link" data-mega-filter="new">New in</button>
+            <button type="button" class="sq-nav-link" data-nav="bundle">Bundles</button>
+            <button type="button" class="sq-nav-link" data-nav="fit">Size Guide</button>
+          </nav>
+        </div>
+
+        <!-- Center: Rotating 4-Font Text-Only CREATIVE Wordmark -->
+        <a href="#overview" class="v-wordmark" data-nav="overview" aria-label="CREATIVE Home">
+          <span class="v-wordmark-rot wf-0" id="rotatingWordmark">CREATIVE</span>
+        </a>
+
+        <!-- Right: Outline Utility Icons (44x44px hit targets) -->
+        <div class="sq-h-right">
+          <button type="button" class="sq-icon-btn sq-desktop-only" id="openSearchBtn" aria-label="Search">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.6"/><path d="M19.5 19.5l-3.5-3.5"/></svg>
+          </button>
+          <button type="button" class="sq-icon-btn sq-desktop-only" data-nav="support" aria-label="Track order">
+            <svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+          </button>
+          <button type="button" class="sq-icon-btn" data-nav="wishlist" aria-label="Saved items">
+            <svg viewBox="0 0 24 24"><path d="M12 20.2l-1.4-1.28C5.4 14.3 2 11.2 2 7.4 2 4.4 4.4 2 7.4 2c1.7 0 3.3.8 4.6 2.1A6 6 0 0116.6 2C19.6 2 22 4.4 22 7.4c0 3.8-3.4 6.9-8.6 11.52L12 20.2z"/></svg>
+            <span class="sq-icon-count" id="sideWishCount" data-zero="true">0</span>
+          </button>
+          <button type="button" class="sq-icon-btn" id="topBagBtn" aria-label="Open bag">
+            <svg viewBox="0 0 24 24"><path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg>
+            <span class="sq-icon-count" id="topBagCount" data-zero="true">0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile Slide-Over Menu Drawer -->
+    <div class="sidebar-scrim" id="sidebarScrim"></div>
+    <aside class="v-drawer" id="vDrawer" aria-label="Store menu">
+      <div class="v-drawer-head">
+        <span class="v-wordmark-sm">CREATIVE</span>
+        <button type="button" class="sq-icon-btn" id="drawerCloseBtn" aria-label="Close menu">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <nav class="v-drawer-nav">
+        <button type="button" data-nav="all">All Items</button>
+        <button type="button" data-mega-filter="new">New in</button>
+        <button type="button" data-mega-filter="all">Crewnecks</button>
+        <button type="button" data-nav="bundle">Bundles</button>
+        <button type="button" data-nav="fit">Size Guide</button>
+        <button type="button" data-nav="support">Track Order</button>
+      </nav>
+      <div class="v-drawer-foot">
+        <a href="https://www.instagram.com/creativestore_eg/?hl=ar" target="_blank" rel="noopener">@creativestore_eg ↗</a>
+      </div>
+    </aside>
+
+    <!-- ========== LEFT SLIDE-OUT FILTER DRAWER (Statiq exact interaction) ========== -->
+    <div class="overlay-root" id="filterDrawer" aria-hidden="true">
+      <div class="overlay-backdrop" data-close="filterDrawer"></div>
+      <aside class="sq-filter-panel">
+        <div class="sq-fp-head">
+          <strong>Filter</strong>
+          <button type="button" class="sq-icon-btn" data-close="filterDrawer" aria-label="Close filter">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="sq-fp-body">
+          <div class="sq-fp-group">
+            <span class="sq-fp-title">Category</span>
+            <label class="sq-check"><input type="radio" name="fpCat" value="all" checked /><span>All Crewnecks</span></label>
+            <label class="sq-check"><input type="radio" name="fpCat" value="new" /><span>New in</span></label>
+            <label class="sq-check"><input type="radio" name="fpCat" value="front-back" /><span>Front &amp; Back</span></label>
+            <label class="sq-check"><input type="radio" name="fpCat" value="graphic" /><span>Graphic</span></label>
+            <label class="sq-check"><input type="radio" name="fpCat" value="minimal" /><span>Minimal</span></label>
+            <label class="sq-check"><input type="radio" name="fpCat" value="archive" /><span>Archive</span></label>
+          </div>
+          <div class="sq-fp-group">
+            <span class="sq-fp-title">Availability</span>
+            <label class="sq-check"><input type="checkbox" id="fpInStock" /><span>In stock (<em id="fpInCount">8</em>)</span></label>
+            <label class="sq-check"><input type="checkbox" id="fpOutStock" /><span>Out of stock (<em id="fpOutCount">1</em>)</span></label>
+          </div>
+          <div class="sq-fp-group">
+            <span class="sq-fp-title">Size</span>
+            <div class="sq-fp-sizes">
+              <button type="button" class="sq-fpsz" data-fpsz="M">M</button>
+              <button type="button" class="sq-fpsz" data-fpsz="L">L</button>
+              <button type="button" class="sq-fpsz" data-fpsz="XL">XL</button>
+              <button type="button" class="sq-fpsz" data-fpsz="XXL">XXL</button>
+            </div>
+          </div>
+          <div class="sq-fp-group">
+            <span class="sq-fp-title">Price (EGP)</span>
+            <div class="form-grid">
+              <div class="field"><label>From</label><input type="number" id="fpMinPrice" class="sq-input" placeholder="0" min="0" /></div>
+              <div class="field"><label>To</label><input type="number" id="fpMaxPrice" class="sq-input" placeholder="1500" min="0" /></div>
+            </div>
+          </div>
+        </div>
+        <div class="sq-fp-foot">
+          <button type="button" class="sq-btn-outline" id="fpClearBtn">Clear filters</button>
+          <button type="button" class="sq-btn-solid" id="fpApplyBtn">Show results</button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- ========== MAIN WORKSPACE ========== -->
+    <main class="v-main">
+      <!-- ===== VIEW 1: FULL STATIQ-STYLE CREATIVE HOMEPAGE ===== -->
+      <section class="view-panel active" id="view-overview">
+        <!-- 1. Full-Screen Hero Background Video + Liquid Glass SHOP NOW -->
+        <section class="sq-hero" id="sqHero" aria-label="New Drop Hero">
+          <video
+            class="sq-hero-video"
+            src="assets/video/hero.mp4?v=opt1"
+            poster="assets/video/hero-poster.webp"
+            autoplay
+            muted
+            loop
+            playsinline
+            preload="auto"
+            aria-hidden="true"
+          ></video>
+          <div class="sq-hero-scrim" aria-hidden="true"></div>
+          <div class="sq-hero-content">
+            <span class="sq-hero-kicker">CREATIVE® · @CREATIVESTORE_EG</span>
+            <h1 class="sq-hero-title">NEW DROP</h1>
+            <button type="button" class="sq-liquid-btn" id="sqHeroShopBtn">
+              <span class="sq-liquid-shine" aria-hidden="true"></span>
+              <span class="sq-liquid-label">SHOP NOW</span>
+            </button>
+          </div>
+          <div class="sq-hero-scroll-hint" aria-hidden="true">Scroll to explore ↓</div>
+        </section>
+
+        <!-- 2. Infinite Marquee Banner -->
+        <div class="sq-marquee" aria-label="Store highlights">
+          <div class="sq-marquee-track">
+            <span>NEW DROP</span><i>•</i>
+            <span>1 PIECE LE 950</span><i>•</i>
+            <span>2 PIECES LE 1,740 + FREE SHIPPING</span><i>•</i>
+            <span>100% COTTON</span><i>•</i>
+            <span>INSPECTION ON DELIVERY</span><i>•</i>
+            <span>CASH ON DELIVERY</span><i>•</i>
+            <span>MADE IN EGYPT</span><i>•</i>
+            <span>NEW DROP</span><i>•</i>
+            <span>1 PIECE LE 950</span><i>•</i>
+            <span>2 PIECES LE 1,740 + FREE SHIPPING</span><i>•</i>
+            <span>100% COTTON</span><i>•</i>
+            <span>INSPECTION ON DELIVERY</span><i>•</i>
+            <span>CASH ON DELIVERY</span><i>•</i>
+            <span>MADE IN EGYPT</span><i>•</i>
+          </div>
+        </div>
+
+        <!-- 3. LATEST DROP Borderless Product Grid -->
+        <div class="sq-page" id="collectionSection">
+          <div class="sq-col-head">
+            <div class="sq-col-title-row">
+              <h2 id="sqCollectionTitle">LATEST DROP<sup id="sqSupCount">35</sup></h2>
+              <button type="button" class="sq-col-bundle-hint" data-nav="bundle">
+                2-Pack LE 1,740 + Free Ship · 3-Pack LE 2,500 →
+              </button>
+            </div>
+          </div>
+
+          <div class="sq-toolbar">
+            <div class="sq-tb-left">
+              <button type="button" class="sq-filter-btn" id="openFilterBtn">Filter</button>
+              <span class="sq-items-count" id="vCountLbl">35 items</span>
+            </div>
+            <div class="sq-tb-right">
+              <select id="vSortSelect" class="sq-sort-select" aria-label="Sort products">
+                <option value="featured">Featured</option>
+                <option value="new">Date, new to old</option>
+                <option value="az">Alphabetically, A–Z</option>
+                <option value="za">Alphabetically, Z–A</option>
+              </select>
+              <div class="sq-view-toggle" aria-label="Grid columns">
+                <span>View</span>
+                <button type="button" class="sq-vbtn" data-cols="2">2</button>
+                <button type="button" class="sq-vbtn active" data-cols="3">3</button>
+                <button type="button" class="sq-vbtn" data-cols="4">4</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sq-grid cols-3" id="vCatalogGrid"></div>
+
+          <!-- 5. Brand Statement: MADE IN EGYPT -->
+          <section class="sq-statement-sec" aria-label="Brand statement">
+            <span class="v-kicker">CREATIVE® · EST. 2022</span>
+            <h2 class="sq-statement-big">MADE IN EGYPT</h2>
+            <p>100% cotton boxy streetwear crafted for everyday presence. Inspect every piece at your door before you pay — Cash on Delivery across all 27 Egyptian governorates.</p>
+            <div class="sq-statement-pills">
+              <span>100% Cotton</span>
+              <span>Inspection on Delivery</span>
+              <span>Cash on Delivery</span>
+              <span>2 for LE 1,740 Free Ship</span>
+            </div>
+          </section>
+
+          <!-- 7. Lookbook & Reviews Carousel (replaces ON MODEL) -->
+          <section class="sq-model-sec" aria-label="Lookbook and Reviews">
+            <div class="sq-sec-head">
+              <div>
+                <h2>LOOKBOOK &amp; REVIEWS</h2>
+                <span class="sq-sec-sub">Real reels, customer feedback &amp; street shots · @CREATIVESTORE_EG</span>
+              </div>
+              <div class="sq-carousel-nav">
+                <button type="button" class="sq-car-btn" id="modelPrevBtn" aria-label="Previous look">←</button>
+                <button type="button" class="sq-car-btn" id="modelNextBtn" aria-label="Next look">→</button>
+              </div>
+            </div>
+            <div class="sq-lb-tabs" id="sqLookTabs" role="tablist" aria-label="Filter lookbook">
+              <button type="button" class="sq-lb-tab active" data-lb-filter="all" role="tab" aria-selected="true">All (19)</button>
+              <button type="button" class="sq-lb-tab" data-lb-filter="video" role="tab" aria-selected="false">Reels (7)</button>
+              <button type="button" class="sq-lb-tab" data-lb-filter="review" role="tab" aria-selected="false">Reviews (4)</button>
+              <button type="button" class="sq-lb-tab" data-lb-filter="lookbook" role="tab" aria-selected="false">Lookbook (8)</button>
+            </div>
+            <div class="sq-model-track" id="sqModelTrack"></div>
+          </section>
+
+          <!-- 9. Instagram Grid @CREATIVESTORE_EG -->
+          <section class="sq-ig-sec" aria-label="Instagram Gallery">
+            <div class="sq-sec-head">
+              <div>
+                <h2>@CREATIVESTORE_EG</h2>
+                <span class="sq-sec-sub">Tag us on Instagram to be featured</span>
+              </div>
+              <a href="https://www.instagram.com/creativestore_eg/?hl=ar" target="_blank" rel="noopener" class="sq-text-link">Follow on Instagram ↗</a>
+            </div>
+            <div class="sq-ig-grid" id="sqIgGrid"></div>
+          </section>
+
+          <!-- 10. Bundle Deals Section (2 for LE 1,740 Free Ship) -->
+          <section class="sq-bundles-sec">
+            <div class="sq-sec-head">
+              <div>
+                <h2>BUNDLE &amp; SAVE</h2>
+                <span class="sq-sec-sub">2 pieces LE 1,740 + Free Shipping · Inspection on Delivery · COD across 27 governorates</span>
+              </div>
+              <button type="button" class="sq-text-link" data-nav="bundle">Build bundle →</button>
+            </div>
+            <div class="sq-bs-grid" id="vBundleOffersGrid"></div>
+          </section>
+
+          <!-- 11. Email / WhatsApp Capture -->
+          <section class="sq-news-sec">
+            <div class="sq-news-inner">
+              <div>
+                <h3>GET NEW DROPS FIRST</h3>
+                <p>WhatsApp or email early access before restocks hit @CREATIVESTORE_EG.</p>
+              </div>
+              <form class="sq-news-form" id="footerWaitlistForm">
+                <input type="text" id="footerWaitlistInput" required placeholder="WhatsApp number or email" />
+                <button type="submit">Join</button>
+              </form>
+              <span class="sq-news-msg" id="footerWaitlistMsg"></span>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ===== VIEW 2: FULL-PAGE PRODUCT DETAIL PAGE (PDP) ===== -->
+      <section class="view-panel" id="view-product">
+        <div id="vProductRoot"></div>
+      </section>
+
+      <!-- ===== VIEW 2B: ALL ITEMS (FULL 35-PRODUCT CATALOG) ===== -->
+      <section class="view-panel v-subview" id="view-all">
+        <div class="sq-all-head">
+          <div class="sq-all-title-row">
+            <div>
+              <span class="v-kicker">CREATIVE® · FULL CATALOG</span>
+              <h1>ALL ITEMS<sup id="allItemsSup">35</sup></h1>
+            </div>
+            <button type="button" class="sq-col-bundle-hint" data-nav="bundle">
+              1 pc LE 950 · 2 for LE 1,740 + Free Ship →
+            </button>
+          </div>
+
+          <div class="sq-all-controls">
+            <div class="sq-all-search-wrap">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6"/><path d="M19.5 19.5l-3.5-3.5"/></svg>
+              <input type="search" id="allItemsSearch" class="sq-all-search" placeholder="Search designs..." aria-label="Search all items" />
+            </div>
+            <div class="sq-lb-tabs sq-all-cats" id="allItemsCats" role="tablist" aria-label="Filter all items">
+              <button type="button" class="sq-lb-tab active" data-all-cat="all" role="tab" aria-selected="true">All</button>
+              <button type="button" class="sq-lb-tab" data-all-cat="new" role="tab" aria-selected="false">New in</button>
+              <button type="button" class="sq-lb-tab" data-all-cat="front-back" role="tab" aria-selected="false">Front &amp; Back</button>
+              <button type="button" class="sq-lb-tab" data-all-cat="graphic" role="tab" aria-selected="false">Graphic</button>
+              <button type="button" class="sq-lb-tab" data-all-cat="minimal" role="tab" aria-selected="false">Minimal</button>
+              <button type="button" class="sq-lb-tab" data-all-cat="archive" role="tab" aria-selected="false">Archive</button>
+            </div>
+          </div>
+
+          <div class="sq-toolbar">
+            <div class="sq-tb-left">
+              <span class="sq-items-count" id="allItemsCount">35 items</span>
+            </div>
+            <div class="sq-tb-right">
+              <select id="allItemsSort" class="sq-sort-select" aria-label="Sort all items">
+                <option value="featured">Featured</option>
+                <option value="new">Date, new to old</option>
+                <option value="az">Alphabetically, A–Z</option>
+                <option value="za">Alphabetically, Z–A</option>
+              </select>
+              <div class="sq-view-toggle" aria-label="Grid columns">
+                <span>View</span>
+                <button type="button" class="sq-vbtn" data-cols="2">2</button>
+                <button type="button" class="sq-vbtn active" data-cols="3">3</button>
+                <button type="button" class="sq-vbtn" data-cols="4">4</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sq-grid cols-3" id="allItemsGrid"></div>
+      </section>
+
+      <!-- ===== VIEW 3: INTERACTIVE 2 / 3 / 4 PACK BUNDLE BUILDER ===== -->
+      <section class="view-panel v-subview" id="view-bundle">
+        <div class="v-sub-head">
+          <span class="v-kicker">PROFIT-SMART PACKS · AUTO-APPLIED IN BAG</span>
+          <h1>BUILD YOUR BUNDLE</h1>
+          <p>Mix any designs and sizes (M–XXL). Discounts &amp; free shipping apply automatically.</p>
+        </div>
+        <div class="two-col">
+          <div class="panel-card">
+            <div class="bundle-tiers bundle-tiers-3">
+              <button type="button" class="tier-btn active" data-tier="2">
+                <strong>2-PACK · DUO</strong>
+                <span>LE 1,740 · Save LE 160 + FREE Ship</span>
+              </button>
+              <button type="button" class="tier-btn" data-tier="3">
+                <span class="tier-hot">MOST POPULAR</span>
+                <strong>3-PACK · TRIO</strong>
+                <span>LE 2,500 · Save LE 350 + FREE Ship</span>
+              </button>
+              <button type="button" class="tier-btn" data-tier="4">
+                <span class="tier-hot rose">MAX VALUE</span>
+                <strong>4-PACK · SQUAD</strong>
+                <span>LE 3,200 · Save LE 600 + FREE Ship</span>
+              </button>
+            </div>
+            <div class="bundle-picker" id="bundlePickerGrid"></div>
+          </div>
+
+          <div class="panel-card" style="display:flex;flex-direction:column;gap:1rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>Selected Pack Slots</strong>
+              <span class="status-pill slate" id="bundleCountPill">0 / 2</span>
+            </div>
+            <div id="bundleSlots" style="display:flex;flex-direction:column;gap:0.6rem;"></div>
+            <div class="totals-box">
+              <div class="total-row"><span>Regular Value</span><span id="bunRegular">LE 0</span></div>
+              <div class="total-row"><span>Bundle Savings</span><span id="bunSave" class="save-green">- LE 0</span></div>
+              <div class="total-row grand"><span>Pack Total</span><span id="bunFinal">LE 0</span></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-full" id="addBundleBtn" disabled>Select 2 More</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== VIEW 4: SAVED / WISHLIST ===== -->
+      <section class="view-panel v-subview" id="view-wishlist">
+        <div class="v-sub-head">
+          <span class="v-kicker">SAVED LOCALLY ON THIS DEVICE</span>
+          <h1>SAVED CREWNECKS</h1>
+        </div>
+        <div class="sq-grid cols-3" id="wishlistGrid"></div>
+      </section>
+
+      <!-- ===== VIEW 5: SIZE GUIDE (M–XXL OFFICIAL CHART) & CARE ===== -->
+      <section class="view-panel v-subview" id="view-fit">
+        <div class="v-sub-head">
+          <span class="v-kicker">OFFICIAL CREATIVE SIZE CHART · M – XXL</span>
+          <h1>SIZE CHART &amp; CARE</h1>
+        </div>
+        <div class="two-col">
+          <div class="panel-card" style="display:flex;flex-direction:column;gap:1.1rem;">
+            <strong>Interactive Fit Finder (M – XXL)</strong>
+            <div class="field">
+              <div style="display:flex;justify-content:space-between;font-size:0.8rem;"><span>Height</span><strong id="heightVal" style="font-family:var(--font-mono);">175 cm</strong></div>
+              <input type="range" id="heightRange" min="155" max="200" value="175" />
+            </div>
+            <div class="fit-rec-box">
+              <div>
+                <span class="v-kicker">RECOMMENDED SIZE</span>
+                <span id="calcNote" style="display:block;font-size:0.84rem;">Matched for height 175 cm</span>
+              </div>
+              <strong id="calcSize" style="font-size:1.9rem;font-family:var(--font-mono);">L</strong>
+            </div>
+            <p class="size-note">Measurements are in centimeters. For the best fit, compare with a similar item.</p>
+            <div style="overflow-x:auto;">
+              <table class="size-table">
+                <thead><tr><th>Size</th><th>Length (cm)</th><th>Width (cm)</th><th>Height (cm)</th></tr></thead>
+                <tbody id="sizeTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel-card" style="display:flex;flex-direction:column;gap:0.85rem;">
+            <strong>Garment Care Instructions</strong>
+            <div class="care-list">
+              <div class="care-row"><span>01</span><div><strong>Wash Cold Inside-Out (30°C)</strong><p>Protects puff, chrome, and sleeve graphics.</p></div></div>
+              <div class="care-row"><span>02</span><div><strong>No Tumble Dry / No Bleach</strong><p>Air dry flat in shade to keep the boxy drape.</p></div></div>
+              <div class="care-row"><span>03</span><div><strong>Iron On Reverse Only</strong><p>Never place direct heat on printed areas.</p></div></div>
+              <div class="care-row"><span>04</span><div><strong>Wash With Dark Colors</strong><p>Use mild detergent to preserve washed-black depth.</p></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== VIEW 6: TRACK & RETURNS ===== -->
+      <section class="view-panel v-subview" id="view-support">
+        <div class="v-sub-head">
+          <span class="v-kicker">2–4 DAY DELIVERY ACROSS ALL 27 GOVERNORATES</span>
+          <h1>TRACK ORDER &amp; RETURNS</h1>
+        </div>
+        <div class="two-col">
+          <div class="panel-card" style="display:flex;flex-direction:column;gap:0.9rem;">
+            <strong>Track Your Order</strong>
+            <p style="font-size:0.84rem;color:var(--text-muted);">Enter your order code from checkout (e.g. CR-XXXX).</p>
+            <form id="trackForm" style="display:flex;gap:0.55rem;">
+              <input type="text" class="glass-input" id="trackInput" placeholder="CR-XXXX" required />
+              <button type="submit" class="btn btn-primary">Check</button>
+            </form>
+            <div id="trackResult"></div>
+          </div>
+
+          <div class="panel-card" id="returnCard" style="display:flex;flex-direction:column;gap:0.8rem;">
+            <strong>Exchange / Return Request</strong>
+            <form id="returnForm" style="display:flex;flex-direction:column;gap:0.72rem;">
+              <div class="form-grid">
+                <div class="field"><label>Order Code</label><input type="text" class="glass-input" placeholder="CR-XXXX" required /></div>
+                <div class="field"><label>Phone / WhatsApp</label><input type="tel" class="glass-input" placeholder="010XXXXXXXX" required /></div>
+              </div>
+              <div class="field">
+                <label>Request Type</label>
+                <select class="glass-input">
+                  <option>Size Exchange (10 days)</option>
+                  <option>Refund (2 days)</option>
+                  <option>Damaged / Wrong Item</option>
+                </select>
+              </div>
+              <div class="field"><label>Details</label><textarea class="glass-input" rows="2" placeholder="New size or note..."></textarea></div>
+              <button type="submit" class="btn btn-primary btn-full">Submit Request</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ========== EXACT STATIQ 3-COLUMN MINIMAL FOOTER ========== -->
+    <footer class="sq-footer">
+      <div class="sq-footer-inner">
+        <div class="sq-footer-grid">
+          <div class="sq-fbrand">
+            <span class="sq-flogo">CREATIVE</span>
+            <p>100% cotton streetwear made in Egypt. One piece LE 950 · Two pieces LE 1,740 + Free Shipping · Inspection on delivery · COD across all 27 governorates.</p>
+          </div>
+          <div class="sq-fcol">
+            <h4>Shop</h4>
+            <button type="button" data-nav="all">All Items</button>
+            <button type="button" data-mega-filter="new">New in</button>
+            <button type="button" data-mega-filter="all">Crewnecks</button>
+            <button type="button" data-mega-filter="front-back">Front &amp; Back</button>
+            <button type="button" data-mega-filter="graphic">Graphic</button>
+            <button type="button" data-mega-filter="minimal">Minimal</button>
+            <button type="button" data-mega-filter="archive">Archive</button>
+            <button type="button" data-nav="bundle">Bundles</button>
+          </div>
+          <div class="sq-fcol">
+            <h4>Help</h4>
+            <button type="button" id="footerSearchBtn">Search</button>
+            <button type="button" data-nav="fit">Size Guide</button>
+            <button type="button" data-nav="support">Track Order</button>
+            <button type="button" data-nav="support">10-Day Exchange</button>
+            <a href="https://wa.me/201027078745" target="_blank" rel="noopener">WhatsApp (01027078745)</a>
+            <a href="https://www.instagram.com/creativestore_eg/?hl=ar" target="_blank" rel="noopener">@creativestore_eg</a>
+          </div>
+        </div>
+        <div class="sq-footer-bottom">
+          <span>© 2026 CREATIVE</span>
+          <span>@CREATIVESTORE_EG · EST. 2022 · ALL 27 GOVERNORATES</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ========== SLIDE-OVER CART DRAWER ========== -->
+  <div class="overlay-root" id="cartDrawer" aria-hidden="true">
+    <div class="overlay-backdrop" data-close="cartDrawer"></div>
+    <aside class="drawer-panel">
+      <div class="drawer-head">
+        <strong>Your Bag</strong>
+        <button type="button" class="modal-close" style="position:static;" data-close="cartDrawer" aria-label="Close bag">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="ship-bar">
+        <span id="shipBarText">2-Pack LE 1,740 + FREE Shipping · COD · Inspect on Delivery</span>
+        <div class="progress-track"><div class="progress-fill" id="shipBarFill"></div></div>
+      </div>
+      <div class="cart-upsell-bar" id="cartUpsellBox" style="display:none;"></div>
+      <div class="drawer-body" id="cartBody"></div>
+      <div class="drawer-foot">
+        <div class="totals-box" style="border-top:none;padding-top:0;">
+          <div class="total-row"><span>Subtotal</span><span id="cartSub">LE 0</span></div>
+          <div class="total-row" id="cartDiscRow" style="display:none;"><span>Bundle Savings</span><span id="cartDisc" class="save-green">- LE 0</span></div>
+          <div class="total-row grand"><span>Total</span><span id="cartTotal">LE 0</span></div>
+        </div>
+        <button type="button" class="btn btn-primary btn-full" id="checkoutBtn" disabled>Checkout</button>
+        <div class="cart-trust-line">Cash on Delivery · No Deposit · 10-Day Exchange</div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ========== SIZE GUIDE MODAL (M–XXL Official Chart) ========== -->
+  <div class="overlay-root" id="sizeGuideModal" aria-hidden="true">
+    <div class="overlay-backdrop" data-close="sizeGuideModal"></div>
+    <div class="modal-wrap">
+      <div class="modal-card narrow" style="max-width:560px;">
+        <button type="button" class="modal-close" data-close="sizeGuideModal" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <div style="padding:1.5rem;display:flex;flex-direction:column;gap:1rem;">
+          <div>
+            <span class="v-kicker">CREATIVE · M – XXL</span>
+            <h3 style="font-size:1.4rem;font-weight:800;margin-top:0.15rem;">SIZE CHART</h3>
+          </div>
+          <p class="size-note" style="margin:0;">Measurements are in centimeters. For the best fit, compare with a similar item.</p>
+          <div style="overflow-x:auto;">
+            <table class="size-table">
+              <thead><tr><th>Size</th><th>Length (cm)</th><th>Width (cm)</th><th>Height (cm)</th></tr></thead>
+              <tbody id="sgModalBody"></tbody>
+            </table>
+          </div>
+          <button type="button" class="btn btn-glass btn-sm" id="sgOpenCalcBtn">Open Interactive Fit Finder</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SEARCH MODAL ========== -->
+  <div class="overlay-root" id="searchModal" aria-hidden="true">
+    <div class="overlay-backdrop" data-close="searchModal"></div>
+    <div class="modal-wrap">
+      <div class="modal-card narrow">
+        <button type="button" class="modal-close" data-close="searchModal" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <div style="padding:1.4rem;display:flex;flex-direction:column;gap:0.85rem;">
+          <strong>Search Crewnecks</strong>
+          <input type="text" class="glass-input" id="searchInput" placeholder="Melting Chrome, Cyber Tribal, Army, 7.86..." />
+          <div id="searchResults" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.6rem;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SMART CHECKOUT MODAL (NO DEPOSIT · 27 GOVS · 2-WAY AUTO-LOCATION) ========== -->
+  <div class="overlay-root" id="checkoutModal" aria-hidden="true">
+    <div class="overlay-backdrop" data-close="checkoutModal"></div>
+    <div class="modal-wrap">
+      <div class="modal-card checkout-wide">
+        <button type="button" class="modal-close" data-close="checkoutModal" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <div id="checkoutBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SHIPPING & RETURNS MODAL (Exact Statiq PDP Modal) ========== -->
+  <div class="overlay-root" id="shippingModal" aria-hidden="true">
+    <div class="overlay-backdrop" data-close="shippingModal"></div>
+    <div class="modal-wrap">
+      <div class="modal-card narrow" style="max-width:520px;">
+        <button type="button" class="modal-close" data-close="shippingModal" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <div style="padding:2rem;display:flex;flex-direction:column;gap:0.9rem;font-size:13.5px;line-height:1.6;">
+          <div>
+            <span class="v-kicker">ALL 27 EGYPTIAN GOVERNORATES</span>
+            <h3 style="font-family:var(--font-heading);font-size:28px;font-weight:700;text-transform:uppercase;line-height:1;">SHIPPING &amp; RETURNS</h3>
+          </div>
+          <div style="border-top:1px solid var(--line);padding-top:0.8rem;display:flex;flex-direction:column;gap:0.5rem;">
+            <p><strong>Delivery Time:</strong> 2–4 working days anywhere in Egypt.</p>
+            <p><strong>Rates:</strong> Cairo &amp; Giza <strong>LE 70</strong> · Alex &amp; Delta <strong>LE 85–95</strong> · Upper Egypt &amp; Sinai <strong>LE 100–135</strong>.</p>
+            <p><strong>Free Shipping:</strong> Automatically unlocked on <strong>2-Pack (LE 1,740)</strong>, <strong>3-Pack (LE 2,500)</strong>, and <strong>4-Pack (LE 3,200)</strong> bundles.</p>
+            <p><strong>Payment:</strong> Zero deposit required. 100% Cotton. Pay full Cash on Delivery (open &amp; inspect on delivery allowed) or optional InstaPay / Vodafone Cash (<code>01027078745</code>).</p>
+            <p><strong>Exchanges:</strong> 10-day size exchange · 2-day refund for manufacturing defects.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lookbook & Reviews Full-Screen Lightbox -->
+  <div class="sq-lightbox" id="sqLookLightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Lookbook viewer">
+    <div class="sq-lb-backdrop" data-lb-close></div>
+    <button type="button" class="sq-lb-close" data-lb-close aria-label="Close">×</button>
+    <button type="button" class="sq-lb-nav prev" id="sqLbPrev" aria-label="Previous">←</button>
+    <div class="sq-lb-stage">
+      <div class="sq-lb-media" id="sqLbMedia"></div>
+      <div class="sq-lb-meta">
+        <div>
+          <span class="sq-lb-kicker" id="sqLbKicker"></span>
+          <strong class="sq-lb-title" id="sqLbTitle"></strong>
+        </div>
+        <div class="sq-lb-actions">
+          <button type="button" class="sq-lb-btn" id="sqLbMuteBtn" hidden>Unmute</button>
+          <button type="button" class="sq-lb-btn primary" id="sqLbShopBtn" hidden>Shop piece →</button>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="sq-lb-nav next" id="sqLbNext" aria-label="Next">→</button>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+  <script src="products.js?v=statiq9"></script>
+  <script type="module" src="orders-api.js?v=2"></script>
+  <script src="app.js?v=statiq15"></script>
+</body>
+</html>

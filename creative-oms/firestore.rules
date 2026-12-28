@@ -1,0 +1,268 @@
+rules_version = '2';
+
+// ============================================================
+// CREATIVE® Storefront & OMS — Hardened Firestore Security Rules
+// - Public Storefront: read catalog & store_config; CREATE-ONLY orders
+//   (strict initial stage, phone & total validation, NO public order read/list).
+// - Admin OMS: RBAC via /users/{uid} + verified bootstrapped OWNER email.
+// - audit_logs: strictly append-only (no update/delete).
+// ============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net — default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Bootstrapped primary owner email (always requires email_verified == true)
+    function isBootstrapOwner() {
+      return isVerifiedEmail() && request.auth.token.email == 'ana.turky666@gmail.com';
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function hasActiveUserDoc() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && userDoc().data.active == true;
+    }
+
+    function isAuthorizedStaff() {
+      return isBootstrapOwner() || (
+        hasActiveUserDoc()
+        && userDoc().data.role in ['OWNER', 'ADMIN', 'PRODUCTION', 'SHIPPING']
+      );
+    }
+
+    function isOwner() {
+      return isBootstrapOwner() || (hasActiveUserDoc() && userDoc().data.role == 'OWNER');
+    }
+
+    function isOwnerOrAdmin() {
+      return isBootstrapOwner() || (
+        hasActiveUserDoc()
+        && userDoc().data.role in ['OWNER', 'ADMIN']
+      );
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'active'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'active', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['OWNER', 'ADMIN', 'PRODUCTION', 'SHIPPING']
+        && data.active is bool
+        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64));
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['id', 'sku', 'nameEn', 'nameAr', 'price'])
+        && data.price is number && data.price > 0 && data.price <= 200000
+        && isValidId(data.id)
+        && data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 64
+        && data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 160
+        && data.nameAr is string && data.nameAr.size() >= 1 && data.nameAr.size() <= 160
+        && (!('frontImg' in data) || (data.frontImg is string && data.frontImg.size() <= 80000))
+        && (!('active' in data) || data.active is bool);
+    }
+
+    function isValidStoreConfig(data) {
+      return data.keys().hasAll(['whatsappNumber', 'depositPercent', 'freeShippingThreshold'])
+        && data.whatsappNumber is string && data.whatsappNumber.size() >= 8 && data.whatsappNumber.size() <= 32
+        && data.depositPercent is number && data.depositPercent >= 0 && data.depositPercent <= 1
+        && data.freeShippingThreshold is number && data.freeShippingThreshold >= 0 && data.freeShippingThreshold <= 100000;
+    }
+
+    // Strict public storefront order create validator:
+    // - Must start in initial stage only
+    // - Valid phone length & positive total bounded <= 200,000 EGP
+    // - Non-empty items array capped at 25 items
+    // - Cannot inject demo flag or skip stages
+    function isValidPublicOrderCreate(data) {
+      return data.keys().hasAll(['id', 'orderNumber', 'customerName', 'phone', 'stage', 'total', 'items', 'isDemo'])
+        && isValidId(data.id)
+        && data.orderNumber is string && data.orderNumber.size() >= 3 && data.orderNumber.size() <= 32
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120
+        && data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 24 && data.phone.matches('^[0-9+\\-\\s]+$')
+        && data.stage in ['01_NEW_ORDER', '02_NEEDS_ADDRESS_CONFIRMATION']
+        && data.total is number && data.total > 0 && data.total <= 200000
+        && (!('depositAmount' in data) || (data.depositAmount is number && data.depositAmount >= 0 && data.depositAmount <= data.total))
+        && (!('codAmount' in data) || (data.codAmount is number && data.codAmount >= 0 && data.codAmount <= data.total))
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 25
+        && data.isDemo == false
+        && data.source == 'STOREFRONT'
+        && data.addressVerified == false
+        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidOrderRecord(data) {
+      return data.keys().hasAll(['id', 'orderNumber', 'customerName', 'phone', 'stage', 'total', 'items', 'isDemo'])
+        && isValidId(data.id)
+        && data.orderNumber is string && data.orderNumber.size() >= 3 && data.orderNumber.size() <= 32
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 32
+        && data.stage in [
+          '01_NEW_ORDER',
+          '02_NEEDS_ADDRESS_CONFIRMATION',
+          '03_PENDING_CONFIRMATION',
+          '04_CONFIRMED',
+          '05_WAITING_PRODUCTION',
+          '06_IN_PRODUCTION',
+          '07_PRODUCTION_DONE',
+          '08_READY_TO_PACK',
+          '09_READY_TO_SHIP',
+          '10_SENT_TO_ENJAD',
+          '11_SHIPPED',
+          '12_DELIVERED'
+        ]
+        && data.total is number && data.total >= 0 && data.total <= 200000
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 50
+        && data.isDemo is bool;
+    }
+
+    function isValidSimpleEntity(data, requiredKeys) {
+      return data.keys().hasAll(requiredKeys) && isValidId(data.id);
+    }
+
+    // Staff directory — PII isolated to self or OWNER/ADMIN
+    match /users/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isOwnerOrAdmin());
+      allow list: if isOwnerOrAdmin();
+      allow create: if isValidId(uid) && isValidUser(incoming()) && (
+        (isBootstrapOwner() && request.auth.uid == uid && incoming().role == 'OWNER')
+        || isOwner()
+        || (isOwnerOrAdmin() && incoming().role != 'OWNER')
+      );
+      allow update: if isValidId(uid) && isValidUser(incoming()) && (
+        isOwner()
+        || (isOwnerOrAdmin() && existing().role != 'OWNER' && incoming().role != 'OWNER')
+      );
+      allow delete: if isValidId(uid) && isOwner() && uid != request.auth.uid;
+    }
+
+    // Public Storefront Catalog — anyone can read, only OWNER/ADMIN can write
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create, update: if isValidId(productId) && isOwnerOrAdmin() && isValidProduct(incoming());
+      allow delete: if isValidId(productId) && isOwnerOrAdmin();
+    }
+
+    // Public Storefront Config — anyone can read, only OWNER/ADMIN can write
+    match /store_config/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if true;
+      allow create, update: if isValidId(configId) && isOwnerOrAdmin() && isValidStoreConfig(incoming());
+      allow delete: if false;
+    }
+
+    // Orders — Storefront customers can CREATE ONLY (no read/list/update/delete!)
+    // Authorized staff can read & manage orders with workflow address guard.
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isAuthorizedStaff();
+      allow list: if isAuthorizedStaff();
+      allow create: if isValidId(orderId) && (
+        isValidPublicOrderCreate(incoming())
+        || (isOwnerOrAdmin() && isValidOrderRecord(incoming()))
+      );
+      allow update: if isValidId(orderId) && isAuthorizedStaff() && isValidOrderRecord(incoming())
+        && incoming().orderNumber == existing().orderNumber
+        && (
+          !(incoming().stage in ['05_WAITING_PRODUCTION', '06_IN_PRODUCTION', '07_PRODUCTION_DONE'])
+          || incoming().addressVerified == true
+        );
+      allow delete: if false;
+    }
+
+    // Customers CRM — staff only
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && isAuthorizedStaff();
+      allow list: if isAuthorizedStaff();
+      allow create, update: if isValidId(customerId) && isOwnerOrAdmin() && isValidSimpleEntity(incoming(), ['id', 'name', 'phone']);
+      allow delete: if isValidId(customerId) && isOwner();
+    }
+
+    // Production batches
+    match /production_batches/{batchId} {
+      allow get: if isValidId(batchId) && isAuthorizedStaff();
+      allow list: if isAuthorizedStaff();
+      allow create, update: if isValidId(batchId) && isAuthorizedStaff()
+        && (isOwnerOrAdmin() || (hasActiveUserDoc() && userDoc().data.role == 'PRODUCTION'))
+        && isValidSimpleEntity(incoming(), ['id', 'batchCode', 'title', 'status']);
+      allow delete: if false;
+    }
+
+    // Shipments (Enjad dispatch records)
+    match /shipments/{shipmentId} {
+      allow get: if isValidId(shipmentId) && isAuthorizedStaff();
+      allow list: if isAuthorizedStaff();
+      allow create, update: if isValidId(shipmentId) && isAuthorizedStaff()
+        && (isOwnerOrAdmin() || (hasActiveUserDoc() && userDoc().data.role == 'SHIPPING'))
+        && isValidSimpleEntity(incoming(), ['id', 'orderId', 'orderNumber', 'carrier', 'status']);
+      allow delete: if false;
+    }
+
+    // Delivery recovery tasks
+    match /delivery_recovery_tasks/{taskId} {
+      allow get: if isValidId(taskId) && isAuthorizedStaff();
+      allow list: if isAuthorizedStaff();
+      allow create, update: if isValidId(taskId) && isAuthorizedStaff()
+        && isValidSimpleEntity(incoming(), ['id', 'orderId', 'orderNumber', 'status']);
+      allow delete: if isValidId(taskId) && isOwnerOrAdmin();
+    }
+
+    // Internal notifications
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isAuthorizedStaff();
+      allow list: if isAuthorizedStaff();
+      allow create, update: if isValidId(notificationId) && isAuthorizedStaff()
+        && isValidSimpleEntity(incoming(), ['id', 'title', 'read']);
+      allow delete: if isValidId(notificationId) && isOwnerOrAdmin();
+    }
+
+    // Immutable Audit Logs — strictly append-only!
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isOwnerOrAdmin();
+      allow list: if isOwnerOrAdmin();
+      allow create: if isValidId(logId) && isAuthorizedStaff()
+        && isValidSimpleEntity(incoming(), ['id', 'actorId', 'action', 'entityType', 'entityId'])
+        && incoming().actorId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Integration status metadata (NO secrets stored in Firestore)
+    match /integrations/{integrationId} {
+      allow get: if isValidId(integrationId) && isOwnerOrAdmin();
+      allow list: if isOwnerOrAdmin();
+      allow create, update: if isValidId(integrationId) && isOwner()
+        && isValidSimpleEntity(incoming(), ['id', 'status']);
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{%- if section.blocks.size > 0 -%}
+  <section class="page-section section-tinted" {{ section.shopify_attributes }}>
+    <div class="container-wide">
+      {%- if section.settings.heading != blank -%}
+        <div class="section-head">
+          <h2 class="section-title">{{ section.settings.heading }}</h2>
+        </div>
+      {%- endif -%}
+
+      <div class="pillars-grid">
+        {%- for block in section.blocks -%}
+          <div class="pillar-item" {{ block.shopify_attributes }}>
+            <span class="pillar-index tabular-nums">0{{ forloop.index }}</span>
+            <h3>{{ block.settings.title }}</h3>
+            {%- if block.settings.body != blank -%}
+              <p>{{ block.settings.body }}</p>
+            {%- endif -%}
+          </div>
+        {%- endfor -%}
+      </div>
+    </div>
+  </section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Why CREATIVE",
+  "max_blocks": 4,
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Built for Everyday Rotation"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "pillar",
+      "name": "Value Item",
+      "settings": [
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Title",
+          "default": "Boxy Oversized Fit"
+        },
+        {
+          "type": "textarea",
+          "id": "body",
+          "label": "Description",
+          "info": "Only state specs, materials, or guarantees verified for your actual products.",
+          "default": "Relaxed drop-shoulder silhouette designed for easy layering."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Why CREATIVE",
+      "blocks": [
+        {
+          "type": "pillar",
+          "settings": {
+            "title": "Boxy Oversized Fit",
+            "body": "Relaxed drop-shoulder silhouette across our core streetwear drops."
+          }
+        },
+        {
+          "type": "pillar",
+          "settings": {
+            "title": "Graphic Direction",
+            "body": "Distinct artwork developed exclusively for CREATIVE collections."
+          }
+        },
+        {
+          "type": "pillar",
+          "settings": {
+            "title": "Clear Sizing",
+            "body": "Flat garment measurements available on every product page."
+          }
+        },
+        {
+          "type": "pillar",
+          "settings": {
+            "title": "Egyptian Streetwear",
+            "body": "Independent brand connecting directly with our community at @creativestore_eg."
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

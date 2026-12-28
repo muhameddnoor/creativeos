@@ -1,0 +1,130 @@
+{%- liquid
+  assign wa_num = settings.whatsapp_number | remove: ' ' | remove: '+' | remove: '-'
+  assign wa_msg = settings.whatsapp_prefill | url_encode
+-%}
+<footer class="site-footer">
+  <div class="container-wide footer-grid">
+    <div class="footer-brand-col">
+      <a href="{{ routes.root_url }}" class="brand-wordmark">{{ shop.name }}</a>
+      {%- if section.settings.brand_tagline != blank -%}
+        <p class="footer-copy">{{ section.settings.brand_tagline }}</p>
+      {%- endif -%}
+
+      <div class="footer-socials">
+        {%- if settings.instagram_url != blank -%}
+          <a href="{{ settings.instagram_url }}" target="_blank" rel="noopener" class="footer-social-link">
+            {% render 'icon', name: 'instagram' %}
+            <span>{{ settings.instagram_handle | default: '@creativestore_eg' }}</span>
+          </a>
+        {%- endif -%}
+
+        {%- if wa_num != blank -%}
+          <a href="https://wa.me/{{ wa_num }}?text={{ wa_msg }}" target="_blank" rel="noopener" class="footer-social-link">
+            {% render 'icon', name: 'whatsapp' %}
+            <span>{{ 'sections.footer.whatsapp_support' | t }}</span>
+          </a>
+        {%- endif -%}
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h3>{{ section.settings.shop_heading | default: 'Shop' }}</h3>
+      <ul>
+        {%- if section.settings.shop_menu != blank and section.settings.shop_menu.links.size > 0 -%}
+          {%- for link in section.settings.shop_menu.links -%}
+            <li><a href="{{ link.url }}">{{ link.title }}</a></li>
+          {%- endfor -%}
+        {%- else -%}
+          <li><a href="{{ routes.all_products_collection_url }}">{{ 'sections.header.shop' | t }}</a></li>
+        {%- endif -%}
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h3>{{ section.settings.policies_heading | default: 'Policies & Help' }}</h3>
+      <ul>
+        {%- if section.settings.policies_menu != blank and section.settings.policies_menu.links.size > 0 -%}
+          {%- for link in section.settings.policies_menu.links -%}
+            <li><a href="{{ link.url }}">{{ link.title }}</a></li>
+          {%- endfor -%}
+        {%- else -%}
+          {%- for policy in shop.policies -%}
+            {%- if policy != blank -%}
+              <li><a href="{{ policy.url }}">{{ policy.title }}</a></li>
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endif -%}
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h3>{{ 'general.language.label' | t }}</h3>
+      {%- if localization.available_languages.size > 1 -%}
+        {% form 'localization', id: 'FooterLanguageForm', class: 'localization-form' %}
+          <label for="FooterLanguageSelect" class="visually-hidden">{{ 'general.language.label' | t }}</label>
+          <select id="FooterLanguageSelect" name="locale_code" class="form-select" data-auto-submit>
+            {%- for language in localization.available_languages -%}
+              <option value="{{ language.iso_code }}"{% if language.iso_code == localization.language.iso_code %} selected{% endif %}>
+                {{ language.endonym_name | capitalize }}
+              </option>
+            {%- endfor -%}
+          </select>
+        {% endform %}
+      {%- else -%}
+        <p class="footer-copy">
+          {{ localization.language.endonym_name | capitalize }}
+        </p>
+      {%- endif -%}
+
+      {%- if settings.support_email != blank -%}
+        <p class="footer-copy footer-email">
+          <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>
+        </p>
+      {%- endif -%}
+    </div>
+  </div>
+
+  <div class="container-wide footer-bottom">
+    <span>&copy; {{ 'now' | date: '%Y' }} {{ shop.name }}. {{ 'sections.footer.rights' | t }}</span>
+    {%- if settings.instagram_handle != blank -%}
+      <span>{{ settings.instagram_handle }}</span>
+    {%- endif -%}
+  </div>
+</footer>
+
+{% schema %}
+{
+  "name": "Footer",
+  "settings": [
+    {
+      "type": "text",
+      "id": "brand_tagline",
+      "label": "Short brand line",
+      "default": "Egyptian streetwear. Designed with clarity."
+    },
+    {
+      "type": "text",
+      "id": "shop_heading",
+      "label": "Shop column heading",
+      "default": "Shop"
+    },
+    {
+      "type": "link_list",
+      "id": "shop_menu",
+      "label": "Shop links menu"
+    },
+    {
+      "type": "text",
+      "id": "policies_heading",
+      "label": "Policies column heading",
+      "default": "Policies & Help"
+    },
+    {
+      "type": "link_list",
+      "id": "policies_menu",
+      "label": "Policies & Help menu",
+      "info": "Include Track Order, Size Guide, Shipping Policy, Exchange & Return Policy, Privacy Policy, and Contact."
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,7 @@
+{
+  "sections": {
+    "hero": { "type": "yuzu-hero", "settings": {} },
+    "featured": { "type": "yuzu-featured-collection", "settings": {} }
+  },
+  "order": ["hero", "featured"]
+}

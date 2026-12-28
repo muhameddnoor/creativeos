@@ -1,0 +1,235 @@
+[
+  {
+    "name": "theme_info",
+    "theme_name": "CREATIVE Light Glass",
+    "theme_version": "1.0.0",
+    "theme_author": "CREATIVE",
+    "theme_documentation_url": "https://www.instagram.com/creativestore_eg/",
+    "theme_support_url": "https://www.instagram.com/creativestore_eg/"
+  },
+  {
+    "name": "Colors & Glass System",
+    "settings": [
+      {
+        "type": "color",
+        "id": "color_background",
+        "label": "Pure Background",
+        "default": "#FFFFFF"
+      },
+      {
+        "type": "color",
+        "id": "color_surface",
+        "label": "Soft Secondary Background",
+        "default": "#F5F7FA"
+      },
+      {
+        "type": "color",
+        "id": "color_text",
+        "label": "Primary Text",
+        "default": "#111111"
+      },
+      {
+        "type": "color",
+        "id": "color_text_muted",
+        "label": "Secondary Text",
+        "default": "#666666"
+      },
+      {
+        "type": "color",
+        "id": "color_accent",
+        "label": "Accent Blue",
+        "default": "#1D4ED8"
+      },
+      {
+        "type": "color",
+        "id": "color_glass_tint",
+        "label": "Soft Glass Blue Tint",
+        "default": "#DCE8FF"
+      },
+      {
+        "type": "range",
+        "id": "glass_blur",
+        "label": "Glass Backdrop Blur (px)",
+        "min": 12,
+        "max": 24,
+        "step": 2,
+        "unit": "px",
+        "default": 18
+      }
+    ]
+  },
+  {
+    "name": "Brand & Contact",
+    "settings": [
+      {
+        "type": "image_picker",
+        "id": "brand_logo",
+        "label": "Brand Logo (optional)"
+      },
+      {
+        "type": "image_picker",
+        "id": "favicon",
+        "label": "Favicon"
+      },
+      {
+        "type": "text",
+        "id": "instagram_handle",
+        "label": "Instagram Handle",
+        "default": "@creativestore_eg"
+      },
+      {
+        "type": "url",
+        "id": "instagram_url",
+        "label": "Instagram URL"
+      },
+      {
+        "type": "text",
+        "id": "whatsapp_number",
+        "label": "WhatsApp Number (international format, digits only)",
+        "info": "Example: 201027078745. Leave blank to hide WhatsApp support links.",
+        "default": ""
+      },
+      {
+        "type": "text",
+        "id": "whatsapp_prefill",
+        "label": "Default WhatsApp Message",
+        "default": "Hello CREATIVE, I have a question about an order."
+      },
+      {
+        "type": "text",
+        "id": "support_email",
+        "label": "Support Email",
+        "default": ""
+      }
+    ]
+  },
+  {
+    "name": "Cart & Shipping",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "enable_cart_drawer",
+        "label": "Enable Frosted Glass Cart Drawer",
+        "default": true
+      },
+      {
+        "type": "number",
+        "id": "free_shipping_threshold",
+        "label": "Free Shipping Threshold (store currency units)",
+        "info": "Set to 0 to hide the free-shipping progress bar. Match your actual Shopify Shipping Profile.",
+        "default": 0
+      },
+      {
+        "type": "text",
+        "id": "shipping_summary",
+        "label": "Shipping Summary Note",
+        "default": "Standard delivery across Egypt calculated at checkout."
+      },
+      {
+        "type": "text",
+        "id": "exchange_summary",
+        "label": "Exchange / Return Summary Note",
+        "default": "See our Exchange & Return Policy page for eligibility and timeframes."
+      },
+      {
+        "type": "collection",
+        "id": "cart_recommendations_collection",
+        "label": "Cart Drawer Recommended Collection"
+      },
+      {
+        "type": "checkbox",
+        "id": "show_low_stock_only_when_tracked",
+        "label": "Show real low-stock message (only when Shopify tracks inventory)",
+        "default": true
+      },
+      {
+        "type": "range",
+        "id": "low_stock_threshold",
+        "label": "Real Low-Stock Threshold",
+        "min": 1,
+        "max": 10,
+        "step": 1,
+        "default": 5
+      }
+    ]
+  },
+  {
+    "name": "Egypt Checkout Notes",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "show_payment_methods_note",
+        "label": "Show configured payment info in cart/PDP",
+        "default": true
+      },
+      {
+        "type": "textarea",
+        "id": "payment_methods_note",
+        "label": "Payment Methods Note",
+        "info": "Only list payment methods actually enabled in Shopify Settings > Payments or approved checkout apps.",
+        "default": "Available payment methods are displayed securely at Shopify Checkout."
+      },
+      {
+        "type": "textarea",
+        "id": "deposit_policy_note",
+        "label": "Deposit Policy Note (leave blank if not active)",
+        "info": "Do not promise automated verification. Document manual/app-based 25% deposit confirmation accurately.",
+        "default": ""
+      }
+    ]
+  },
+  {
+    "name": "Features",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "enable_wishlist",
+        "label": "Enable Wishlist (stored on customer device)",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "enable_recently_viewed",
+        "label": "Enable Recently Viewed (stored on customer device)",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "enable_mobile_bottom_nav",
+        "label": "Enable Compact Mobile Bottom Navigation",
+        "default": true
+      }
+    ]
+  },
+  {
+    "name": "Size Guide Defaults",
+    "settings": [
+      {
+        "type": "text",
+        "id": "size_guide_title",
+        "label": "Size Guide Heading",
+        "default": "SIZE CHART"
+      },
+      {
+        "type": "textarea",
+        "id": "size_guide_fit_note",
+        "label": "Default Fit Description",
+        "info": "Displayed above the size chart table.",
+        "default": "Measurements are in centimeters. For the best fit, compare with a similar item."
+      },
+      {
+        "type": "textarea",
+        "id": "size_guide_rows",
+        "label": "Size Chart Rows (one per line: Size|Length cm|Width cm|Height cm)",
+        "info": "Format: Size|Length (cm)|Width (cm)|Height (cm)",
+        "default": "M|70|58|160–170\nL|72|60|170–180\nXL|72|62|180–185\nXXL|75|64|185–195"
+      },
+      {
+        "type": "checkbox",
+        "id": "enable_size_finder",
+        "label": "Enable Height / Weight Recommendation Tool",
+        "default": true
+      }
+    ]
+  }
+]

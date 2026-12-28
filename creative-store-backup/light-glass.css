@@ -1,0 +1,1159 @@
+/* ============================================================
+   CREATIVE® — LIGHT GLASS (Light Glassmorphism Sales Theme)
+   Airy frosted white glass, soft sky/slate atmospheric refraction,
+   deep ink typography (#0f172a), crisp conversion accents.
+   ============================================================ */
+
+:root {
+  --outer-bg: #eef2f9;
+  --shell-bg: #f6f8fc;
+  --main-bg: transparent;
+  --bp-bg: transparent;
+  --bp-bg-deep: #edf1f8;
+
+  /* Light Frosted Glass Surfaces */
+  --lg-glass: rgba(255, 255, 255, 0.72);
+  --lg-glass-strong: rgba(255, 255, 255, 0.88);
+  --lg-glass-soft: rgba(255, 255, 255, 0.56);
+  --card-bg: linear-gradient(165deg, rgba(255, 255, 255, 0.82) 0%, rgba(248, 250, 255, 0.68) 100%);
+  --card-bg-hover: linear-gradient(165deg, rgba(255, 255, 255, 0.94) 0%, rgba(244, 248, 255, 0.84) 100%);
+  --surface-soft: rgba(15, 23, 42, 0.035);
+  --surface-mid: rgba(15, 23, 42, 0.06);
+  --surface-strong: rgba(15, 23, 42, 0.1);
+
+  /* Specular Borders & Hairlines */
+  --border: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.18);
+  --border-outer: rgba(255, 255, 255, 0.85);
+  --bp-line: rgba(15, 23, 42, 0.09);
+  --bp-line-strong: rgba(15, 23, 42, 0.22);
+
+  /* High-Contrast Ink Hierarchy (WCAG AA+) */
+  --text-bright: #0f172a;
+  --text-muted: #475569;
+  --text-dim: #64748b;
+
+  /* Sales & Trust Accents */
+  --lg-ink: #0f172a;
+  --lg-blue: #1d4ed8;
+  --lg-blue-soft: rgba(29, 78, 216, 0.09);
+  --lg-rose: #be123c;
+  --lg-rose-soft: rgba(225, 29, 72, 0.09);
+  --lg-green: #047857;
+  --lg-green-soft: rgba(5, 150, 105, 0.1);
+  --bp-pink: #1d4ed8;
+  --bp-sale-pink: #be123c;
+  --bp-mint: #047857;
+
+  /* Soft Light Status Pills */
+  --pill-green-bg: rgba(5, 150, 105, 0.12);
+  --pill-green-fg: #065f46;
+  --pill-green-bd: rgba(5, 150, 105, 0.24);
+  --pill-red-bg: rgba(225, 29, 72, 0.1);
+  --pill-red-fg: #9f1239;
+  --pill-red-bd: rgba(225, 29, 72, 0.24);
+  --pill-amber-bg: rgba(217, 119, 6, 0.12);
+  --pill-amber-fg: #92400e;
+  --pill-amber-bd: rgba(217, 119, 6, 0.26);
+  --pill-slate-bg: rgba(29, 78, 216, 0.1);
+  --pill-slate-fg: #1e40af;
+  --pill-slate-bd: rgba(29, 78, 216, 0.22);
+
+  /* Specular Shadows */
+  --lg-shadow-sm: 0 6px 20px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --lg-shadow-md: 0 16px 42px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --lg-shadow-lg: 0 26px 64px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* ---------- Luminous Light Glass Atmosphere ---------- */
+html, body {
+  background: #f3f6fb;
+  color: var(--text-bright);
+  scrollbar-color: rgba(15, 23, 42, 0.18) transparent;
+}
+
+body {
+  padding: 0 !important;
+  background:
+    radial-gradient(ellipse 60% 45% at 10% 0%, rgba(186, 214, 255, 0.55), transparent 62%),
+    radial-gradient(ellipse 52% 42% at 92% 6%, rgba(216, 206, 255, 0.42), transparent 60%),
+    radial-gradient(ellipse 65% 50% at 50% 95%, rgba(210, 232, 255, 0.4), transparent 65%),
+    linear-gradient(180deg, #f8fafd 0%, #eef2f9 52%, #f4f7fc 100%) !important;
+  color: var(--text-bright);
+}
+
+body::before {
+  opacity: 0.015;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.18);
+}
+
+/* ---------- Top Announcement Bar (All Breakpoints) ---------- */
+.bp-announce-mobile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0.25rem 0.85rem;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.bp-announce-text {
+  color: var(--lg-blue);
+  letter-spacing: 0.1em;
+}
+
+/* ---------- Sticky Light Glass Header (Centered Wordmark) ---------- */
+.bp-header {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04), inset 0 -1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.bp-header-center {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  text-align: center;
+}
+
+.bp-wordmark-text {
+  font-style: normal;
+  font-weight: 800;
+  font-size: clamp(1.38rem, 2.6vw, 1.82rem);
+  letter-spacing: 0.16em;
+  color: var(--lg-ink);
+}
+
+.bp-icon-btn,
+.bp-bag-btn {
+  color: var(--lg-ink);
+}
+
+.bp-icon-btn:hover {
+  background: rgba(15, 23, 42, 0.06);
+}
+
+.bp-lang-btn {
+  color: var(--lg-ink);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.bp-lang-btn:hover {
+  color: var(--lg-blue);
+  border-color: var(--lg-blue);
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.bp-bag-badge {
+  background: var(--lg-ink);
+  color: #ffffff;
+  border: 1px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
+}
+
+/* ---------- Frosted Slide-Over Drawer ---------- */
+.sidebar-scrim {
+  background: rgba(15, 23, 42, 0.24);
+  backdrop-filter: blur(4px);
+}
+
+.bp-drawer {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border-inline-end: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: var(--lg-shadow-lg);
+}
+
+.bp-drawer-link {
+  color: var(--text-bright);
+}
+
+.bp-drawer-link:hover {
+  color: var(--lg-blue);
+}
+
+.bp-drawer-link.highlight {
+  color: var(--lg-blue);
+}
+
+.bp-mini-tag {
+  border-color: rgba(29, 78, 216, 0.28);
+  background: var(--lg-blue-soft);
+  color: var(--lg-blue);
+}
+
+.bp-mini-tag.muted {
+  border-color: rgba(15, 23, 42, 0.14);
+  background: rgba(15, 23, 42, 0.04);
+  color: var(--text-muted);
+}
+
+.bp-ig-row {
+  color: var(--lg-ink);
+}
+
+/* ---------- Light Glass Sales Hero ---------- */
+.cr-hero {
+  margin: clamp(0.75rem, 1.8vw, 1.35rem) clamp(0.75rem, 2vw, 1.85rem) 0;
+  padding: clamp(1.85rem, 4vw, 3.35rem) clamp(1.25rem, 3vw, 2.5rem);
+  border-radius: 26px;
+  background:
+    radial-gradient(65% 110% at 15% 0%, rgba(191, 219, 254, 0.52), transparent 62%),
+    radial-gradient(55% 95% at 88% 100%, rgba(221, 214, 254, 0.42), transparent 64%),
+    rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(26px) saturate(170%);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: var(--lg-shadow-md);
+}
+
+.cr-hero-glow {
+  background: radial-gradient(ellipse at center, rgba(59, 130, 246, 0.18), rgba(167, 139, 250, 0.12) 45%, transparent 72%);
+}
+
+.cr-hero-eyebrow {
+  color: var(--lg-blue);
+  letter-spacing: 0.14em;
+}
+
+.cr-hero-title {
+  color: var(--lg-ink);
+  text-wrap: balance;
+  font-size: clamp(2rem, 5.2vw, 3.4rem);
+  letter-spacing: -0.015em;
+}
+
+.cr-hero-offer {
+  color: var(--text-muted);
+  font-size: clamp(0.95rem, 2vw, 1.12rem);
+}
+
+.cr-hero-offer strong {
+  color: var(--lg-ink);
+  font-weight: 800;
+}
+
+.cr-hero-cta {
+  background: var(--lg-ink);
+  color: #ffffff;
+  border: 1px solid var(--lg-ink);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+  transition: transform 180ms var(--ease), background 200ms var(--ease), box-shadow 200ms var(--ease);
+}
+
+.cr-hero-cta:hover {
+  background: var(--lg-blue);
+  border-color: var(--lg-blue);
+  box-shadow: 0 12px 28px rgba(29, 78, 216, 0.28);
+  transform: translateY(-1px);
+}
+
+.cr-cta-pulse {
+  animation: lgCtaPulse 3s ease-in-out infinite;
+}
+
+@keyframes lgCtaPulse {
+  0%, 100% { box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18), 0 0 0 0 rgba(29, 78, 216, 0.22); }
+  50% { box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18), 0 0 0 10px rgba(29, 78, 216, 0); }
+}
+
+.cr-hero-wa {
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--lg-ink);
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.cr-hero-wa:hover {
+  background: #ffffff;
+  border-color: var(--lg-blue);
+  color: var(--lg-blue);
+}
+
+.cr-hero-badges {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+/* ---------- Conversion Offer & Trust Strip (Below Hero) ---------- */
+.lg-offer-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0.95rem clamp(0.75rem, 2vw, 1.85rem) 0.5rem;
+}
+
+.lg-offer-card {
+  padding: 0.9rem 1.05rem;
+  border-radius: 16px;
+  background: var(--lg-glass);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: var(--lg-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  text-align: start;
+  transition: transform 200ms var(--ease), border-color 200ms var(--ease);
+}
+
+.lg-offer-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(29, 78, 216, 0.25);
+}
+
+.lg-offer-card strong {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--lg-ink);
+}
+
+.lg-offer-card span {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.lg-offer-card.is-action {
+  cursor: pointer;
+}
+
+.lg-offer-card.is-highlight {
+  background: linear-gradient(145deg, rgba(239, 246, 255, 0.92), rgba(255, 255, 255, 0.84));
+  border-color: rgba(29, 78, 216, 0.22);
+}
+
+.lg-offer-card.is-highlight strong {
+  color: var(--lg-blue);
+}
+
+/* ---------- Light Glass Campaign Video Showcase ---------- */
+.lg-video-section {
+  margin: 1.15rem clamp(0.75rem, 2vw, 1.85rem) 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.lg-video-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.lg-video-eyebrow {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--lg-blue);
+  margin-bottom: 0.2rem;
+}
+
+.lg-video-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 3vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--lg-ink);
+  line-height: 1;
+}
+
+.lg-video-cta {
+  min-height: 40px;
+  padding: 0.45rem 1.15rem;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  background: var(--lg-glass-strong);
+  color: var(--lg-ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  box-shadow: var(--lg-shadow-sm);
+  transition: background 180ms var(--ease), color 180ms var(--ease), border-color 180ms var(--ease), transform 180ms var(--ease);
+}
+
+.lg-video-cta:hover {
+  background: var(--lg-ink);
+  border-color: var(--lg-ink);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.lg-video-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.65rem, 1.6vw, 1.2rem);
+}
+
+.lg-video-card {
+  position: relative;
+  border-radius: 24px;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  max-height: 70vh;
+  width: 100%;
+  background: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  box-shadow: var(--lg-shadow-md);
+}
+
+.lg-video-el {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lg-video-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(15, 23, 42, 0.06) 0%, transparent 32%, transparent 62%, rgba(15, 23, 42, 0.62) 100%);
+}
+
+.lg-video-controls {
+  position: absolute;
+  top: 0.85rem;
+  inset-inline-end: 0.85rem;
+  display: flex;
+  gap: 0.45rem;
+  z-index: 3;
+}
+
+.lg-vid-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  color: var(--lg-ink);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
+  transition: background 160ms var(--ease), transform 160ms var(--ease);
+}
+
+.lg-vid-btn:hover {
+  background: #ffffff;
+  transform: scale(1.05);
+}
+
+.lg-vid-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lg-vid-btn .ic-play,
+.lg-vid-btn .ic-sound {
+  display: none;
+}
+
+.lg-video-card.is-paused .lg-vid-btn .ic-pause { display: none; }
+.lg-video-card.is-paused .lg-vid-btn .ic-play { display: block; fill: currentColor; }
+.lg-video-card.is-unmuted .lg-vid-btn .ic-muted { display: none; }
+.lg-video-card.is-unmuted .lg-vid-btn .ic-sound { display: block; }
+
+.lg-video-overlay {
+  position: absolute;
+  inset-inline: 1rem;
+  bottom: 1rem;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  pointer-events: none;
+}
+
+.lg-video-tag {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.lg-video-overlay strong {
+  font-size: clamp(0.92rem, 1.8vw, 1.15rem);
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.01em;
+}
+
+/* ---------- Sticky Light Glass Toolbar & Category Pills ---------- */
+.bp-toolbar {
+  background: rgba(246, 248, 252, 0.78);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  margin-top: 0.6rem;
+}
+
+.bp-toolbar-row1 {
+  border-top: 1px solid var(--bp-line);
+  border-bottom: 1px solid var(--bp-line);
+}
+
+.bp-tb-action {
+  color: var(--lg-ink);
+}
+
+.bp-tb-action .plus {
+  color: var(--text-dim);
+}
+
+.bp-tb-action:hover {
+  color: var(--lg-blue);
+}
+
+.bp-tb-count {
+  color: var(--text-muted);
+}
+
+.bp-filter-panel {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(20px);
+}
+
+.bp-fp-chip {
+  border-color: rgba(15, 23, 42, 0.16);
+  color: var(--lg-ink);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.bp-fp-chip:hover {
+  border-color: var(--lg-blue);
+  color: var(--lg-blue);
+}
+
+.bp-fp-chip.active {
+  background: var(--lg-ink);
+  border-color: var(--lg-ink);
+  color: #ffffff;
+}
+
+.bp-fp-reset {
+  color: var(--lg-blue);
+}
+
+.bp-pills-row {
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.bp-pill {
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--lg-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+}
+
+.bp-pill:hover {
+  border-color: var(--lg-blue);
+  color: var(--lg-blue);
+  background: rgba(255, 255, 255, 0.96);
+}
+
+.bp-pill.active {
+  background: var(--lg-ink);
+  border-color: var(--lg-ink);
+  color: #ffffff;
+}
+
+.bp-pill.accent {
+  border-color: rgba(29, 78, 216, 0.35);
+  background: rgba(239, 246, 255, 0.88);
+  color: var(--lg-blue);
+}
+
+.bp-pill.accent:hover {
+  background: var(--lg-blue);
+  border-color: var(--lg-blue);
+  color: #ffffff;
+}
+
+/* ---------- Light Glass Product Cards & Conversion Tags ---------- */
+.bp-sec-title {
+  color: var(--lg-ink);
+}
+
+.bp-sec-count {
+  color: var(--text-muted);
+}
+
+.bp-grid {
+  gap: clamp(1rem, 1.8vw, 1.5rem);
+}
+
+.bp-card {
+  padding: 1rem 0.85rem 1.05rem;
+  border-radius: 22px;
+  background: var(--lg-glass);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: var(--lg-shadow-sm);
+  gap: 0.65rem;
+  transition: transform 240ms var(--ease), box-shadow 240ms var(--ease), border-color 240ms var(--ease), background 240ms var(--ease);
+}
+
+.bp-card:hover {
+  transform: translateY(-4px);
+  background: var(--lg-glass-strong);
+  border-color: rgba(29, 78, 216, 0.24);
+  box-shadow: var(--lg-shadow-md);
+}
+
+.bp-card-media {
+  width: 92%;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(241, 245, 252, 0.72), rgba(255, 255, 255, 0.45));
+  padding: 0.45rem;
+}
+
+.bp-card-media img {
+  filter: drop-shadow(0 12px 20px rgba(15, 23, 42, 0.16));
+}
+
+.bp-card-title {
+  color: var(--lg-ink);
+  font-weight: 700;
+}
+
+.bp-card:hover .bp-card-title {
+  color: var(--lg-blue);
+}
+
+.bp-card-price {
+  color: var(--lg-ink);
+}
+
+.bp-card-price .old {
+  color: var(--lg-rose);
+}
+
+.bp-soldout-pill {
+  background: rgba(15, 23, 42, 0.82);
+  color: #ffffff;
+}
+
+/* Honest Sales Metadata (unboxed quiet text lines) */
+.lg-card-urgency {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lg-rose);
+  letter-spacing: 0.01em;
+}
+
+.lg-card-savings {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lg-green);
+}
+
+.lg-card-cta {
+  margin-top: 0.25rem;
+  min-height: 36px;
+  padding: 0.35rem 1.15rem;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--lg-ink);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  transition: background 180ms var(--ease), color 180ms var(--ease), border-color 180ms var(--ease);
+}
+
+.bp-card:hover .lg-card-cta {
+  background: var(--lg-ink);
+  border-color: var(--lg-ink);
+  color: #ffffff;
+}
+
+.bp-card.sold-out .lg-card-cta {
+  opacity: 0.5;
+}
+
+/* ---------- Light Glass Full-Page Product Detail Page (PDP) ---------- */
+.pdp-shell {
+  background: transparent;
+}
+
+.pdp-stage {
+  background: var(--lg-glass);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 24px;
+  box-shadow: var(--lg-shadow-md);
+}
+
+.pdp-stage img {
+  filter: drop-shadow(0 16px 32px rgba(15, 23, 42, 0.14));
+}
+
+.pdp-stage-nav {
+  background: rgba(255, 255, 255, 0.86);
+  color: var(--lg-ink);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+}
+
+.pdp-dot {
+  background: rgba(15, 23, 42, 0.22);
+}
+
+.pdp-dot.active {
+  background: var(--lg-ink);
+}
+
+.pdp-thumb {
+  background: rgba(255, 255, 255, 0.66);
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+.pdp-thumb.active {
+  border-color: var(--lg-ink);
+  background: #ffffff;
+}
+
+.pdp-thumb-arrow,
+.pdp-back-btn,
+.pdp-title,
+.pdp-price,
+.pdp-label-line strong,
+.pdp-tab-btn.active {
+  color: var(--lg-ink);
+}
+
+.pdp-price-old {
+  color: var(--lg-rose);
+}
+
+.pdp-size-btn {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  color: var(--lg-ink);
+}
+
+.pdp-size-btn:hover:not(:disabled) {
+  border-color: var(--lg-ink);
+  background: #ffffff;
+}
+
+.pdp-size-btn.active {
+  background: var(--lg-ink);
+  border-color: var(--lg-ink);
+  color: #ffffff;
+}
+
+.pdp-cta-btn {
+  background: var(--lg-ink);
+  color: #ffffff;
+  border: 1px solid var(--lg-ink);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
+}
+
+.pdp-cta-btn:hover {
+  background: var(--lg-blue);
+  border-color: var(--lg-blue);
+}
+
+.pdp-wish-btn {
+  border-color: rgba(15, 23, 42, 0.18);
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--lg-ink);
+}
+
+.pdp-wish-btn:hover {
+  border-color: var(--lg-ink);
+  color: var(--lg-ink);
+}
+
+.pdp-wish-btn.saved {
+  color: var(--lg-rose);
+  border-color: var(--lg-rose);
+}
+
+.pdp-model-box {
+  background: var(--lg-glass);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: var(--lg-shadow-sm);
+}
+
+.pdp-tab-btn {
+  color: var(--text-muted);
+}
+
+.pdp-tab-btn:hover,
+.pdp-tab-btn.active {
+  color: var(--lg-ink);
+  border-bottom-color: var(--lg-ink);
+}
+
+.pdp-mint-badge {
+  background: var(--lg-green-soft);
+  color: var(--lg-green);
+  border-color: rgba(5, 150, 105, 0.22);
+}
+
+/* ---------- Light Glass Drawers, Modals, Inputs & Subviews ---------- */
+.drawer-panel,
+.modal-card {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: var(--lg-shadow-lg);
+  color: var(--lg-ink);
+}
+
+.modal-close {
+  color: var(--lg-ink);
+  border-color: rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.modal-close:hover {
+  color: var(--lg-blue);
+  border-color: var(--lg-blue);
+}
+
+.btn-primary {
+  background: var(--lg-ink);
+  color: #ffffff;
+  border-color: var(--lg-ink);
+}
+
+.btn-primary:hover {
+  background: var(--lg-blue);
+  border-color: var(--lg-blue);
+  color: #ffffff;
+}
+
+.btn-glass {
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--lg-ink);
+  border-color: rgba(15, 23, 42, 0.16);
+}
+
+.btn-glass:hover {
+  background: #ffffff;
+  color: var(--lg-blue);
+  border-color: var(--lg-blue);
+}
+
+.glass-input,
+.sort-select {
+  background: rgba(255, 255, 255, 0.86);
+  color: var(--lg-ink);
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+.glass-input:focus,
+.sort-select:focus {
+  border-color: var(--lg-blue);
+  background: #ffffff;
+}
+
+.glass-input option,
+.sort-select option {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.bundle-slot,
+.co-block,
+.dep-kpi,
+.studio-stage-card,
+.studio-rail > div {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(15, 23, 42, 0.09);
+  box-shadow: var(--lg-shadow-sm);
+}
+
+.bundle-slot.filled {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+.co-block-head strong,
+.dep-kpi strong,
+.tier-btn strong,
+.bp-item span,
+.pay-option strong,
+.pm-spec-box strong,
+.pm-price-row .cur,
+.breadcrumb strong,
+.size-table tr.hl {
+  color: var(--lg-ink);
+}
+
+.cart-row {
+  background: rgba(255, 255, 255, 0.74);
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+.qty-box button:hover {
+  color: var(--lg-ink);
+}
+
+/* ---------- Light Glass Footer ---------- */
+.bp-footer {
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.bp-footer-title,
+.bp-footer-form button,
+.bp-footer-socials a,
+.bp-footer-links button {
+  color: var(--lg-ink);
+}
+
+.bp-footer-form {
+  border-bottom-color: rgba(15, 23, 42, 0.48);
+}
+
+.bp-footer-form input {
+  color: var(--lg-ink);
+}
+
+.bp-footer-form input::placeholder {
+  color: var(--text-dim);
+}
+
+.bp-footer-socials a:hover {
+  color: var(--lg-blue);
+  background: var(--lg-blue-soft);
+}
+
+.bp-footer-links button:hover {
+  color: var(--lg-blue);
+}
+
+/* ---------- Light Glass Sticky Mobile Buy Bar ---------- */
+@media (max-width: 768px) {
+  .lg-offer-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  .mobile-buy-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border-top: 1px solid rgba(15, 23, 42, 0.1);
+    box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.08);
+  }
+
+  .mbb-btn {
+    background: rgba(255, 255, 255, 0.86);
+    color: var(--lg-ink);
+    border-color: rgba(15, 23, 42, 0.14);
+  }
+
+  .mbb-bag {
+    background: var(--lg-ink);
+    color: #ffffff;
+    border-color: var(--lg-ink);
+  }
+
+  .mbb-badge {
+    background: var(--lg-blue);
+    color: #ffffff;
+  }
+}
+
+@media (max-width: 860px) {
+  .bp-header {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
+  .bp-header-center {
+    display: flex !important;
+    justify-self: center;
+  }
+
+  .bp-wordmark-text {
+    font-size: 1.32rem;
+    letter-spacing: 0.14em;
+  }
+}
+
+@media (max-width: 600px) {
+  .lg-video-grid {
+    gap: 0.55rem;
+  }
+
+  .lg-video-card {
+    border-radius: 18px;
+    aspect-ratio: 9 / 15;
+  }
+
+  .lg-video-controls {
+    top: 0.55rem;
+    inset-inline-end: 0.55rem;
+    gap: 0.3rem;
+  }
+
+  .lg-vid-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .lg-video-overlay {
+    inset-inline: 0.65rem;
+    bottom: 0.7rem;
+  }
+
+  .lg-video-tag {
+    font-size: 0.56rem;
+  }
+
+  .lg-video-overlay strong {
+    font-size: 0.82rem;
+  }
+
+  .bp-grid {
+    gap: 0.7rem;
+  }
+
+  .bp-card {
+    padding: 0.7rem 0.55rem 0.85rem;
+    border-radius: 18px;
+  }
+
+  .lg-offer-card {
+    padding: 0.75rem 0.8rem;
+  }
+}
+
+/* ---------- Light Glass Subviews, Chips & Studio Controls ---------- */
+.view-title,
+.pdp-custom-color-link,
+.link-inline:hover,
+.pm-size-link:hover,
+.drawer-head h3,
+.modal-card h3,
+.studio-rail-head strong {
+  color: var(--lg-ink);
+}
+
+.size-chip {
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--lg-ink);
+  border-color: rgba(15, 23, 42, 0.16);
+}
+
+.size-chip:hover:not(:disabled) {
+  border-color: var(--lg-ink);
+  color: var(--lg-ink);
+  background: #ffffff;
+}
+
+.size-chip.active {
+  background: var(--lg-ink);
+  border-color: var(--lg-ink);
+  color: #ffffff;
+}
+
+.filter-pill {
+  color: var(--lg-ink);
+  border-color: rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.filter-pill:hover,
+.filter-pill.active {
+  color: #ffffff;
+  background: var(--lg-ink);
+  border-color: var(--lg-ink);
+}
+
+.angle-btn,
+.tool-tab {
+  color: var(--text-muted);
+}
+
+.angle-btn:hover,
+.angle-btn.active,
+.tool-tab.active {
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--lg-ink);
+  box-shadow: var(--lg-shadow-sm);
+}
+
+.wish-btn,
+.qv-btn,
+.pm-wish-btn {
+  color: var(--lg-ink);
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+.wish-btn:hover,
+.qv-btn:hover,
+.pm-wish-btn:hover {
+  color: #ffffff;
+  background: var(--lg-ink);
+  border-color: var(--lg-ink);
+}
+
+.wish-btn.saved,
+.pm-wish-btn.saved {
+  color: var(--lg-blue);
+  background: var(--lg-blue-soft);
+  border-color: rgba(29, 78, 216, 0.28);
+}
+
+.upload-drop {
+  background: rgba(255, 255, 255, 0.7);
+  border-color: rgba(15, 23, 42, 0.18);
+  color: var(--text-muted);
+}
+
+.btn-indigo {
+  background: var(--lg-blue);
+  border-color: var(--lg-blue);
+  color: #ffffff;
+}
+
+.btn-indigo:hover {
+  background: #1e40af;
+  border-color: #1e40af;
+  color: #ffffff;
+}
+
+.toast {
+  background: rgba(15, 23, 42, 0.92);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+

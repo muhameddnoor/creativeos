@@ -1,0 +1,193 @@
+import React, { useState } from 'react';
+import { Plus, Search, Eye, X, Printer } from 'lucide-react';
+import { useOms } from '../context/OmsContext';
+import { ORDER_STAGES, STAGE_LABELS } from '../lib/workflow';
+import { Order, OrderStage, PaymentMethod } from '../types/oms';
+import { WaybillModal } from '../components/WaybillModal';
+
+export const OrderManagement: React.FC = () => {
+  const { orders, lang, setSelectedOrderId, createManualOrder } = useOms();
+  const isAr = lang === 'ar';
+  const [query, setQuery] = useState('');
+  const [stageFilter, setStageFilter] = useState<string>('ALL');
+  const [showAdd, setShowAdd] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [waybillOrders, setWaybillOrders] = useState<Order[]>([]);
+
+  const [form, setForm] = useState({
+    customerName: '', phone: '', governorate: 'Cairo', area: '', street: '', building: '', apartment: '',
+    itemName: 'Melting Chrome Crewneck', sku: 'CR-01', color: 'Washed Black', size: 'L', qty: 1, unitPrice: 950,
+    paymentMethod: 'COD' as PaymentMethod,
+  });
+
+  const filtered = orders.filter((o) => {
+    const matchStage = stageFilter === 'ALL' || o.stage === stageFilter;
+    const q = query.trim().toLowerCase();
+    const matchQ = !q || `${o.orderNumber} ${o.customerName} ${o.phone} ${o.shippingAddress.governorate} ${o.shippingAddress.area}`.toLowerCase().includes(q);
+    return matchStage && matchQ;
+  });
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+  const toggleAll = () => {
+    if (selectedIds.length === filtered.length && filtered.length > 0) setSelectedIds([]);
+    else setSelectedIds(filtered.map((o) => o.id));
+  };
+
+  const submitManual = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await createManualOrder(form);
+    setShowAdd(false);
+    setForm({ ...form, customerName: '', phone: '', area: '', street: '', building: '', apartment: '' });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
+        <div className="relative min-w-[220px] flex-1">
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={isAr ? 'بحث برقم الطلب أو الاسم أو الموبايل أو المنطقة...' : 'Search order #, name, phone, area...'}
+            className="oms-input"
+            style={{ paddingInlineStart: '2.4rem' }}
+          />
+        </div>
+        <select value={stageFilter} onChange={(e) => setStageFilter(e.target.value)} className="oms-input w-auto min-w-[190px]">
+          <option value="ALL">{isAr ? 'كل المراحل (12)' : 'All Stages (12)'}</option>
+          {ORDER_STAGES.map((st: OrderStage) => (
+            <option key={st} value={st}>{isAr ? STAGE_LABELS[st].ar : STAGE_LABELS[st].en}</option>
+          ))}
+        </select>
+        {selectedIds.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setWaybillOrders(orders.filter((o) => selectedIds.includes(o.id)))}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+          >
+            <Printer className="h-4 w-4" />
+            {isAr ? `طباعة بوالص المحدد (${selectedIds.length})` : `Print Selected (${selectedIds.length})`}
+          </button>
+        )}
+        <button onClick={() => setShowAdd(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b0d10] px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800">
+          <Plus className="h-4 w-4" /> {isAr ? 'إضافة طلب يدوي' : 'New Manual Order'}
+        </button>
+      </div>
+
+      <div className="glass-card overflow-x-auto rounded-2xl">
+        <table className="w-full min-w-[880px] text-start text-sm">
+          <thead>
+            <tr className="border-b border-slate-200 text-start text-xs text-zinc-500">
+              <th className="w-10 px-4 py-3">
+                <input type="checkbox" checked={filtered.length > 0 && selectedIds.length === filtered.length} onChange={toggleAll} className="accent-[#0b0d10]" />
+              </th>
+              <th className="px-4 py-3 text-start">{isAr ? 'الطلب' : 'Order'}</th>
+              <th className="px-4 py-3 text-start">{isAr ? 'العميل' : 'Customer'}</th>
+              <th className="px-4 py-3 text-start">{isAr ? 'المحافظة / المنطقة' : 'Governorate / Area'}</th>
+              <th className="px-4 py-3 text-start">{isAr ? 'القطع' : 'Items'}</th>
+              <th className="px-4 py-3 text-start">{isAr ? 'المرحلة' : 'Stage'}</th>
+              <th className="px-4 py-3 text-start">{isAr ? 'الإجمالي / COD' : 'Total / COD'}</th>
+              <th className="px-4 py-3 text-start">{isAr ? 'إجراء' : 'Action'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((o) => {
+              const meta = STAGE_LABELS[o.stage];
+              const pcs = o.items.reduce((s, it) => s + it.qty, 0);
+              return (
+                <tr key={o.id} onClick={() => setSelectedOrderId(o.id)} className="cursor-pointer border-b border-slate-200/70 transition hover:bg-slate-50 last:border-none">
+                  <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                    <input type="checkbox" checked={selectedIds.includes(o.id)} onChange={() => toggleSelect(o.id)} className="accent-[#0b0d10]" />
+                  </td>
+                  <td className="px-4 py-3 font-mono font-semibold text-[#0b0d10]">
+                    {o.orderNumber}
+                    {o.isDemo && <span className="ms-1.5 rounded bg-amber-50 px-1.5 py-0.5 text-[9px] text-amber-800">DEMO</span>}
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="font-medium text-[#0b0d10]">{o.customerName}</div>
+                    <div className="font-mono text-[11px] text-zinc-500">{o.phone}</div>
+                  </td>
+                  <td className="px-4 py-3 text-xs text-zinc-700">
+                    <div>{o.shippingAddress.governorate}</div>
+                    <div className="text-[11px] text-zinc-500">{o.shippingAddress.area || '—'}</div>
+                  </td>
+                  <td className="px-4 py-3 text-xs text-zinc-700">
+                    <span className="font-mono font-bold text-[#0b0d10]">{pcs} pcs</span>
+                    <div className="max-w-[160px] truncate text-[11px] text-zinc-500">
+                      {o.items.map((it) => `${it.size}×${it.qty}`).join(', ')}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className={`rounded-full border px-2.5 py-0.5 text-[11px] whitespace-nowrap ${meta.color}`}>
+                      {isAr ? meta.ar : meta.en}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 font-mono text-xs text-[#0b0d10] whitespace-nowrap">
+                    <div className="font-semibold">LE {o.total.toLocaleString()}</div>
+                    <div className="text-[10px] text-zinc-500">{o.codAmount > 0 ? `COD: LE ${o.codAmount}` : 'PREPAID'}</div>
+                  </td>
+                  <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center gap-1.5">
+                      <button onClick={() => setWaybillOrders([o])} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2 py-1 text-xs text-zinc-800 hover:border-emerald-400/50 hover:text-emerald-800" title={isAr ? 'طباعة البوليصة' : 'Print Waybill'}>
+                        <Printer className="h-3.5 w-3.5" />
+                      </button>
+                      <button onClick={() => setSelectedOrderId(o.id)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs text-zinc-800 hover:border-[#0b0d10]/60">
+                        <Eye className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+            {!filtered.length && (
+              <tr><td colSpan={8} className="px-4 py-10 text-center text-zinc-500">{isAr ? 'لا توجد طلبات مطابقة.' : 'No matching orders.'}</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {waybillOrders.length > 0 && (
+        <WaybillModal orders={waybillOrders} isAr={isAr} onClose={() => setWaybillOrders([])} />
+      )}
+
+      {showAdd && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-md">
+          <form onSubmit={submitManual} className="glass-card w-full max-w-xl space-y-3 rounded-2xl p-6">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-[#0b0d10]">{isAr ? 'إضافة طلب يدوي جديد' : 'Create Manual Order'}</h3>
+              <button type="button" onClick={() => setShowAdd(false)} className="text-zinc-500 hover:text-[#0b0d10]"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input required className="oms-input" placeholder={isAr ? 'اسم العميل' : 'Customer Name'} value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} />
+              <input required className="oms-input" placeholder={isAr ? 'رقم الهاتف' : 'Phone'} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              <input className="oms-input" placeholder={isAr ? 'المحافظة' : 'Governorate'} value={form.governorate} onChange={(e) => setForm({ ...form, governorate: e.target.value })} />
+              <input className="oms-input" placeholder={isAr ? 'المنطقة' : 'Area'} value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} />
+              <input className="oms-input" placeholder={isAr ? 'الشارع' : 'Street'} value={form.street} onChange={(e) => setForm({ ...form, street: e.target.value })} />
+              <div className="grid grid-cols-2 gap-2">
+                <input className="oms-input" placeholder={isAr ? 'عمارة' : 'Bldg'} value={form.building} onChange={(e) => setForm({ ...form, building: e.target.value })} />
+                <input className="oms-input" placeholder={isAr ? 'شقة' : 'Apt'} value={form.apartment} onChange={(e) => setForm({ ...form, apartment: e.target.value })} />
+              </div>
+              <input required className="oms-input" placeholder="Product Name" value={form.itemName} onChange={(e) => setForm({ ...form, itemName: e.target.value })} />
+              <div className="grid grid-cols-2 gap-2">
+                <select className="oms-input" value={form.size} onChange={(e) => setForm({ ...form, size: e.target.value })}>
+                  {['M', 'L', 'XL', '2XL'].map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+                <select className="oms-input" value={form.paymentMethod} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value as PaymentMethod })}>
+                  <option value="COD">COD</option>
+                  <option value="INSTAPAY">InstaPay</option>
+                  <option value="VODAFONE_CASH">VF Cash</option>
+                  <option value="ONLINE">Online</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" className="w-full rounded-xl bg-[#0b0d10] py-2.5 text-sm font-semibold text-white hover:bg-zinc-800">
+              {isAr ? 'حفظ الطلب وإضافته للطابور' : 'Save Manual Order'}
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+};

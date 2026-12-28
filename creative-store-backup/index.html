@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CREATIVE® — Light Glass Streetwear Store</title>
+  <meta name="description" content="CREATIVE® (@creativestore_eg) — Independent Egyptian streetwear. Heavyweight 420 GSM boxy crewnecks in a clean Light Glass shopping experience. Est. 2022." />
+  <link rel="icon" type="image/png" href="assets/brand/logo-c.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" /></noscript>
+
+  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="light-glass.css?v=3" />
+</head>
+<body>
+  <div class="bp-shell" id="appShell">
+    <!-- Top Announcement Strip -->
+    <div class="bp-announce-mobile">
+      <span class="bp-announce-text" id="bpAnnounceMobile">FREE SHIPPING OVER LE 1,800</span>
+    </div>
+
+    <!-- ========== STICKY LIGHT GLASS HEADER ========== -->
+    <header class="bp-header" id="bpHeader">
+      <div class="bp-header-left">
+        <button type="button" class="bp-icon-btn bp-burger" id="mobileBurgerBtn" aria-label="Open menu">
+          <svg viewBox="0 0 24 24"><path d="M3 6.5h18M3 12h18M3 17.5h18"/></svg>
+        </button>
+      </div>
+
+      <div class="bp-header-center">
+        <a href="#overview" class="bp-wordmark" data-nav="overview" aria-label="CREATIVE Home">
+          <span class="bp-wordmark-text">CREATIVE</span>
+        </a>
+      </div>
+
+      <div class="bp-header-right">
+        <button type="button" class="bp-icon-btn" id="openSearchBtn" aria-label="Search crewnecks">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.8"/><path d="M19.8 19.8l-3.6-3.6"/></svg>
+        </button>
+        <button type="button" class="bp-bag-btn" id="topBagBtn" aria-label="Open bag">
+          <span class="bp-bag-label" data-i18n="bp_bag">BAG</span>
+          <svg class="bp-bag-icon" viewBox="0 0 24 24"><path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg>
+          <span class="bp-bag-badge" id="topBagCount">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ========== SLIDE-OVER NAVIGATION DRAWER ========== -->
+    <div class="sidebar-scrim" id="sidebarScrim"></div>
+    <aside class="bp-drawer" id="bpDrawer" aria-label="Store menu">
+      <div class="bp-drawer-head">
+        <a href="#overview" class="bp-wordmark" data-nav="overview">
+          <span class="bp-wordmark-text">CREATIVE</span>
+        </a>
+        <button type="button" class="bp-icon-btn" id="drawerCloseBtn" aria-label="Close menu">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="bp-drawer-meta" id="sideMeta">EST. 2022 · 58.6K+ IG · 420 GSM BOXY</div>
+
+      <nav class="bp-drawer-nav">
+        <div class="bp-drawer-group">
+          <span class="bp-drawer-label" data-i18n="grp_shop">SHOP</span>
+          <button type="button" class="bp-drawer-link" data-drawer-filter="all" data-i18n="bp_all_pieces">ALL CREWNECKS</button>
+          <button type="button" class="bp-drawer-link" data-drawer-filter="new" data-i18n="bp_new_in">NEW IN</button>
+          <button type="button" class="bp-drawer-link" data-drawer-filter="front-back" data-i18n="filt_fb">FRONT &amp; BACK</button>
+          <button type="button" class="bp-drawer-link" data-drawer-filter="graphic" data-i18n="filt_graphic">GRAPHIC</button>
+          <button type="button" class="bp-drawer-link" data-drawer-filter="minimal" data-i18n="filt_minimal">MINIMAL</button>
+          <button type="button" class="bp-drawer-link" data-drawer-filter="archive" data-i18n="filt_archive">ARCHIVE</button>
+        </div>
+
+        <div class="bp-drawer-group">
+          <span class="bp-drawer-label" data-i18n="grp_more">MORE &amp; INFO</span>
+          <button type="button" class="bp-drawer-link highlight" data-nav="bundle">
+            <span data-i18n="nav_bundle">BUNDLE DEALS</span>
+            <span class="bp-mini-tag muted">-350</span>
+          </button>
+          <button type="button" class="bp-drawer-link" data-nav="wishlist">
+            <span data-i18n="nav_saved">SAVED</span>
+            <span class="bp-mini-tag muted" id="sideWishCount">0</span>
+          </button>
+          <button type="button" class="bp-drawer-link" data-nav="fit" data-i18n="nav_fit">SIZE GUIDE &amp; CARE</button>
+          <button type="button" class="bp-drawer-link" data-nav="community" data-i18n="nav_community">58.6K CLUB</button>
+          <button type="button" class="bp-drawer-link" data-nav="support" data-i18n="nav_support">TRACK &amp; RETURNS</button>
+        </div>
+      </nav>
+
+      <div class="bp-drawer-foot">
+        <a href="https://www.instagram.com/creativestore_eg/?hl=ar" target="_blank" rel="noopener" class="bp-ig-row">
+          <span>@creativestore_eg ↗</span>
+        </a>
+        <div class="bp-foot-contact">INSTAPAY / VF CASH: 01027078745</div>
+      </div>
+    </aside>
+
+    <!-- Hidden compat nodes -->
+    <span id="sideCartCount" hidden>0</span>
+    <span id="bcCurrent" hidden>Drop Hub</span>
+    <span id="cdInline" hidden></span>
+
+    <!-- ========== MAIN WORKSPACE ========== -->
+    <main class="bp-main">
+      <!-- VIEW 1: BROKEN PLANET-STYLE HOMEPAGE -->
+      <section class="view-panel active" id="view-overview">
+        <!-- Above-the-Fold Sales Hero -->
+        <div class="cr-hero" id="crSalesHero">
+          <div class="cr-hero-glow" aria-hidden="true"></div>
+          <div class="cr-hero-inner">
+            <span class="cr-hero-eyebrow" id="crHeroEyebrow">UNLIMITED · 420 GSM BOXY</span>
+            <h1 class="cr-hero-title" id="crHeroTitle">Heavyweight Drops Built to Last</h1>
+            <p class="cr-hero-offer" id="crHeroOffer">Single <strong>LE 950</strong> · 2-Pack <strong>LE 1,750</strong> + Free Shipping</p>
+            <div class="cr-hero-actions">
+              <button type="button" class="cr-hero-cta cr-cta-pulse" id="crHeroShopBtn">Shop Now</button>
+              <button type="button" class="cr-hero-wa" data-nav="bundle">2-Pack Bundle</button>
+            </div>
+            <div class="cr-hero-badges" id="crHeroBadges">
+              <span class="cr-trust-badge">✓ <span id="crBadge1">100% Cotton</span></span>
+              <span class="cr-trust-badge">✓ <span id="crBadge2">Inspect on Delivery</span></span>
+              <span class="cr-trust-badge">✓ <span id="crBadge3">25% Deposit</span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Light Glass Conversion & Trust Strip -->
+        <div class="lg-offer-strip" id="lgOfferStrip">
+          <button type="button" class="lg-offer-card is-action is-highlight" data-nav="bundle">
+            <strong id="lgOff1Title">2-Pack Bundle · LE 1,750</strong>
+            <span id="lgOff1Sub">Save LE 150 automatically</span>
+          </button>
+          <div class="lg-offer-card">
+            <strong id="lgOff2Title">Free Egypt Shipping</strong>
+            <span id="lgOff2Sub">Orders over LE 1,800</span>
+          </div>
+          <div class="lg-offer-card">
+            <strong id="lgOff3Title">Inspect on Delivery</strong>
+            <span id="lgOff3Sub">Check fabric &amp; fit before paying</span>
+          </div>
+          <div class="lg-offer-card">
+            <strong id="lgOff4Title">10-Day Exchange</strong>
+            <span id="lgOff4Sub">Fast &amp; easy size exchange</span>
+          </div>
+        </div>
+
+        <!-- Campaign Lookbook Video Showcase -->
+        <section class="lg-video-section" aria-label="Campaign Videos">
+          <div class="lg-video-head">
+            <div>
+              <span class="lg-video-eyebrow">DROP IN MOTION</span>
+              <h2 class="lg-video-title">Seen On The Street</h2>
+            </div>
+            <button type="button" class="lg-video-cta" id="lgVideoShopBtn">Shop the Drop →</button>
+          </div>
+          <div class="lg-video-grid">
+            <article class="lg-video-card">
+              <video
+                class="lg-video-el"
+                src="/assets/aistudio/hf_20261020_142537_8f9127ba-791c-416e-8a23-3d57b2b4a2e4_5cde767e.mp4"
+                autoplay
+                muted
+                loop
+                playsinline
+                preload="metadata"
+              ></video>
+              <div class="lg-video-shade" aria-hidden="true"></div>
+              <div class="lg-video-controls">
+                <button type="button" class="lg-vid-btn" data-vid-play aria-label="Pause video" title="Pause / Play">
+                  <svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+                  <svg class="ic-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7V5z"/></svg>
+                </button>
+                <button type="button" class="lg-vid-btn" data-vid-mute aria-label="Unmute video" title="Sound">
+                  <svg class="ic-muted" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
+                  <svg class="ic-sound" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a9 9 0 010 14"/></svg>
+                </button>
+              </div>
+              <div class="lg-video-overlay">
+                <span class="lg-video-tag">LOOK 01 · 420 GSM</span>
+                <strong>White Boxy Graphic Drop</strong>
+              </div>
+            </article>
+
+            <article class="lg-video-card">
+              <video
+                class="lg-video-el"
+                src="/assets/aistudio/hf_20261226_195147_96aef9d1-e28b-4266-8bac-c38ec5b528fc_f44416a7.mp4"
+                autoplay
+                muted
+                loop
+                playsinline
+                preload="metadata"
+              ></video>
+              <div class="lg-video-shade" aria-hidden="true"></div>
+              <div class="lg-video-controls">
+                <button type="button" class="lg-vid-btn" data-vid-play aria-label="Pause video" title="Pause / Play">
+                  <svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+                  <svg class="ic-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7V5z"/></svg>
+                </button>
+                <button type="button" class="lg-vid-btn" data-vid-mute aria-label="Unmute video" title="Sound">
+                  <svg class="ic-muted" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
+                  <svg class="ic-sound" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a9 9 0 010 14"/></svg>
+                </button>
+              </div>
+              <div class="lg-video-overlay">
+                <span class="lg-video-tag">CAMPAIGN FILM · UNLIMITED</span>
+                <strong>CREATIVE® Back-Print Crewneck</strong>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Sticky 2-Row Filter & Category Toolbar -->
+        <div class="bp-toolbar">
+          <div class="bp-toolbar-row1">
+            <button type="button" class="bp-tb-action" id="bpFilterToggle">
+              <span data-i18n="bp_filter">FILTER</span>
+              <span class="plus">+</span>
+            </button>
+            <span class="bp-tb-count" id="bpCountLabel">17 PRODUCTS</span>
+            <div class="bp-sort-holder">
+              <label for="bpSortSelect" class="bp-tb-action">
+                <span data-i18n="bp_sort">SORT</span>
+                <span class="plus">+</span>
+              </label>
+              <select id="bpSortSelect" class="bp-sort-native" aria-label="Sort products">
+                <option value="featured" data-i18n="sort_featured">FEATURED</option>
+                <option value="new" data-i18n="sort_new">NEW IN</option>
+                <option value="low-stock" data-i18n="sort_low">LAST UNITS</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Collapsible Quick Filter Drawer (FILTER +) -->
+          <div class="bp-filter-panel" id="bpFilterPanel">
+            <div class="bp-fp-inner">
+              <div class="bp-fp-group">
+                <span class="bp-fp-lbl" data-i18n="bp_availability">AVAILABILITY</span>
+                <div class="bp-fp-chips">
+                  <button type="button" class="bp-fp-chip active" data-avail="all" data-i18n="filt_all">All</button>
+                  <button type="button" class="bp-fp-chip" data-avail="instock" data-i18n="in_stock">In Stock</button>
+                  <button type="button" class="bp-fp-chip" data-avail="low" data-i18n="low_stock">Low Stock</button>
+                </div>
+              </div>
+              <div class="bp-fp-group">
+                <span class="bp-fp-lbl" data-i18n="bp_size_lbl">SIZE</span>
+                <div class="bp-fp-chips">
+                  <button type="button" class="bp-fp-chip active" data-fsize="all" data-i18n="filt_all">All</button>
+                  <button type="button" class="bp-fp-chip" data-fsize="S">S</button>
+                  <button type="button" class="bp-fp-chip" data-fsize="M">M</button>
+                  <button type="button" class="bp-fp-chip" data-fsize="L">L</button>
+                  <button type="button" class="bp-fp-chip" data-fsize="XL">XL</button>
+                  <button type="button" class="bp-fp-chip" data-fsize="XXL">XXL</button>
+                </div>
+              </div>
+              <button type="button" class="bp-fp-reset" id="bpFilterReset" data-i18n="bp_reset">RESET</button>
+            </div>
+          </div>
+
+          <!-- Row 2: Horizontal Scrollable Category Pills -->
+          <div class="bp-pills-row" id="bpPillsRow">
+            <button type="button" class="bp-pill active" data-filter="all" data-i18n="filt_all">ALL</button>
+            <button type="button" class="bp-pill" data-filter="new" data-i18n="bp_new_in">NEW IN</button>
+            <button type="button" class="bp-pill" data-filter="front-back" data-i18n="filt_fb">FRONT &amp; BACK</button>
+            <button type="button" class="bp-pill" data-filter="graphic" data-i18n="filt_graphic">GRAPHIC</button>
+            <button type="button" class="bp-pill" data-filter="minimal" data-i18n="filt_minimal">MINIMAL</button>
+            <button type="button" class="bp-pill" data-nav="bundle" data-i18n="btn_pack_bp">2-PACK · 1,750</button>
+            <button type="button" class="bp-pill" data-filter="archive" data-i18n="filt_archive">ARCHIVE</button>
+          </div>
+        </div>
+
+        <!-- Borderless Floating Garment Sections (Exact Broken Planet Style!) -->
+        <div class="bp-sections-wrap" id="bpCatalogSections"></div>
+
+        <!-- Centered Broken Planet Footer -->
+        <footer class="bp-footer">
+          <h2 class="bp-footer-title" data-i18n="bp_stay_title">STAY IN THE KNOW</h2>
+          <p class="bp-footer-sub" data-i18n="bp_stay_sub">GET 24H EARLY ACCESS TO RESTOCKS &amp; LIMITED CREWNECK DROPS.</p>
+          <form class="bp-footer-form" id="footerWaitlistForm">
+            <input type="text" id="footerWaitlistInput" required placeholder="ENTER EMAIL OR WHATSAPP" data-i18n-ph="bp_email_ph" />
+            <button type="submit" aria-label="Subscribe">→</button>
+          </form>
+          <span class="bp-footer-msg" id="footerWaitlistMsg"></span>
+          <p class="bp-footer-legal" data-i18n="bp_legal">NO SPAM. ONLY DROPS, RESTOCKS &amp; EARLY LINKS.</p>
+          <div class="bp-footer-socials">
+            <a href="https://www.instagram.com/creativestore_eg/?hl=ar" target="_blank" rel="noopener" aria-label="Instagram">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg>
+            </a>
+          </div>
+          <div class="bp-footer-links">
+            <button type="button" data-nav="bundle" data-i18n="nav_bundle">BUNDLE DEALS</button>
+            <button type="button" data-nav="fit" data-i18n="bp_size_guide">SIZE GUIDE</button>
+            <button type="button" data-nav="support" data-i18n="nav_support">TRACK &amp; RETURNS</button>
+          </div>
+          <div class="bp-footer-copy">© 2026 CREATIVE® · @CREATIVESTORE_EG · EST. 2022</div>
+        </footer>
+      </section>
+
+      <!-- VIEW 2: FULL-PAGE BROKEN PLANET PRODUCT DETAIL PAGE (PDP) -->
+      <section class="view-panel" id="view-product">
+        <div id="bpProductRoot"></div>
+      </section>
+
+        <!-- VIEW 3: BUNDLE BUILDER -->
+        <section class="view-panel bp-subview" id="view-bundle">
+          <div class="view-hero-head">
+            <div>
+              <div class="live-meta"><span class="live-dot"></span><span data-i18n="bun_meta">Auto-discount applied in bag</span></div>
+              <h2 class="view-title" id="bunTitle">Build Your <span class="muted">Pack</span></h2>
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="panel-card">
+              <div class="bundle-tiers">
+                <button type="button" class="tier-btn active" data-tier="2">
+                  <strong data-i18n="tier2_t">2 Crewnecks Pack</strong>
+                  <span data-i18n="tier2_s">LE 1,750 · Save LE 150</span>
+                </button>
+                <button type="button" class="tier-btn" data-tier="3">
+                  <strong data-i18n="tier3_t">3 Crewnecks Pack</strong>
+                  <span data-i18n="tier3_s">LE 2,500 · Save LE 350 + Free Ship</span>
+                </button>
+              </div>
+              <div class="bundle-picker" id="bundlePickerGrid"></div>
+            </div>
+
+            <div class="panel-card" style="display:flex;flex-direction:column;gap:1rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong data-i18n="bundle_selected">Pack Slots</strong>
+                <span class="status-pill slate" id="bundleCountPill">0 / 2</span>
+              </div>
+              <div id="bundleSlots" style="display:flex;flex-direction:column;gap:0.6rem;"></div>
+              <div class="totals-box">
+                <div class="total-row"><span data-i18n="lbl_regular">Regular value</span><span id="bunRegular">LE 0</span></div>
+                <div class="total-row"><span data-i18n="lbl_savings">Bundle savings</span><span id="bunSave" style="color:var(--pill-green-fg);">- LE 0</span></div>
+                <div class="total-row grand"><span data-i18n="lbl_pack_total">Pack Total</span><span id="bunFinal">LE 0</span></div>
+              </div>
+              <button type="button" class="btn btn-primary btn-full" id="addBundleBtn" disabled>Select 2 More</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: SAVED / WISHLIST -->
+        <section class="view-panel bp-subview" id="view-wishlist">
+          <div class="view-hero-head">
+            <div>
+              <div class="live-meta"><span class="live-dot"></span><span data-i18n="wish_meta">Saved locally on this device · No login needed</span></div>
+              <h2 class="view-title" id="wishTitle">Saved <span class="muted">Crewnecks</span></h2>
+            </div>
+          </div>
+          <div class="catalog-grid" id="wishlistGrid"></div>
+        </section>
+
+        <!-- VIEW 5: FIT & CARE -->
+        <section class="view-panel bp-subview" id="view-fit">
+          <div class="view-hero-head">
+            <div>
+              <div class="live-meta"><span class="live-dot"></span><span data-i18n="fit_meta">Boxy dropped-shoulder sizing</span></div>
+              <h2 class="view-title" id="fitTitle">Size Chart <span class="muted">&amp; Care</span></h2>
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="panel-card" style="display:flex;flex-direction:column;gap:1.1rem;">
+              <strong data-i18n="fit_calc_title">Interactive Size Finder</strong>
+              <div class="form-grid">
+                <div class="field">
+                  <div style="display:flex;justify-content:space-between;font-size:0.8rem;"><span style="color:var(--text-muted);" data-i18n="lbl_height">Height</span><strong id="heightVal" style="font-family:var(--font-mono);">176 cm</strong></div>
+                  <input type="range" id="heightRange" min="150" max="200" value="176" />
+                </div>
+                <div class="field">
+                  <div style="display:flex;justify-content:space-between;font-size:0.8rem;"><span style="color:var(--text-muted);" data-i18n="lbl_weight">Weight</span><strong id="weightVal" style="font-family:var(--font-mono);">74 kg</strong></div>
+                  <input type="range" id="weightRange" min="45" max="120" value="74" />
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:0.9rem 1.05rem;border-radius:14px;background:var(--pill-slate-bg);border:1px solid var(--pill-slate-bd);">
+                <div>
+                  <span style="display:block;font-size:0.68rem;color:var(--pill-slate-fg);" data-i18n="lbl_rec_size">RECOMMENDED FIT</span>
+                  <span style="font-size:0.82rem;color:var(--text-bright);" id="calcNote">Boxy fit matched for 176 cm / 74 kg</span>
+                </div>
+                <strong style="font-size:1.7rem;font-family:var(--font-mono);color:var(--text-bright);" id="calcSize">M</strong>
+              </div>
+              <div style="overflow-x:auto;">
+                <table class="size-table">
+                  <thead><tr><th data-i18n="th_size">Size</th><th data-i18n="th_chest">Chest (cm)</th><th data-i18n="th_length">Length (cm)</th><th data-i18n="th_shoulder">Shoulder</th><th data-i18n="th_sleeve">Sleeve</th></tr></thead>
+                  <tbody id="sizeTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel-card" style="display:flex;flex-direction:column;gap:0.95rem;">
+              <strong data-i18n="care_title">Care Instructions</strong>
+              <p style="font-size:0.84rem;color:var(--text-muted);" data-i18n="care_sub">Keep the washed-black fleece deep and puff/screen graphics crisp.</p>
+              <div style="display:flex;flex-direction:column;gap:0.75rem;">
+                <div class="bundle-slot filled"><span class="status-pill slate">01</span><div><strong style="font-size:0.86rem;" data-i18n="care1_t">Wash Cold Inside-Out (30°C)</strong><span style="display:block;font-size:0.76rem;color:var(--text-muted);" data-i18n="care1_p">Protect chrome, puff, and sleeve ink.</span></div></div>
+                <div class="bundle-slot filled"><span class="status-pill slate">02</span><div><strong style="font-size:0.86rem;" data-i18n="care2_t">No Tumble Dry / No Bleach</strong><span style="display:block;font-size:0.76rem;color:var(--text-muted);" data-i18n="care2_p">Air dry flat in shade to keep the boxy drape.</span></div></div>
+                <div class="bundle-slot filled"><span class="status-pill slate">03</span><div><strong style="font-size:0.86rem;" data-i18n="care3_t">Iron On Reverse Only</strong><span style="display:block;font-size:0.76rem;color:var(--text-muted);" data-i18n="care3_p">Never place direct heat on graphic prints.</span></div></div>
+                <div class="bundle-slot filled"><span class="status-pill slate">04</span><div><strong style="font-size:0.86rem;" data-i18n="care4_t">Wash With Dark Colors</strong><span style="display:block;font-size:0.76rem;color:var(--text-muted);" data-i18n="care4_p">Use mild liquid detergent to hold charcoal tone.</span></div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: COMMUNITY & VIP -->
+        <section class="view-panel bp-subview" id="view-community">
+          <div class="view-hero-head">
+            <div>
+              <div class="live-meta"><span class="live-dot"></span><span data-i18n="com_meta">@creativestore_eg · Verified Buyer Feedback</span></div>
+              <h2 class="view-title" id="comTitle">58.6K+ <span class="muted">Community</span></h2>
+            </div>
+            <a href="https://www.instagram.com/creativestore_eg/?hl=ar" target="_blank" rel="noopener" class="btn btn-primary btn-sm" data-i18n="btn_follow_ig">Follow On Instagram →</a>
+          </div>
+          <div class="reviews-grid" id="reviewsGrid"></div>
+          <div class="panel-card" style="display:flex;align-items:center;justify-content:space-between;gap:1.25rem;flex-wrap:wrap;">
+            <div>
+              <strong style="font-size:1.05rem;display:block;" data-i18n="vip_title">Enter Drops 24h Early</strong>
+              <span style="font-size:0.84rem;color:var(--text-muted);" data-i18n="vip_desc">No spam — only restocks, limited runs, and early links before Instagram.</span>
+            </div>
+            <form id="waitlistForm" style="display:flex;gap:0.55rem;flex:1;min-width:260px;max-width:460px;">
+              <input type="text" class="glass-input" id="waitlistInput" required placeholder="Email or WhatsApp number..." data-i18n-ph="vip_ph" />
+              <button type="submit" class="btn btn-primary" data-i18n="vip_btn">Join</button>
+            </form>
+            <span id="waitlistMsg" style="font-size:0.78rem;color:var(--pill-green-fg);width:100%;"></span>
+          </div>
+        </section>
+
+        <!-- VIEW 7: TRACK & RETURNS -->
+        <section class="view-panel bp-subview" id="view-support">
+          <div class="view-hero-head">
+            <div>
+              <div class="live-meta"><span class="live-dot"></span><span data-i18n="sup_meta">2–4 day Egypt shipping · 10-day exchange · 2-day refund</span></div>
+              <h2 class="view-title" id="supTitle">Track <span class="muted">&amp; Returns</span></h2>
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="panel-card" style="display:flex;flex-direction:column;gap:0.9rem;">
+              <strong data-i18n="track_title">Track Your Order</strong>
+              <p style="font-size:0.82rem;color:var(--text-muted);" data-i18n="track_desc">Enter your order code (try CR-2026 or the code from your checkout receipt).</p>
+              <form id="trackForm" style="display:flex;gap:0.55rem;">
+                <input type="text" class="glass-input" id="trackInput" placeholder="CR-XXXX" required />
+                <button type="submit" class="btn btn-primary" data-i18n="btn_check">Check</button>
+              </form>
+              <div id="trackResult"></div>
+            </div>
+
+            <div class="panel-card" id="returnCard" style="display:flex;flex-direction:column;gap:0.8rem;">
+              <strong data-i18n="ret_title">Exchange / Return Request</strong>
+              <form id="returnForm" style="display:flex;flex-direction:column;gap:0.72rem;">
+                <div class="form-grid">
+                  <div class="field"><label data-i18n="lbl_order_id">Order Code</label><input type="text" class="glass-input" placeholder="CR-XXXX" required /></div>
+                  <div class="field"><label data-i18n="lbl_phone">Phone / WhatsApp</label><input type="tel" class="glass-input" placeholder="010XXXXXXXX" required /></div>
+                </div>
+                <div class="field">
+                  <label data-i18n="lbl_req_type">Request Type</label>
+                  <select class="glass-input">
+                    <option data-i18n="opt_swap">Size Exchange</option>
+                    <option data-i18n="opt_refund">Refund</option>
+                    <option data-i18n="opt_defect">Damaged / Wrong Item</option>
+                  </select>
+                </div>
+                <div class="field"><label data-i18n="lbl_notes">Details</label><textarea class="glass-input" rows="2" placeholder="New size or issue..."></textarea></div>
+                <button type="submit" class="btn btn-primary btn-full" data-i18n="btn_submit_req">Submit Request</button>
+              </form>
+            </div>
+          </div>
+        </section>
+    </main>
+  </div>
+
+  <!-- ========== SLIDE-OVER CART DRAWER ========== -->
+  <div class="overlay-root" id="cartDrawer" aria-hidden="true">
+    <div class="overlay-backdrop" data-close="cartDrawer"></div>
+    <aside class="drawer-panel">
+      <div class="drawer-head">
+        <strong data-i18n="cart_title">Your Bag</strong>
+        <button type="button" class="modal-close" style="position:static;" data-close="cartDrawer" aria-label="Close bag">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="ship-bar">
+        <span id="shipBarText">Add LE 1,800 for Free Shipping</span>
+        <div class="progress-track"><div class="progress-fill" id="shipBarFill"></div></div>
+      </div>
+      <div class="drawer-body" id="cartBody"></div>
+      <div class="drawer-foot">
+        <div class="totals-box" style="border-top:none;padding-top:0;">
+          <div class="total-row"><span data-i18n="lbl_subtotal">Subtotal</span><span id="cartSub">LE 0</span></div>
+          <div class="total-row" id="cartDiscRow" style="display:none;"><span data-i18n="lbl_bundle_disc">Bundle Discount</span><span id="cartDisc" style="color:var(--pill-green-fg);">- LE 0</span></div>
+          <div class="total-row grand"><span data-i18n="lbl_total">Total</span><span id="cartTotal">LE 0</span></div>
+        </div>
+        <button type="button" class="btn btn-primary btn-full" id="checkoutBtn" disabled data-i18n="btn_checkout">Proceed To Checkout</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ========== PRODUCT DETAIL MODAL ========== -->
+  <div class="overlay-root" id="productModal" aria-hidden="true">
+    <div class="overlay-backdrop" data-close="productModal"></div>
+    <div class="modal-wrap">
+      <div class="modal-card">
+        <button type="button" class="modal-close" data-close="productModal" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <div id="productModalBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SEARCH MODAL ========== -->
+  <div class="overlay-root" id="searchModal" aria-hidden="true">
+    <div class="overlay-backdrop" data-close="searchModal"></div>
+    <div class="modal-wrap">
+      <div class="modal-card narrow">
+        <button type="button" class="modal-close" data-close="searchModal" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <div style="padding:1.4rem;display:flex;flex-direction:column;gap:0.85rem;">
+          <strong data-i18n="search_title">Search Crewnecks</strong>
+          <input type="text" class="glass-input" id="searchInput" placeholder="Chrome, Army, Self Destruction, 7.86..." />
+          <div id="searchResults" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.6rem;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== CHECKOUT MODAL ========== -->
+  <div class="overlay-root" id="checkoutModal" aria-hidden="true">
+    <div class="overlay-backdrop" data-close="checkoutModal"></div>
+    <div class="modal-wrap">
+      <div class="modal-card checkout-wide">
+        <button type="button" class="modal-close" data-close="checkoutModal" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <div id="checkoutBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SIZE GUIDE MODAL (Broken Planet PDP trigger) ========== -->
+  <div class="overlay-root" id="sizeGuideModal" aria-hidden="true">
+    <div class="overlay-backdrop" data-close="sizeGuideModal"></div>
+    <div class="modal-wrap">
+      <div class="modal-card narrow" style="max-width:600px;">
+        <button type="button" class="modal-close" data-close="sizeGuideModal" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <div style="padding:1.5rem;display:flex;flex-direction:column;gap:1rem;">
+          <div>
+            <span style="font-family:var(--font-mono);font-size:0.64rem;color:var(--text-dim);letter-spacing:0.08em;">CREATIVE® · 420 GSM BOXY OVERSIZED</span>
+            <h3 style="font-family:var(--font-display);font-size:1.7rem;letter-spacing:0.02em;text-transform:uppercase;margin-top:0.15rem;" data-i18n="bp_size_guide">SIZE GUIDE</h3>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="size-table">
+              <thead>
+                <tr>
+                  <th data-i18n="th_size">Size</th>
+                  <th data-i18n="th_chest">Chest (cm)</th>
+                  <th data-i18n="th_length">Length (cm)</th>
+                  <th data-i18n="th_shoulder">Shoulder</th>
+                  <th data-i18n="th_sleeve">Sleeve</th>
+                </tr>
+              </thead>
+              <tbody id="sgModalBody"></tbody>
+            </table>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:0.85rem;">
+            <span style="font-size:0.76rem;color:var(--text-muted);" id="sgHint">Boxy drop-shoulder cut. Size down for a closer fit.</span>
+            <button type="button" class="btn btn-glass btn-sm" id="sgOpenCalcBtn" data-i18n="fit_calc_title">Interactive Size Finder</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Bottom Mobile Buy Bar (<=768px) -->
+  <nav class="mobile-buy-bar" id="mobileBuyBar" aria-label="Quick shop actions">
+    <button type="button" class="mbb-btn mbb-shop" id="mobileShopBtn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span id="mobileShopLbl">Shop</span>
+    </button>
+    <button type="button" class="mbb-btn mbb-bag" id="mobileBagBtn">
+      <span class="mbb-bag-wrap">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg>
+        <span class="mbb-badge" id="mobileBagCount">0</span>
+      </span>
+      <span id="mobileBagLbl">Bag</span>
+    </button>
+  </nav>
+
+  <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+  <script src="products.js?v=4"></script>
+  <script type="module" src="orders-api.js?v=1"></script>
+  <script src="app.js?v=6"></script>
+</body>
+</html>

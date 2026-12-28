@@ -1,0 +1,512 @@
+import express from 'express';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const PORT = Number(process.env.PORT || 3000);
+const HOST = '0.0.0.0';
+
+const STORE_DIR = path.join(__dirname, 'creative-store');
+const ADMIN_DIR = path.join(STORE_DIR, 'admin');
+
+const DEFAULT_MUSE_BASE_URL = 'https://api.meta.ai/v1';
+const DEFAULT_MUSE_MODEL = 'muse-spark-1.3';
+const ALLOWED_MUSE_HOSTS = new Set(['api.meta.ai', 'api.llama.com', 'openrouter.ai', 'api.openai.com']);
+
+const app = express();
+app.use(express.json({ limit: '512kb' }));
+
+function isPrivateHostname(hostname) {
+  const h = hostname.toLowerCase();
+  if (h === 'localhost' || h === '::1' || h.endsWith('.local') || h.endsWith('.internal')) return true;
+  if (/^127\./.test(h) || /^10\./.test(h) || /^169\.254\./.test(h) || /^192\.168\./.test(h)) return true;
+  if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(h)) return true;
+  return false;
+}
+
+function getSafeMuseBaseUrl() {
+  const raw = (process.env.MUSE_AI_BASE_URL || DEFAULT_MUSE_BASE_URL).trim().replace(/\/+$/, '');
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'https:') return null;
+    if (isPrivateHostname(parsed.hostname)) return null;
+    if (!ALLOWED_MUSE_HOSTS.has(parsed.hostname.toLowerCase())) return null;
+    return parsed.toString().replace(/\/+$/, '');
+  } catch {
+    return null;
+  }
+}
+
+function getMuseConfig() {
+  const apiKey = (process.env.META_MODEL_API_KEY || process.env.MUSE_AI_API_KEY || '').trim();
+  const baseUrl = getSafeMuseBaseUrl();
+  const model = (process.env.MUSE_AI_MODEL || DEFAULT_MUSE_MODEL).trim();
+  return {
+    apiKey,
+    baseUrl,
+    model,
+    configured: Boolean(apiKey && baseUrl),
+  };
+}
+
+function verifySameOrigin(req, res, next) {
+  const origin = req.headers.origin;
+  if (!origin) return next();
+  try {
+    const originHost = new URL(origin).host.toLowerCase();
+    const expectedHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
+    if (expectedHost && originHost === expectedHost) return next();
+  } catch {
+    // fall through to 403
+  }
+  return res.status(403).json({ error: 'Cross-origin request rejected.' });
+}
+
+function buildBriefingReply(snapshot, userPrompt, lang) {
+  const isAr = lang !== 'en';
+  const orders = Array.isArray(snapshot?.orders) ? snapshot.orders : [];
+  const products = Array.isArray(snapshot?.products) ? snapshot.products : [];
+  const recovery = Array.isArray(snapshot?.recovery) ? snapshot.recovery : [];
+
+  const unverified = orders.filter((o) => !o.addressVerified);
+  const codRisk = orders.filter((o) => o.paymentMethod === 'COD' && Number(o.total) >= 950 && Number(o.depositAmount) === 0);
+  const readyToShip = orders.filter((o) => o.stage === '08_READY_TO_PACK' || o.stage === '09_READY_TO_SHIP');
+  const lowStock = products.filter((p) => {
+    const t = Number(p.totalStock || 0);
+    return t > 0 && t <= 6;
+  });
+  const outOfStock = products.filter((p) => Number(p.totalStock || 0) === 0);
+  const openRec = recovery.filter((r) => r.status === 'OPEN');
+  const totalRev = orders.reduce((s, o) => s + (Number(o.total) || 0), 0);
+
+  const actions = [];
+
+  // Smart intent: price change request e.g. "سعر Violet Scream 820" or "price ... 850"
+  const priceMatch = String(userPrompt || '').match(/(\d{3,5})/);
+  const lowerPrompt = String(userPrompt || '').toLowerCase();
+  const wantsPriceChange =
+    priceMatch &&
+    (lowerPrompt.includes('سعر') || lowerPrompt.includes('price') || lowerPrompt.includes('خلي') || lowerPrompt.includes('set'));
+
+  if (wantsPriceChange) {
+    const newPrice = Number(priceMatch[1]);
+    if (newPrice >= 100 && newPrice <= 50000) {
+      const matchedProd = products.find(
+        (p) =>
+          (p.nameEn && lowerPrompt.includes(String(p.nameEn).toLowerCase())) ||
+          (p.sku && lowerPrompt.includes(String(p.sku).toLowerCase())) ||
+          (p.id && lowerPrompt.includes(String(p.id).toLowerCase()))
+      );
+      if (matchedProd) {
+        actions.push({
+          type: 'UPDATE_PRODUCT_PRICE',
+          label: isAr
+            ? `تعديل سعر ${matchedProd.nameEn} إلى ${newPrice} ج.م`
+            : `Update ${matchedProd.nameEn} price to LE ${newPrice}`,
+          reason: isAr
+            ? 'بناءً على أمرك المباشر — ينتظر موافقتك للتنفيذ والمزامنة مع المتجر.'
+            : 'Based on your command — awaiting approval to sync to storefront.',
+          payload: { productId: matchedProd.id, price: newPrice },
+        });
+      }
+    }
+  }
+
+  for (const o of codRisk.slice(0, 2)) {
+    actions.push({
+      type: 'FLAG_EXTRA_STATUS',
+      label: isAr ? `طلب مقدم 25% للطلب ${o.orderNumber}` : `Flag deposit pending for ${o.orderNumber}`,
+      reason: isAr
+        ? `طلب COD بقيمة ${o.total} ج.م بدون مقدم (LE ${Math.round(Number(o.total) * 0.25)} مقترح).`
+        : `COD order worth LE ${o.total} has 0 deposit (suggest LE ${Math.round(Number(o.total) * 0.25)}).`,
+      payload: { orderId: o.id, status: 'DEPOSIT_PENDING' },
+    });
+  }
+
+  for (const r of openRec.slice(0, 2)) {
+    actions.push({
+      type: 'UPDATE_RECOVERY_STATUS',
+      label: isAr ? `تحديث متابعة ${r.orderNumber} إلى Replied` : `Mark recovery ${r.orderNumber} as Replied`,
+      reason: isAr ? `مهمة إعادة توصيل مفتوحة للعميل ${r.customerName}.` : `Open delivery recovery for ${r.customerName}.`,
+      payload: { taskId: r.id, status: 'REPLIED', note: 'Reviewed by Muse AI Manager' },
+    });
+  }
+
+  for (const o of readyToShip.slice(0, 2)) {
+    actions.push({
+      type: 'DISPATCH_ENJAD',
+      label: isAr ? `تجهيز شحن Enjad للطلب ${o.orderNumber}` : `Queue Enjad shipment for ${o.orderNumber}`,
+      reason: isAr ? 'الطلب مكتمل الإنتاج وجاهز للشحن.' : 'Production complete and ready to ship.',
+      payload: { orderId: o.id },
+    });
+  }
+
+  const lines = isAr
+    ? [
+        `ملخص مدير العمليات (وضع المعاينة المحلية — اربط META_MODEL_API_KEY لتفعيل ذكاء Muse AI المباشر):`,
+        `• إجمالي الطلبات المعروضة: ${orders.length} (إيرادات متوقعة: ${totalRev.toLocaleString('en-US')} ج.م)`,
+        `• عناوين غير موثّقة تحتاج مراجعة قبل الإنتاج: ${unverified.length}`,
+        `• طلبات COD بدون مقدم 25%: ${codRisk.length}`,
+        `• طلبات جاهزة للتغليف/الشحن: ${readyToShip.length}`,
+        `• مهام استرداد توصيل مفتوحة: ${openRec.length}`,
+        `• منتجات منخفضة المخزون (≤6): ${lowStock.length} | نافدة: ${outOfStock.length}`,
+        actions.length
+          ? `اقترحت لك ${actions.length} إجراء جاهز للاعتماد بالأسفل — اضغط "اعتماد وتنفيذ" لأي إجراء تريده.`
+          : `الوضع مستقر حالياً ولا توجد إجراءات معلّقة.`,
+      ]
+    : [
+        `Operations Manager Briefing (local preview — add META_MODEL_API_KEY for live Muse AI reasoning):`,
+        `• Active orders: ${orders.length} (projected value: LE ${totalRev.toLocaleString('en-US')})`,
+        `• Unverified addresses blocking production: ${unverified.length}`,
+        `• COD orders without 25% deposit: ${codRisk.length}`,
+        `• Orders ready to pack/ship: ${readyToShip.length}`,
+        `• Open delivery recovery tasks: ${openRec.length}`,
+        `• Low stock products (≤6): ${lowStock.length} | Sold out: ${outOfStock.length}`,
+        actions.length
+          ? `Prepared ${actions.length} proposed actions below — click "Approve & Execute" on any action to apply.`
+          : `All clear — no pending escalations.`,
+      ];
+
+  return {
+    configured: false,
+    mode: 'LOCAL_PREVIEW',
+    model: 'local-manager-rules',
+    reply: lines.join('\n'),
+    proposedActions: actions,
+  };
+}
+
+function sanitizeProposedActions(rawActions) {
+  if (!Array.isArray(rawActions)) return [];
+  const allowedTypes = new Set([
+    'UPDATE_ORDER_STAGE',
+    'FLAG_EXTRA_STATUS',
+    'UPDATE_PRODUCT_PRICE',
+    'UPDATE_PRODUCT_STOCK',
+    'UPDATE_RECOVERY_STATUS',
+    'DISPATCH_ENJAD',
+  ]);
+  return rawActions
+    .slice(0, 8)
+    .filter((a) => a && typeof a === 'object' && allowedTypes.has(String(a.type)) && typeof a.label === 'string' && a.payload && typeof a.payload === 'object')
+    .map((a) => ({
+      type: String(a.type),
+      label: String(a.label).slice(0, 140),
+      reason: String(a.reason || '').slice(0, 240),
+      payload: a.payload,
+    }));
+}
+
+// Cache headers matching creative-store/_headers
+app.use((req, res, next) => {
+  const urlPath = req.path;
+  if (urlPath.startsWith('/assets/') || urlPath.startsWith('/admin/assets/')) {
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  } else if (urlPath === '/products.js' || urlPath === '/index.html' || urlPath === '/') {
+    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+  } else if (urlPath.endsWith('.css') || urlPath.endsWith('.js')) {
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+  }
+  next();
+});
+
+// ---- Muse AI Operations Manager Server Proxy ----
+app.get('/api/muse/status', (req, res) => {
+  const cfg = getMuseConfig();
+  return res.json({
+    configured: cfg.configured,
+    model: cfg.configured ? cfg.model : 'local-manager-rules',
+    envVars: ['META_MODEL_API_KEY', 'MUSE_AI_BASE_URL', 'MUSE_AI_MODEL'],
+    baseUrlValid: Boolean(cfg.baseUrl),
+  });
+});
+
+app.post('/api/muse/chat', verifySameOrigin, async (req, res) => {
+  const { messages, snapshot, lang } = req.body || {};
+  if (!Array.isArray(messages) || messages.length === 0) {
+    return res.status(400).json({ error: 'messages array is required.' });
+  }
+
+  const safeMessages = messages
+    .slice(-16)
+    .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+    .map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
+
+  if (!safeMessages.length) {
+    return res.status(400).json({ error: 'No valid messages supplied.' });
+  }
+
+  const lastUserMsg = [...safeMessages].reverse().find((m) => m.role === 'user')?.content || '';
+  const cfg = getMuseConfig();
+
+  if (!cfg.configured || !cfg.baseUrl) {
+    return res.json(buildBriefingReply(snapshot, lastUserMsg, lang));
+  }
+
+  const systemPrompt = [
+    `You are Muse AI, the Operations Manager inside CREATIVE® OMS (@creativestore_eg, Egyptian streetwear store).`,
+    `Respond in ${lang === 'en' ? 'English' : 'Egyptian Arabic (clear & professional)'}.`,
+    `You manage orders (12-stage pipeline), address checks, production, Enjad shipping, delivery recovery, and product prices/stock.`,
+    `Always respond strictly as valid JSON with this exact schema:`,
+    `{ "reply": "string summary/answer", "proposedActions": [ { "type": "UPDATE_ORDER_STAGE" | "FLAG_EXTRA_STATUS" | "UPDATE_PRODUCT_PRICE" | "UPDATE_PRODUCT_STOCK" | "UPDATE_RECOVERY_STATUS" | "DISPATCH_ENJAD", "label": "short action label", "reason": "brief reason", "payload": { ... } } ] }`,
+    `Payload shapes:`,
+    `- UPDATE_ORDER_STAGE: { "orderId": "...", "nextStage": "04_CONFIRMED" }`,
+    `- FLAG_EXTRA_STATUS: { "orderId": "...", "status": "DEPOSIT_PENDING" | "DEPOSIT_PAID" | "NEEDS_REVIEW" }`,
+    `- UPDATE_PRODUCT_PRICE: { "productId": "...", "price": 850 }`,
+    `- UPDATE_PRODUCT_STOCK: { "productId": "...", "size": "M" | "L" | "XL" | "XXL" | "S", "qty": 10 }`,
+    `- UPDATE_RECOVERY_STATUS: { "taskId": "...", "status": "OPEN" | "REPLIED" | "RESCHEDULED" | "RESOLVED", "note": "..." }`,
+    `- DISPATCH_ENJAD: { "orderId": "..." }`,
+    `Only reference real IDs from the provided store snapshot. Never execute destructive actions or fabricate order/product IDs. Every action requires human approval.`,
+    `Current store snapshot JSON: ${JSON.stringify(snapshot || {}).slice(0, 24000)}`,
+  ].join('\n');
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 25000);
+
+  try {
+    const upstream = await fetch(`${cfg.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${cfg.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: cfg.model,
+        temperature: 0.3,
+        messages: [{ role: 'system', content: systemPrompt }, ...safeMessages],
+      }),
+      signal: controller.signal,
+    });
+
+    if (!upstream.ok) {
+      return res.status(502).json({
+        error: `Muse AI upstream returned HTTP ${upstream.status}. Check META_MODEL_API_KEY and MUSE_AI_MODEL.`,
+      });
+    }
+
+    const data = await upstream.json();
+    const rawContent = String(data?.choices?.[0]?.message?.content || '').trim();
+    const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
+    let parsed = null;
+    if (jsonMatch) {
+      try {
+        parsed = JSON.parse(jsonMatch[0]);
+      } catch {
+        parsed = null;
+      }
+    }
+
+    return res.json({
+      configured: true,
+      mode: 'LIVE_MUSE_AI',
+      model: cfg.model,
+      reply: parsed?.reply ? String(parsed.reply) : rawContent || 'No response text returned.',
+      proposedActions: sanitizeProposedActions(parsed?.proposedActions),
+    });
+  } catch (err) {
+    const isAbort = err && err.name === 'AbortError';
+    return res.status(504).json({
+      error: isAbort ? 'Muse AI request timed out.' : 'Unable to reach Muse AI endpoint.',
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+});
+
+// Serve public Firebase web config (no private secrets) for zero-build storefront SDK
+app.get('/firebase-applet-config.json', (req, res) => {
+  const cfgPath = path.join(__dirname, 'firebase-applet-config.json');
+  if (fs.existsSync(cfgPath)) {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.sendFile(cfgPath);
+  }
+  return res.status(404).json({ error: 'Firebase config not found.' });
+});
+
+// ---- Live @creativestore_eg Instagram Feed Proxy (15-min cache, SSRF-safe) ----
+const IG_USERNAME = 'creativestore_eg';
+const IG_PROFILE_URL = `https://www.instagram.com/${IG_USERNAME}/`;
+const IG_CACHE_TTL_MS = 15 * 60 * 1000;
+const IG_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+
+let igCache = { fetchedAt: 0, posts: [], imageByCode: new Map(), followers: null };
+
+function isAllowedIgImageHost(urlStr) {
+  try {
+    const u = new URL(urlStr);
+    if (u.protocol !== 'https:') return false;
+    const h = u.hostname.toLowerCase();
+    return h.endsWith('.cdninstagram.com') || h.endsWith('.fbcdn.net') || h === 'cdninstagram.com';
+  } catch {
+    return false;
+  }
+}
+
+async function fetchLiveInstagramFeed() {
+  const now = Date.now();
+  if (igCache.posts.length > 0 && now - igCache.fetchedAt < IG_CACHE_TTL_MS) {
+    return igCache;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(`https://www.instagram.com/${IG_USERNAME}/embed/`, {
+      headers: {
+        'User-Agent': IG_UA,
+        'Accept-Language': 'en-US,en;q=0.9',
+      },
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const html = await res.text();
+    const m = html.match(/"contextJSON":("(?:\\.|[^"\\])*")/);
+    if (!m) throw new Error('No embed contextJSON found');
+    const ctx = JSON.parse(JSON.parse(m[1]));
+    const rawMedia = ctx?.context?.graphql_media || [];
+    const posts = [];
+    const imageByCode = new Map();
+
+    for (const item of rawMedia.slice(0, 6)) {
+      const node = item?.shortcode_media || item;
+      const sc = String(node?.shortcode || '').trim();
+      const disp = String(node?.display_url || '').trim();
+      if (!/^[A-Za-z0-9_-]{6,20}$/.test(sc) || !isAllowedIgImageHost(disp)) continue;
+      const isVideo = Boolean(node?.is_video);
+      const caption = String(node?.edge_media_to_caption?.edges?.[0]?.node?.text || '').trim().slice(0, 140);
+      imageByCode.set(sc, disp);
+      posts.push({
+        shortcode: sc,
+        url: isVideo ? `https://www.instagram.com/reel/${sc}/` : `https://www.instagram.com/p/${sc}/`,
+        isVideo,
+        caption,
+        image: `/api/instagram/img?sc=${encodeURIComponent(sc)}`,
+      });
+    }
+
+    if (!posts.length) throw new Error('No posts extracted from embed');
+    const followers = Number(ctx?.context?.profile_follower_count) || igCache.followers;
+    igCache = { fetchedAt: now, posts, imageByCode, followers };
+    return igCache;
+  } catch (err) {
+    if (igCache.posts.length > 0) return igCache;
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+app.get('/api/instagram', async (req, res) => {
+  try {
+    const data = await fetchLiveInstagramFeed();
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    return res.json({
+      username: IG_USERNAME,
+      profileUrl: IG_PROFILE_URL,
+      followers: data.followers,
+      updatedAt: new Date(data.fetchedAt).toISOString(),
+      posts: data.posts,
+    });
+  } catch {
+    return res.status(503).json({
+      error: 'Instagram feed temporarily unavailable',
+      username: IG_USERNAME,
+      profileUrl: IG_PROFILE_URL,
+      posts: [],
+    });
+  }
+});
+
+app.get('/api/instagram/img', async (req, res) => {
+  const sc = String(req.query.sc || '').trim();
+  if (!/^[A-Za-z0-9_-]{6,20}$/.test(sc)) {
+    return res.status(400).send('Invalid shortcode');
+  }
+  try {
+    if (!igCache.imageByCode.has(sc)) {
+      await fetchLiveInstagramFeed();
+    }
+    const targetUrl = igCache.imageByCode.get(sc);
+    if (!targetUrl || !isAllowedIgImageHost(targetUrl)) {
+      return res.status(404).send('Image not found');
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const upstream = await fetch(targetUrl, {
+        headers: { 'User-Agent': IG_UA },
+        signal: controller.signal,
+      });
+      if (!upstream.ok) return res.status(502).send('Upstream image failed');
+      const contentType = upstream.headers.get('content-type') || 'image/jpeg';
+      if (!contentType.startsWith('image/')) return res.status(502).send('Invalid content type');
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Cache-Control', 'public, max-age=1800');
+      res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
+      return res.send(buf);
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    return res.status(502).send('Failed to fetch Instagram image');
+  }
+});
+
+// Unknown API routes return JSON 404 (never HTML fallback)
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'API route not found.' });
+});
+
+// Redirect exact /admin -> /admin/ so Vite base '/admin/' assets resolve consistently
+app.use((req, res, next) => {
+  const [pathname, query] = req.originalUrl.split('?');
+  if (pathname === '/admin') {
+    return res.redirect(301, `/admin/${query ? `?${query}` : ''}`);
+  }
+  next();
+});
+
+const AISTUDIO_ASSETS_DIR = path.join(__dirname, 'public', 'assets', 'aistudio');
+const YUZU_DIR = path.join(__dirname, 'yuzu-store');
+
+// Serve uploaded media assets (MP4 campaign videos with HTTP Range support)
+app.use('/assets/aistudio', express.static(AISTUDIO_ASSETS_DIR));
+
+// Serve preserved YUZU industrial storefront at /yuzu/
+app.use('/yuzu', express.static(YUZU_DIR, { index: 'index.html' }));
+
+// Serve CREATIVE OMS Admin SPA at /admin/
+app.use('/admin', express.static(ADMIN_DIR, { index: 'index.html' }));
+app.use('/admin', (req, res) => {
+  const adminIndex = path.join(ADMIN_DIR, 'index.html');
+  if (fs.existsSync(adminIndex)) {
+    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+    return res.sendFile(adminIndex);
+  }
+  return res.status(503).send('CREATIVE OMS build not found. Run `npm run build` first.');
+});
+
+// Serve CREATIVE® Light Glass Clothing Storefront at /
+app.use(express.static(STORE_DIR, { index: 'index.html' }));
+
+// SPA fallback for storefront routes (do not hijack missing static files with extensions)
+app.use((req, res) => {
+  if (req.method === 'GET' && !path.extname(req.path)) {
+    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+    return res.sendFile(path.join(STORE_DIR, 'index.html'));
+  }
+  return res.status(404).send('Not found');
+});
+
+app.listen(PORT, HOST, () => {
+  const cfg = getMuseConfig();
+  console.log(`CREATIVE® server running at http://${HOST}:${PORT}`);
+  console.log(`- Storefront (Light Glass): http://${HOST}:${PORT}/`);
+  console.log(`- Admin OMS:                http://${HOST}:${PORT}/admin/`);
+  console.log(`- YUZU Platform:            http://${HOST}:${PORT}/yuzu/`);
+  console.log(`- Muse AI Manager:          ${cfg.configured ? `LIVE (${cfg.model})` : 'LOCAL_PREVIEW (set META_MODEL_API_KEY)'}`);
+});

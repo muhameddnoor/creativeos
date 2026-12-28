@@ -1,0 +1,290 @@
+{%- liquid
+  assign current_variant = product.selected_or_first_available_variant
+  assign low_limit = settings.low_stock_threshold | default: 5
+  assign wa_num = settings.whatsapp_number | remove: ' ' | remove: '+' | remove: '-'
+  assign model_height = product.metafields.custom.model_height.value
+  assign model_size = product.metafields.custom.model_size.value
+  assign fit_note = product.metafields.custom.fit_note.value
+-%}
+<section
+  class="pdp-section container-wide"
+  data-product-section
+  data-product-handle="{{ product.handle }}"
+  data-product-title="{{ product.title | escape }}"
+  data-product-url="{{ product.url }}"
+  data-product-image="{% if product.featured_image %}{{ product.featured_image | image_url: width: 480 }}{% endif %}"
+  data-product-price="{{ product.price | money | escape }}"
+  data-low-stock-enabled="{{ settings.show_low_stock_only_when_tracked }}"
+  data-low-stock-limit="{{ low_limit }}"
+  {{ section.shopify_attributes }}
+>
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ routes.root_url }}">{{ 'general.breadcrumbs.home' | t }}</a>
+    <span aria-hidden="true">/</span>
+    {%- if collection != blank -%}
+      <a href="{{ collection.url }}">{{ collection.title }}</a>
+      <span aria-hidden="true">/</span>
+    {%- endif -%}
+    <span aria-current="page">{{ product.title }}</span>
+  </nav>
+
+  <div class="pdp-layout">
+    <div class="pdp-gallery">
+      <div class="pdp-gallery-track" data-pdp-gallery>
+        {%- for media in product.media -%}
+          <div class="pdp-media-item" data-media-id="{{ media.id }}">
+            {%- case media.media_type -%}
+              {%- when 'image' -%}
+                {%- assign img_loading = 'lazy' -%}
+                {%- if forloop.first -%}
+                  {%- assign img_loading = 'eager' -%}
+                {%- endif -%}
+                {%- assign media_alt = media.alt | default: product.title -%}
+                {{
+                  media
+                  | image_url: width: 1400
+                  | image_tag:
+                    widths: '540, 800, 1100, 1400',
+                    sizes: '(max-width: 959px) 100vw, 55vw',
+                    loading: img_loading,
+                    alt: media_alt
+                }}
+              {%- when 'video' -%}
+                {{ media | video_tag: autoplay: false, loop: true, controls: true, image_size: '1000x' }}
+            {%- endcase -%}
+          </div>
+        {%- else -%}
+          <div class="pdp-media-item">
+            <div class="pc-placeholder">{{ product.title }}</div>
+          </div>
+        {%- endfor -%}
+      </div>
+      {%- if product.media.size > 1 -%}
+        <div class="pdp-thumbs" aria-label="Product thumbnails">
+          {%- for media in product.media -%}
+            <button
+              type="button"
+              class="pdp-thumb{% if forloop.first %} is-active{% endif %}"
+              data-pdp-thumb="{{ forloop.index0 }}"
+              aria-label="View image {{ forloop.index }}"
+            >
+              {%- assign thumb_alt = media.alt | default: product.title -%}
+              {{ media.preview_image | image_url: width: 180 | image_tag: loading: 'lazy', alt: thumb_alt }}
+            </button>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+    </div>
+
+    <div class="pdp-info-sticky">
+      {%- if product.vendor != blank -%}
+        <p class="pdp-vendor">{{ product.vendor }}</p>
+      {%- endif -%}
+      <h1 class="pdp-title">{{ product.title }}</h1>
+
+      <div class="pdp-price-wrap" data-pdp-price>
+        {% render 'price', variant: current_variant, class: 'is-large' %}
+      </div>
+
+      <div class="pdp-stock-line" data-pdp-stock>
+        {%- if current_variant.available -%}
+          {%- if settings.show_low_stock_only_when_tracked and current_variant.inventory_management == 'shopify' and current_variant.inventory_quantity > 0 and current_variant.inventory_quantity <= low_limit -%}
+            <span class="is-low">{{ 'sections.product.low_stock' | t: count: current_variant.inventory_quantity }}</span>
+          {%- else -%}
+            <span class="is-in">{{ 'sections.product.in_stock' | t }}</span>
+          {%- endif -%}
+        {%- else -%}
+          <span class="is-out">{{ 'sections.product.sold_out' | t }}</span>
+        {%- endif -%}
+      </div>
+
+      {%- if model_height != blank and model_size != blank -%}
+        <p class="pdp-model-note">{{ 'sections.product.model_info' | t: size: model_size, height: model_height }}</p>
+      {%- endif -%}
+      {%- if fit_note != blank -%}
+        <p class="pdp-fit-note">{{ fit_note }}</p>
+      {%- endif -%}
+
+      {%- form 'product', product, id: 'ProductForm', class: 'pdp-form', data-product-form: '' -%}
+        <input type="hidden" name="id" value="{{ current_variant.id }}" data-variant-id>
+
+        {% render 'size-selector', product: product, section_id: section.id, show_size_guide: true %}
+
+        <div class="pdp-qty-row">
+          <label for="PdpQty" class="option-label">{{ 'sections.product.quantity' | t }}</label>
+          <div class="qty-stepper">
+            <button type="button" data-pdp-qty="-1" aria-label="Decrease quantity">{% render 'icon', name: 'minus' %}</button>
+            <input id="PdpQty" name="quantity" type="number" min="1" value="1" class="qty-input tabular-nums" data-pdp-qty-input>
+            <button type="button" data-pdp-qty="1" aria-label="Increase quantity">{% render 'icon', name: 'plus' %}</button>
+          </div>
+        </div>
+
+        <div class="pdp-actions">
+          <button
+            type="submit"
+            name="add"
+            class="btn btn-primary btn-full"
+            data-add-to-cart
+            {% unless current_variant.available %}disabled{% endunless %}
+          >
+            {%- if current_variant.available -%}
+              {{ 'sections.product.add_to_cart' | t }}
+            {%- else -%}
+              {{ 'sections.product.sold_out' | t }}
+            {%- endif -%}
+          </button>
+
+          {%- if settings.enable_wishlist -%}
+            <button
+              type="button"
+              class="btn btn-outline pdp-wish-btn"
+              data-wishlist-toggle="{{ product.handle }}"
+              data-product-title="{{ product.title | escape }}"
+              data-product-url="{{ product.url }}"
+              data-product-price="{{ product.price | money | escape }}"
+              data-product-image="{% if product.featured_image %}{{ product.featured_image | image_url: width: 480 }}{% endif %}"
+              aria-pressed="false"
+              aria-label="{{ 'sections.product.save_to_wishlist' | t }}"
+            >
+              {% render 'icon', name: 'heart' %}
+            </button>
+          {%- endif -%}
+        </div>
+
+        {%- if section.settings.show_dynamic_checkout -%}
+          <div class="pdp-buy-now">
+            {{ form | payment_button }}
+          </div>
+        {%- endif -%}
+
+        <p class="pdp-cod-note">Cash on Delivery available across Egypt.</p>
+      {%- endform -%}
+
+      {%- unless current_variant.available -%}
+        {%- if section.settings.show_back_in_stock -%}
+          <div class="back-in-stock-box">
+            <p class="option-label">{{ 'sections.product.back_in_stock' | t }}</p>
+            {% form 'contact', class: 'bis-form' %}
+              {% if form.posted_successfully? %}
+                <p class="bis-success">{{ 'sections.product.back_in_stock_sent' | t }}</p>
+              {% else %}
+                <input type="hidden" name="contact[tags]" value="back-in-stock,{{ product.handle }}">
+                <input type="hidden" name="contact[body]" value="Back in stock request for {{ product.title | escape }} ({{ current_variant.title | escape }})">
+                <input type="email" name="contact[email]" required placeholder="{{ 'sections.product.back_in_stock_placeholder' | t }}" class="form-input">
+                <button type="submit" class="btn btn-outline">{{ 'sections.product.back_in_stock_submit' | t }}</button>
+              {% endif %}
+            {% endform %}
+          </div>
+        {%- endif -%}
+      {%- endunless -%}
+
+      <div class="pdp-accordions">
+        {%- if product.description != blank -%}
+          <details class="accordion-item" open>
+            <summary>{{ 'sections.product.description' | t }} {% render 'icon', name: 'chevron-down' %}</summary>
+            <div class="accordion-content rte">{{ product.description }}</div>
+          </details>
+        {%- endif -%}
+
+        <details class="accordion-item">
+          <summary>{{ 'sections.product.shipping' | t }} {% render 'icon', name: 'chevron-down' %}</summary>
+          <div class="accordion-content">
+            <p>{{ settings.shipping_summary }}</p>
+            {%- if settings.show_payment_methods_note and settings.payment_methods_note != blank -%}
+              <p>{{ settings.payment_methods_note }}</p>
+            {%- endif -%}
+            {%- if settings.deposit_policy_note != blank -%}
+              <p>{{ settings.deposit_policy_note }}</p>
+            {%- endif -%}
+          </div>
+        </details>
+
+        <details class="accordion-item">
+          <summary>{{ 'sections.product.exchange' | t }} {% render 'icon', name: 'chevron-down' %}</summary>
+          <div class="accordion-content">
+            <p>{{ settings.exchange_summary }}</p>
+            {%- if wa_num != blank -%}
+              <p>
+                <a href="https://wa.me/{{ wa_num }}?text={{ 'Hello CREATIVE, I have a question about ' | append: product.title | url_encode }}" target="_blank" rel="noopener" class="text-link-underline">
+                  {{ 'sections.footer.whatsapp_support' | t }}
+                </a>
+              </p>
+            {%- endif -%}
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <div class="pdp-mobile-sticky glass-surface" data-pdp-sticky-bar>
+    <div class="pdp-sticky-meta">
+      <strong>{{ product.title | truncate: 28 }}</strong>
+      <span class="tabular-nums" data-pdp-sticky-price>{{ current_variant.price | money }}</span>
+    </div>
+    <button
+      type="button"
+      class="btn btn-primary"
+      data-pdp-sticky-add
+      {% unless current_variant.available %}disabled{% endunless %}
+    >
+      {%- if current_variant.available -%}
+        {{ 'sections.product.add_to_cart' | t }}
+      {%- else -%}
+        {{ 'sections.product.sold_out' | t }}
+      {%- endif -%}
+    </button>
+  </div>
+
+  <script type="application/json" data-product-variants>
+    {{ product.variants | json }}
+  </script>
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org/",
+      "@type": "Product",
+      "name": {{ product.title | json }},
+      "url": {{ canonical_url | json }},
+      "description": {{ product.description | strip_html | truncate: 400 | json }},
+      {%- if product.featured_image -%}
+      "image": [{{ product.featured_image | image_url: width: 1200 | prepend: 'https:' | json }}],
+      {%- endif -%}
+      "brand": {
+        "@type": "Brand",
+        "name": {{ product.vendor | default: shop.name | json }}
+      },
+      "offers": [
+        {%- for variant in product.variants -%}
+          {
+            "@type": "Offer",
+            "sku": {{ variant.sku | json }},
+            "availability": "http://schema.org/{% if variant.available %}InStock{% else %}OutOfStock{% endif %}",
+            "price": {{ variant.price | divided_by: 100.0 | json }},
+            "priceCurrency": {{ cart.currency.iso_code | default: shop.currency | json }},
+            "url": {{ request.origin | append: variant.url | json }}
+          }{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      ]
+    }
+  </script>
+</section>
+
+{% schema %}
+{
+  "name": "Product Page",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_dynamic_checkout",
+      "label": "Show native Shopify Buy Now button",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_back_in_stock",
+      "label": "Show back-in-stock email form when sold out",
+      "default": true
+    }
+  ]
+}
+{% endschema %}

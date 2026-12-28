@@ -1,0 +1,30 @@
+{
+  "name": "Header",
+  "type": "header",
+  "sections": {
+    "announcement-bar": {
+      "type": "announcement-bar",
+      "blocks": {
+        "a1": {
+          "type": "announcement",
+          "settings": {
+            "text": "Standard delivery across Egypt — calculated at checkout"
+          }
+        }
+      },
+      "block_order": [
+        "a1"
+      ]
+    },
+    "header": {
+      "type": "header",
+      "settings": {
+        "wordmark_text": "CREATIVE"
+      }
+    }
+  },
+  "order": [
+    "announcement-bar",
+    "header"
+  ]
+}

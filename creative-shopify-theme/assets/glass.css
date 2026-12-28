@@ -1,0 +1,430 @@
+/* ============================================================
+   CREATIVE® Light Glass — Selective Glassmorphism Layer
+   Applied strictly to sticky header, drawers, bottom nav,
+   quick-add controls, and small promotional/summary panels.
+   ============================================================ */
+
+.glass-header {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(var(--glass-blur, 18px)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 18px)) saturate(160%);
+  border-bottom: 1px solid rgba(17, 17, 17, 0.07);
+  box-shadow: 0 4px 20px rgba(17, 17, 17, 0.035), inset 0 -1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.glass-surface {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(var(--glass-blur, 18px)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 18px)) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 10px 34px rgba(17, 17, 17, 0.08);
+}
+
+.glass-drawer {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: -12px 0 40px rgba(17, 17, 17, 0.1);
+}
+
+.glass-drawer.is-start {
+  border-inline-start: 0;
+  border-inline-end: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 12px 0 40px rgba(17, 17, 17, 0.1);
+}
+
+.glass-control {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 16px rgba(17, 17, 17, 0.08);
+}
+
+.glass-panel {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.84) 0%,
+    rgba(220, 232, 255, 0.24) 100%
+  );
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 8px 28px rgba(17, 17, 17, 0.06);
+}
+
+.glass-toolbar {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(17, 17, 17, 0.07);
+}
+
+.btn-glass-cta {
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--color-ink);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+}
+
+.btn-glass-cta:hover {
+  background: #FFFFFF;
+  color: var(--color-accent);
+}
+
+/* ============================================================
+   Poster Liquid Glass Upgrade — Sharp 0px Corners, Anton + Archivo
+   Luminous translucent glass surfaces over cool ice refraction.
+   ============================================================ */
+html, body {
+  background:
+    radial-gradient(ellipse 68% 48% at 12% 0%, rgba(186, 214, 255, 0.56), transparent 64%),
+    radial-gradient(ellipse 56% 42% at 92% 8%, rgba(214, 224, 255, 0.44), transparent 62%),
+    radial-gradient(ellipse 60% 50% at 50% 100%, rgba(210, 232, 255, 0.36), transparent 68%),
+    linear-gradient(180deg, #F6F8FC 0%, #EEF2F8 55%, #F5F7FB 100%);
+  color: var(--color-ink);
+}
+
+:root {
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+}
+
+.glass-liquid {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(235, 242, 255, 0.44) 100%
+  );
+  backdrop-filter: blur(var(--glass-blur, 20px)) saturate(165%);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 20px)) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 12px 36px rgba(10, 16, 32, 0.06);
+}
+
+/* Sharp poster geometry across all controls & containers */
+.btn,
+.btn-primary,
+.btn-outline,
+.btn-glass-cta,
+.icon-btn,
+.count-dot,
+.form-input,
+.form-select,
+.pc-media,
+.pc-wish-btn,
+.pc-quickadd,
+.pc-qa-size,
+.size-btn,
+.qty-stepper,
+.category-tile,
+.community-tile,
+.pdp-media-item,
+.pdp-thumb,
+.pdp-mobile-sticky,
+.statement-banner,
+.trust-strip,
+.accordion-item,
+.cart-drawer,
+.search-drawer,
+.footer-social-link {
+  border-radius: 0 !important;
+}
+
+/* Tight uppercase Anton poster headings */
+.brand-wordmark,
+.hero-headline,
+.section-title,
+.statement-headline,
+.category-label h3,
+.pdp-title,
+.footer-brand-col .brand-wordmark {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: -0.005em;
+  line-height: 0.96;
+}
+
+.brand-wordmark {
+  font-size: clamp(22px, 2.5vw, 28px);
+  letter-spacing: 0.06em;
+}
+
+/* Slim frosted glass header */
+.glass-header {
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  border-bottom: 1px solid rgba(10, 10, 10, 0.08);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.72);
+}
+
+/* Full-screen hero */
+.hero-media-frame {
+  min-height: calc(100svh - var(--header-h));
+}
+.hero-headline {
+  font-size: clamp(44px, 9.5vw, 112px);
+  line-height: 0.92;
+  text-wrap: balance;
+}
+.hero-subcopy {
+  font-family: var(--font-body);
+  font-size: clamp(13px, 1.4vw, 16px);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.btn-primary {
+  min-height: 48px;
+  background: var(--color-ink);
+  color: #FFFFFF;
+  border: 1px solid var(--color-ink);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: transform 160ms var(--ease), background 160ms var(--ease), color 160ms var(--ease);
+}
+.btn-primary:hover {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #FFFFFF;
+}
+
+/* THE DROP — Uniform 2-col mobile / 4-col desktop grid with full garment visibility */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (min-width: 960px) {
+  .product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+.product-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.pc-media {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.78) 0%, rgba(220, 232, 255, 0.34) 100%);
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 8px 24px rgba(10, 16, 32, 0.05);
+  overflow: hidden;
+}
+.pc-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain !important;
+  padding: 10px;
+}
+.pc-info {
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+.pc-title {
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1.3;
+  color: var(--color-ink);
+}
+.pc-price-row .price-current,
+.price-current {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.price-compare {
+  color: #FF2A1F;
+}
+
+/* Bold Brand Statement Banner */
+.statement-banner {
+  padding: clamp(44px, 7vw, 88px) clamp(20px, 4vw, 56px);
+  text-align: center;
+}
+.statement-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  margin-bottom: 12px;
+}
+.statement-headline {
+  font-size: clamp(40px, 8vw, 96px);
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+.statement-subtext {
+  margin-top: 16px;
+  font-size: clamp(14px, 1.5vw, 17px);
+  color: var(--color-muted);
+  max-width: 56ch;
+  margin-inline: auto;
+}
+
+/* Shop by Collection tiles */
+.category-tile .category-media {
+  aspect-ratio: 4 / 5;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+}
+.category-label h3 {
+  font-size: clamp(24px, 3vw, 36px);
+  letter-spacing: 0.02em;
+}
+
+/* Trust Strip */
+.trust-strip {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 768px) {
+  .trust-strip {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.trust-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 22px 24px;
+  border-bottom: 1px solid rgba(10, 10, 10, 0.08);
+}
+.trust-item:last-child { border-bottom: 0; }
+@media (min-width: 768px) {
+  .trust-item {
+    border-bottom: 0;
+    border-inline-end: 1px solid rgba(10, 10, 10, 0.08);
+  }
+  .trust-item:last-child { border-inline-end: 0; }
+}
+.trust-icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(10, 10, 10, 0.1);
+  color: var(--color-ink);
+}
+.trust-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.trust-copy strong {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+}
+.trust-copy span {
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+
+/* Swipeable PDP Gallery on Liquid Glass Panels */
+@media (max-width: 959px) {
+  .pdp-gallery-track {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    gap: 10px;
+  }
+  .pdp-media-item {
+    flex: 0 0 100%;
+    scroll-snap-align: center;
+  }
+}
+.pdp-media-item {
+  aspect-ratio: 1 / 1;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.82) 0%, rgba(220, 232, 255, 0.34) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 12px 32px rgba(10, 16, 32, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pdp-media-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 14px;
+}
+.pdp-cod-note {
+  margin-top: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+/* Sticky mobile bottom Add to Cart bar */
+.pdp-mobile-sticky {
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgba(10, 10, 10, 0.1);
+}
+
+/* Visible Liquid Glass footer buttons & oversized wordmark */
+.site-footer {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(235, 241, 252, 0.78) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(10, 10, 10, 0.09);
+}
+.footer-brand-col .brand-wordmark {
+  font-size: clamp(40px, 6vw, 72px);
+  letter-spacing: 0.02em;
+}
+.footer-social-link {
+  min-height: 44px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.76);
+  border: 1px solid rgba(10, 10, 10, 0.14);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: background 160ms var(--ease), color 160ms var(--ease);
+}
+.footer-social-link:hover {
+  background: var(--color-ink);
+  color: #FFFFFF;
+}
+
+/* Subtle fade-in motion */
+@media (prefers-reduced-motion: no-preference) {
+  .product-card,
+  .statement-banner,
+  .category-tile,
+  .trust-strip {
+    animation: lgFadeIn 320ms var(--ease) both;
+  }
+  @keyframes lgFadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
