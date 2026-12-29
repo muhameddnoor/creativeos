@@ -66,7 +66,7 @@ export const OrderManagement: React.FC = () => {
     customerName: '', phone: '', country: 'Egypt', governorate: 'Cairo', fullAddress: '', notes: '',
     itemName: 'Melting Chrome Crewneck', sku: 'CR-01', color: 'Washed Black', size: 'L', qty: 1, unitPrice: 950,
     paymentMethod: 'COD' as PaymentMethod,
-    orderNumber: '', trackingCode: '', courier: 'Enjad', stage: '11_SHIPPED' as OrderStage, totalOverride: '',
+    orderNumber: '', trackingCode: '', courier: 'QP', stage: '11_SHIPPED' as OrderStage, totalOverride: '',
   });
 
   const filtered = orders.filter((o) => {
@@ -112,7 +112,7 @@ export const OrderManagement: React.FC = () => {
           totalOverride: tot,
           paymentMethod: 'COD',
           trackingCode: awb || `AWB-${Math.floor(100000 + Math.random() * 899999)}`,
-          courier: courierName || form.courier || 'Enjad',
+          courier: courierName || form.courier || 'QP',
           stage: '11_SHIPPED',
         });
         count++;
@@ -136,7 +136,7 @@ export const OrderManagement: React.FC = () => {
         ? {
             orderNumber: form.orderNumber,
             trackingCode: form.trackingCode || `AWB-${Math.floor(100000 + Math.random() * 899999)}`,
-            courier: form.courier || 'Enjad',
+            courier: form.courier || 'QP',
             stage: form.stage,
             totalOverride: totOv > 0 ? totOv : undefined,
           }
@@ -377,7 +377,7 @@ export const OrderManagement: React.FC = () => {
                   <>
                     <input className="oms-input font-mono" placeholder={isAr ? 'رقم الطلب (مثال CR-5010 أو اتركه تلقائي)' : 'Order # (optional)'} value={form.orderNumber} onChange={(e) => setForm({ ...form, orderNumber: e.target.value })} />
                     <input required className="oms-input font-mono" placeholder={isAr ? 'رقم البوليصة / التتبع (AWB)' : 'Tracking / AWB #'} value={form.trackingCode} onChange={(e) => setForm({ ...form, trackingCode: e.target.value })} />
-                    <input className="oms-input" placeholder={isAr ? 'شركة الشحن (Enjad / Bosta...)' : 'Courier (Enjad...)'} value={form.courier} onChange={(e) => setForm({ ...form, courier: e.target.value })} />
+                    <input className="oms-input" placeholder={isAr ? 'شركة الشحن (QP / Bosta...)' : 'Courier (QP...)'} value={form.courier} onChange={(e) => setForm({ ...form, courier: e.target.value })} />
                     <select className="oms-input" value={form.stage} onChange={(e) => setForm({ ...form, stage: e.target.value as OrderStage })}>
                       <option value="10_SENT_TO_ENJAD">{isAr ? 'مرسل لشركة الشحن' : 'Sent to Courier'}</option>
                       <option value="11_SHIPPED">{isAr ? 'مشحون / في الطريق للعميل' : 'Shipped / Out for Delivery'}</option>

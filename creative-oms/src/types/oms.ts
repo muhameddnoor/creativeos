@@ -141,10 +141,10 @@ export interface Shipment {
   id: string;
   orderId: string;
   orderNumber: string;
-  carrier: 'ENJAD';
+  carrier: 'QP' | 'ENJAD';
   trackingNumber?: string;
   codAmount: number;
-  status: 'READY_TO_PACK' | 'READY_TO_SHIP' | 'SENT_TO_ENJAD' | 'IN_TRANSIT' | 'DELIVERED' | 'ISSUE';
+  status: 'READY_TO_PACK' | 'READY_TO_SHIP' | 'SENT_TO_QP' | 'SENT_TO_ENJAD' | 'IN_TRANSIT' | 'DELIVERED' | 'ISSUE';
   dispatchedAt?: string;
   isDemo: boolean;
 }
@@ -260,7 +260,7 @@ export interface StorefrontConfig {
 }
 
 export interface IntegrationStatus {
-  id: 'shopify' | 'whatsapp' | 'instagram' | 'enjad' | 'gemini';
+  id: 'shopify' | 'whatsapp' | 'instagram' | 'qp' | 'gemini';
   name: string;
   nameAr: string;
   description: string;

@@ -263,11 +263,11 @@ export const OrderDetailsModal: React.FC = () => {
                 value={courier}
                 onChange={(e) => setCourier(e.target.value)}
                 list="cr-couriers"
-                placeholder={isAr ? 'Enjad / Bosta / مندوب' : 'Enjad / Bosta / Rider'}
+                placeholder={isAr ? 'QP / Bosta / مندوب' : 'QP / Bosta / Rider'}
                 className="oms-input text-xs"
               />
               <datalist id="cr-couriers">
-                <option value="Enjad" />
+                <option value="QP" />
                 <option value="Bosta" />
                 <option value="Mylerz" />
                 <option value="Aramex" />

@@ -26,7 +26,7 @@ export const STAGE_LABELS: Record<OrderStage, { en: string; ar: string; color: s
   '07_PRODUCTION_DONE': { en: 'Production Done', ar: 'انتهى الإنتاج', color: 'bg-sky-50 text-sky-800 border-sky-200' },
   '08_READY_TO_PACK': { en: 'Ready To Pack', ar: 'جاهز للتغليف', color: 'bg-cyan-50 text-cyan-800 border-cyan-200' },
   '09_READY_TO_SHIP': { en: 'Ready To Ship', ar: 'جاهز للشحن', color: 'bg-teal-50 text-teal-800 border-teal-200' },
-  '10_SENT_TO_ENJAD': { en: 'Sent To Enjad', ar: 'تم الإرسال لـ Enjad', color: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
+  '10_SENT_TO_ENJAD': { en: 'Sent To QP', ar: 'تم الإرسال لـ QP', color: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
   '11_SHIPPED': { en: 'Shipped', ar: 'تم الشحن', color: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
   '12_DELIVERED': { en: 'Delivered', ar: 'تم التسليم', color: 'bg-emerald-600 text-white border-emerald-600' },
 };

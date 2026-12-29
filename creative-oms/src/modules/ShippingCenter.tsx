@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Truck, PackageCheck, Send, Printer } from 'lucide-react';
 import { useOms } from '../context/OmsContext';
 import { STAGE_LABELS } from '../lib/workflow';
@@ -10,6 +10,14 @@ export const ShippingCenter: React.FC = () => {
   const { orders, shipments, lang, dispatchToEnjad, transitionOrderStage } = useOms();
   const isAr = lang === 'ar';
   const [waybillOrders, setWaybillOrders] = useState<Order[]>([]);
+  const [qpConfigured, setQpConfigured] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/qp/status')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d && typeof d.configured === 'boolean') setQpConfigured(d.configured); })
+      .catch(() => {});
+  }, []);
 
   const shipQueue = orders.filter((o) =>
     ['04_CONFIRMED', '07_PRODUCTION_DONE', '08_READY_TO_PACK', '09_READY_TO_SHIP', '10_SENT_TO_ENJAD', '11_SHIPPED'].includes(o.stage)
@@ -21,8 +29,8 @@ export const ShippingCenter: React.FC = () => {
         <div className="flex items-center gap-2">
           <Truck className="h-5 w-5 text-[#0b0d10]" />
           <div>
-            <h3 className="text-sm font-semibold text-[#0b0d10]">{isAr ? 'مركز التغليف والشحن وطباعة البوالص' : 'Packing, Shipping & Waybills'}</h3>
-            <p className="text-xs text-zinc-500">{isAr ? 'اطبع بوالص A6 جاهزة لأي أوردر أو لكل الأوردرات الجاهزة دفعة واحدة.' : 'Print thermal-ready A6 waybills individually or for the full queue.'}</p>
+            <h3 className="text-sm font-semibold text-[#0b0d10]">{isAr ? 'مركز التغليف والشحن وطباعة البوالص (QP)' : 'Packing, Shipping & Waybills (QP)'}</h3>
+            <p className="text-xs text-zinc-500">{isAr ? 'اطبع بوالص A6 جاهزة أو أرسل الأوردرات مباشرة لشركة QP عبر الـ API.' : 'Print thermal-ready A6 waybills or dispatch directly to QP via API.'}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -36,8 +44,12 @@ export const ShippingCenter: React.FC = () => {
               {isAr ? `طباعة كل البوالص (${shipQueue.length})` : `Print All Waybills (${shipQueue.length})`}
             </button>
           )}
-          <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 font-mono text-[10px] text-amber-800">
-            ENJAD: AWAITING_CREDENTIALS
+          <span className={`rounded-full border px-3 py-1 font-mono text-[10px] font-semibold ${
+            qpConfigured
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+              : 'border-amber-200 bg-amber-50 text-amber-800'
+          }`}>
+            {qpConfigured ? 'QP API: CONNECTED ✓' : 'QP API: AWAITING_CREDENTIALS'}
           </span>
         </div>
       </div>
@@ -92,7 +104,7 @@ export const ShippingCenter: React.FC = () => {
               )}
               {['04_CONFIRMED', '08_READY_TO_PACK', '09_READY_TO_SHIP'].includes(o.stage) && (
                 <button onClick={() => dispatchToEnjad(o.id)} className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b0d10] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800">
-                  <Send className="h-3.5 w-3.5" /> {isAr ? 'تجهيز إرسال لـ Enjad' : 'Send To Enjad'}
+                  <Send className="h-3.5 w-3.5" /> {isAr ? 'إرسال لـ QP (API)' : 'Send To QP'}
                 </button>
               )}
               {o.trackingCode && <span className="self-center font-mono text-xs text-[#0b0d10]">AWB: {o.trackingCode}</span>}

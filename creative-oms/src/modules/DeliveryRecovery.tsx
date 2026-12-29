@@ -26,7 +26,7 @@ export const DeliveryRecovery: React.FC = () => {
 
       <div className="grid gap-4 lg:grid-cols-2">
         {recovery.map((task) => {
-          const msg = encodeURIComponent(`أهلاً ${task.customerName}، مندوب Enjad حاول يوصلك طلبك ${task.orderNumber} من CREATIVE® ولم يتم الرد. يناسبك إعادة التوصيل امتى؟`);
+          const msg = encodeURIComponent(`أهلاً ${task.customerName}، مندوب QP حاول يوصلك طلبك ${task.orderNumber} من CREATIVE® ولم يتم الرد. يناسبك إعادة التوصيل امتى؟`);
           return (
             <div key={task.id} className="glass-card space-y-3 rounded-2xl p-5">
               <div className="flex items-center justify-between gap-2">

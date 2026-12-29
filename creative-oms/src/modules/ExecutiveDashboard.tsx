@@ -119,7 +119,7 @@ export const ExecutiveDashboard: React.FC = () => {
     { label: isAr ? 'مراجعة العنوان' : 'Needs Address', value: needsAddr, icon: MapPinOff, color: 'text-amber-700' },
     { label: isAr ? 'قيد الإنتاج' : 'In Production', value: inProd, icon: Hammer, color: 'text-slate-700' },
     { label: isAr ? 'جاهز للشحن' : 'Ready To Ship', value: readyShip, icon: Truck, color: 'text-cyan-700' },
-    { label: isAr ? 'مشحونة /Enjad' : 'Shipped', value: shipped, icon: Truck, color: 'text-teal-700' },
+    { label: isAr ? 'مشحونة / QP' : 'Shipped', value: shipped, icon: Truck, color: 'text-teal-700' },
     { label: isAr ? 'تم التسليم' : 'Delivered', value: delivered, icon: CheckCircle2, color: 'text-emerald-700' },
   ];
 

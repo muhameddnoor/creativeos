@@ -146,7 +146,7 @@ function buildBriefingReply(snapshot, userPrompt, lang) {
   for (const o of readyToShip.slice(0, 2)) {
     actions.push({
       type: 'DISPATCH_ENJAD',
-      label: isAr ? `تجهيز شحن Enjad للطلب ${o.orderNumber}` : `Queue Enjad shipment for ${o.orderNumber}`,
+      label: isAr ? `تجهيز شحن QP للطلب ${o.orderNumber}` : `Queue QP shipment for ${o.orderNumber}`,
       reason: isAr ? 'الطلب مكتمل الإنتاج وجاهز للشحن.' : 'Production complete and ready to ship.',
       payload: { orderId: o.id },
     });
@@ -400,7 +400,7 @@ app.post('/api/muse/chat', verifySameOrigin, async (req, res) => {
   const systemPrompt = [
     `You are Muse AI, the Operations Manager inside CREATIVE® OMS (@creativestore_eg, Egyptian streetwear store).`,
     `Respond in ${lang === 'en' ? 'English' : 'Egyptian Arabic (clear & professional)'}.`,
-    `You manage orders (12-stage pipeline), address checks, production, Enjad shipping, delivery recovery, and product prices/stock.`,
+    `You manage orders (12-stage pipeline), address checks, production, QP shipping, delivery recovery, and product prices/stock.`,
     `Always respond strictly as valid JSON with this exact schema:`,
     `{ "reply": "string summary/answer", "proposedActions": [ { "type": "UPDATE_ORDER_STAGE" | "FLAG_EXTRA_STATUS" | "UPDATE_PRODUCT_PRICE" | "UPDATE_PRODUCT_STOCK" | "UPDATE_RECOVERY_STATUS" | "DISPATCH_ENJAD", "label": "short action label", "reason": "brief reason", "payload": { ... } } ] }`,
     `Payload shapes:`,
@@ -766,6 +766,86 @@ app.post('/api/whatsapp/send', verifySameOrigin, async (req, res) => {
     const errMsg = err instanceof Error ? err.message : 'Network error calling Meta Graph API';
     return res.status(502).json({ ok: false, error: errMsg });
   }
+});
+
+// ---- QP Shipping API & Webhook ----
+const qpLog = [];
+app.get('/api/qp/status', (req, res) => {
+  const configured = Boolean(process.env.QP_API_BASE_URL && process.env.QP_API_KEY);
+  return res.json({
+    configured,
+    hasMerchantId: Boolean(process.env.QP_MERCHANT_ID),
+    hasWebhookSecret: Boolean(process.env.QP_WEBHOOK_SECRET),
+    webhookPath: '/api/webhooks/qp/status',
+    recentCount: qpLog.length,
+  });
+});
+
+app.post('/api/qp/ship', verifySameOrigin, async (req, res) => {
+  const baseUrl = String(process.env.QP_API_BASE_URL || '').replace(/\/+$/, '');
+  const apiKey = process.env.QP_API_KEY || '';
+  const merchantId = process.env.QP_MERCHANT_ID || '';
+  if (!baseUrl || !apiKey) {
+    return res.status(503).json({
+      ok: false,
+      needsCredentials: true,
+      error: 'بيانات QP Shipping API غير مضبوطة على السيرفر بعد.',
+    });
+  }
+
+  const body = req.body || {};
+  const payload = {
+    orderNumber: String(body.orderNumber || ''),
+    customerName: String(body.customerName || ''),
+    phone: String(body.phone || ''),
+    governorate: String(body.governorate || ''),
+    address: String(body.address || ''),
+    codAmount: Number(body.codAmount || 0),
+    total: Number(body.total || 0),
+    notes: String(body.notes || ''),
+    items: Array.isArray(body.items) ? body.items : [],
+    ...(merchantId ? { merchantId } : {}),
+  };
+
+  try {
+    const endpoint = /shipments|orders/i.test(baseUrl) ? baseUrl : `${baseUrl}/shipments`;
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'X-API-Key': apiKey,
+        ...(merchantId ? { 'X-Merchant-Id': merchantId } : {}),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      const errMsg = data?.message || data?.error || `QP API error (${resp.status})`;
+      qpLog.unshift({ direction: 'outbound_failed', orderNumber: payload.orderNumber, error: errMsg, ts: new Date().toISOString() });
+      return res.status(resp.status).json({ ok: false, error: errMsg });
+    }
+    const trackingCode = String(
+      data?.trackingCode || data?.tracking_number || data?.awb || data?.data?.tracking_number || data?.data?.awb || `QP-${Math.floor(100000 + Math.random() * 899999)}`
+    );
+    qpLog.unshift({ direction: 'outbound', orderNumber: payload.orderNumber, trackingCode, ts: new Date().toISOString() });
+    if (qpLog.length > 100) qpLog.length = 100;
+    return res.json({ ok: true, trackingCode, courier: 'QP', raw: data });
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message : 'Network error calling QP API';
+    return res.status(502).json({ ok: false, error: errMsg });
+  }
+});
+
+app.post('/api/webhooks/qp/status', (req, res) => {
+  const secret = process.env.QP_WEBHOOK_SECRET || '';
+  if (secret) {
+    const hdr = req.headers['x-qp-secret'] || req.headers['x-webhook-secret'] || '';
+    if (hdr !== secret) return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  }
+  qpLog.unshift({ direction: 'webhook', payload: req.body || {}, ts: new Date().toISOString() });
+  if (qpLog.length > 100) qpLog.length = 100;
+  return res.status(200).json({ ok: true });
 });
 
 // ---- CREATIVE OS Admin Username/Password Login ----

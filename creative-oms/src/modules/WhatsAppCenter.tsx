@@ -40,7 +40,7 @@ export const WhatsAppCenter: React.FC = () => {
     { name: 'address_confirm_eg', desc: isAr ? 'طلب تأكيد العنوان ورقم العمارة والشقة' : 'Request building & apartment confirmation' },
     { name: 'deposit_25_instapay', desc: isAr ? 'رابط دفع مقدم 25% عبر InstaPay / فودافون كاش' : 'Send 25% deposit transfer instructions' },
     { name: 'delivery_no_answer', desc: isAr ? 'إعادة جدولة التوصيل بعد عدم رد العميل' : 'Reschedule missed delivery attempt' },
-    { name: 'order_dispatched_enjad', desc: isAr ? 'إشعار الشحن مع رقم بوليصة Enjad' : 'Notify shipment with Enjad AWB tracking' },
+    { name: 'order_dispatched_qp', desc: isAr ? 'إشعار الشحن مع رقم بوليصة QP' : 'Notify shipment with QP AWB tracking' },
   ];
 
   return (

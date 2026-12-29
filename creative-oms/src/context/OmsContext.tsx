@@ -747,26 +747,62 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notify(lang === 'ar' ? 'يجب إكمال كل القطع في الإنتاج أولاً' : 'All items must be DONE first');
       return;
     }
-    const tracking = `ENJ-${Math.floor(910000 + Math.random() * 89999)}`;
+
+    let tracking = `QP-${Math.floor(100000 + Math.random() * 899999)}`;
+    let sentLive = false;
+    try {
+      const resp = await fetch('/api/qp/ship', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderNumber: target.orderNumber,
+          customerName: target.customerName,
+          phone: target.phone,
+          governorate: target.shippingAddress.governorate,
+          address: target.shippingAddress.fullAddress || target.shippingAddress.street || target.shippingAddress.governorate,
+          codAmount: target.codAmount,
+          total: target.total,
+          notes: target.notes || '',
+          items: target.items,
+        }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (resp.ok && data?.ok && data.trackingCode) {
+        tracking = String(data.trackingCode);
+        sentLive = true;
+      } else if (resp.status !== 503 && data?.error) {
+        notify(data.error);
+        return;
+      }
+    } catch { /* fallback to local prep if offline */ }
+
     const updated: Order = {
       ...target,
       stage: '10_SENT_TO_ENJAD',
+      courier: 'QP',
       trackingCode: tracking,
       updatedAt: new Date().toISOString(),
       timeline: [
         ...target.timeline,
-        { at: new Date().toISOString(), actor: user?.displayName || 'Shipping', label: `Queued for Enjad (${tracking})`, labelAr: `تجهيز الإرسال لـ Enjad (${tracking})`, stage: '10_SENT_TO_ENJAD' },
+        {
+          at: new Date().toISOString(),
+          actor: user?.displayName || 'Shipping',
+          label: sentLive ? `Dispatched via QP API (${tracking})` : `Queued for QP (${tracking})`,
+          labelAr: sentLive ? `تم الإرسال لشركة QP عبر API (${tracking})` : `تجهيز الإرسال لـ QP (${tracking})`,
+          stage: '10_SENT_TO_ENJAD',
+        },
       ],
     };
     await persistOrders(updated, rawOrders.map((o) => (o.id === orderId ? updated : o)));
+    await DataAdapter.syncPublicTracking(updated);
     const newShipment: Shipment = {
       id: `shp-${Date.now()}`,
       orderId: target.id,
       orderNumber: target.orderNumber,
-      carrier: 'ENJAD',
+      carrier: 'QP',
       trackingNumber: tracking,
       codAmount: target.codAmount,
-      status: 'SENT_TO_ENJAD',
+      status: 'SENT_TO_QP',
       dispatchedAt: new Date().toISOString(),
       isDemo: target.isDemo,
     };
@@ -774,8 +810,12 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setShipments(nextShip);
     await DataAdapter.saveShipment(newShipment);
     await DataAdapter.saveCollectionLocal('shipments', nextShip);
-    await logAction('SENT_TO_ENJAD', 'SHIPMENT', target.orderNumber, `AWB ${tracking} (COD LE ${target.codAmount})`, target.isDemo);
-    notify(lang === 'ar' ? `تم تجهيز الشحنة ${tracking} (بانتظار API Enjad)` : `Prepared AWB ${tracking} (Enjad API awaiting credentials)`);
+    await logAction('SENT_TO_QP', 'SHIPMENT', target.orderNumber, `AWB ${tracking} (COD LE ${target.codAmount})`, target.isDemo);
+    notify(
+      sentLive
+        ? (lang === 'ar' ? `✓ تم إرسال ${target.orderNumber} إلى QP (بوليصة ${tracking})` : `✓ Dispatched ${target.orderNumber} to QP (${tracking})`)
+        : (lang === 'ar' ? `تم تجهيز الشحنة ${tracking} لـ QP (بانتظار مفاتيح QP API)` : `Prepared AWB ${tracking} (QP API awaiting credentials)`)
+    );
   };
 
   const updateRecoveryTask = async (taskId: string, status: DeliveryRecoveryTask['status'], note?: string) => {
