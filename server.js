@@ -647,6 +647,127 @@ app.get('/api/instagram/img', async (req, res) => {
   }
 });
 
+// ---- Meta WhatsApp Cloud API & Webhook ----
+const waLog = [];
+function pushWaLog(entry) {
+  waLog.unshift({ ...entry, ts: new Date().toISOString() });
+  if (waLog.length > 150) waLog.length = 150;
+}
+
+function normalizeWaRecipient(raw) {
+  const d = String(raw || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('20')) return d;
+  if (d.startsWith('0')) return `2${d}`;
+  if (d.startsWith('1') && d.length === 10) return `20${d}`;
+  return d;
+}
+
+app.get('/api/whatsapp/status', (req, res) => {
+  const configured = Boolean(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID);
+  return res.json({
+    configured,
+    hasVerifyToken: Boolean(process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN),
+    webhookPath: '/api/webhooks/whatsapp',
+    recentCount: waLog.length,
+  });
+});
+
+app.get('/api/whatsapp/messages', (req, res) => {
+  return res.json({ ok: true, messages: waLog.slice(0, 50) });
+});
+
+app.get('/api/webhooks/whatsapp', (req, res) => {
+  const mode = req.query['hub.mode'];
+  const token = req.query['hub.verify_token'];
+  const challenge = req.query['hub.challenge'];
+  const expected = process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || '';
+  if (mode === 'subscribe' && expected && token === expected) {
+    return res.status(200).send(String(challenge || ''));
+  }
+  return res.status(403).send('Forbidden');
+});
+
+app.post('/api/webhooks/whatsapp', (req, res) => {
+  try {
+    const entries = Array.isArray(req.body?.entry) ? req.body.entry : [];
+    for (const entry of entries) {
+      const changes = Array.isArray(entry?.changes) ? entry.changes : [];
+      for (const ch of changes) {
+        const val = ch?.value || {};
+        const msgs = Array.isArray(val.messages) ? val.messages : [];
+        for (const m of msgs) {
+          pushWaLog({
+            direction: 'inbound',
+            from: m.from || '',
+            type: m.type || 'text',
+            text: m.text?.body || '',
+            messageId: m.id || '',
+          });
+        }
+        const statuses = Array.isArray(val.statuses) ? val.statuses : [];
+        for (const s of statuses) {
+          pushWaLog({
+            direction: 'status',
+            to: s.recipient_id || '',
+            status: s.status || '',
+            messageId: s.id || '',
+          });
+        }
+      }
+    }
+  } catch { /* ignore malformed webhook payload */ }
+  return res.status(200).json({ ok: true });
+});
+
+app.post('/api/whatsapp/send', verifySameOrigin, async (req, res) => {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN;
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+  if (!token || !phoneNumberId) {
+    return res.status(503).json({
+      ok: false,
+      needsCredentials: true,
+      error: 'بيانات Meta WhatsApp Cloud API غير مضبوطة على السيرفر بعد.',
+    });
+  }
+
+  const to = normalizeWaRecipient(req.body?.to);
+  const message = String(req.body?.message || '').trim();
+  const orderNumber = String(req.body?.orderNumber || '').trim();
+  if (!to || !message) {
+    return res.status(400).json({ ok: false, error: 'رقم العميل ونص الرسالة مطلوبان.' });
+  }
+
+  try {
+    const resp = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(phoneNumberId)}/messages`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        to,
+        type: 'text',
+        text: { preview_url: false, body: message },
+      }),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      const errMsg = data?.error?.message || `Meta API error (${resp.status})`;
+      pushWaLog({ direction: 'outbound_failed', to, orderNumber, error: errMsg });
+      return res.status(resp.status).json({ ok: false, error: errMsg });
+    }
+    const messageId = data?.messages?.[0]?.id || '';
+    pushWaLog({ direction: 'outbound', to, orderNumber, text: message, messageId });
+    return res.json({ ok: true, messageId, to });
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message : 'Network error calling Meta Graph API';
+    return res.status(502).json({ ok: false, error: errMsg });
+  }
+});
+
 // ---- CREATIVE OS Admin Username/Password Login ----
 app.post('/api/os/login', verifySameOrigin, (req, res) => {
   const expectedUser = (process.env.ADMIN_USERNAME || 'creative').trim().toLowerCase();

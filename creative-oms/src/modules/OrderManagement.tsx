@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Plus, Search, Eye, X, Printer, MessageCircle } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Plus, Search, Eye, X, Printer, MessageCircle, Check, Loader2 } from 'lucide-react';
 import { useOms } from '../context/OmsContext';
 import { ORDER_STAGES, STAGE_LABELS } from '../lib/workflow';
 import { Order, OrderStage, PaymentMethod } from '../types/oms';
@@ -16,13 +16,49 @@ function formatWaPhone(raw: string): string {
 }
 
 export const OrderManagement: React.FC = () => {
-  const { orders, storeConfig, lang, setSelectedOrderId, createManualOrder } = useOms();
+  const { orders, storeConfig, lang, setSelectedOrderId, createManualOrder, notify } = useOms();
   const isAr = lang === 'ar';
   const [query, setQuery] = useState('');
   const [stageFilter, setStageFilter] = useState<string>('ALL');
   const [showAdd, setShowAdd] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [waybillOrders, setWaybillOrders] = useState<Order[]>([]);
+  const [waConfigured, setWaConfigured] = useState(false);
+  const [sendingWaId, setSendingWaId] = useState<string | null>(null);
+  const [sentWaIds, setSentWaIds] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    fetch('/api/whatsapp/status')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d && typeof d.configured === 'boolean') setWaConfigured(d.configured); })
+      .catch(() => {});
+  }, []);
+
+  const sendDepositDirect = async (o: Order, msg: string, waPhone: string) => {
+    if (!waConfigured) {
+      window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    setSendingWaId(o.id);
+    try {
+      const resp = await fetch('/api/whatsapp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: waPhone, message: msg, orderNumber: o.orderNumber }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (resp.ok && data?.ok) {
+        setSentWaIds((prev) => ({ ...prev, [o.id]: true }));
+        notify(isAr ? `✓ تم إرسال طلب الديبوزت للعميل ${o.customerName} عبر Meta WhatsApp` : `✓ Sent 25% deposit message to ${o.customerName}`);
+      } else {
+        notify(data?.error || (isAr ? 'تعذر الإرسال عبر Meta API' : 'Failed to send via Meta API'));
+      }
+    } catch {
+      notify(isAr ? 'تعذر الاتصال بالسيرفر للإرسال' : 'Network error sending WhatsApp');
+    } finally {
+      setSendingWaId(null);
+    }
+  };
 
   const [form, setForm] = useState({
     customerName: '', phone: '', country: 'Egypt', governorate: 'Cairo', fullAddress: '', notes: '',
@@ -170,18 +206,37 @@ export const OrderManagement: React.FC = () => {
                           `📲 فودافون كاش / إنستاباي: ${payNum}`,
                           `وبعد التحويل ابعتلنا صورة الإيصال هنا لتأكيد الأوردر فوراً ✓`,
                         ].join('\n');
-                        const waHref = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+                        const isSending = sendingWaId === o.id;
+                        const isSent = Boolean(sentWaIds[o.id]);
                         return (
-                          <a
-                            href={waHref}
-                            target="_blank"
-                            rel="noreferrer"
-                            title={isAr ? `طلب ديبوزت 25% (${dep25} ج.م) عبر واتساب` : `Request 25% deposit (LE ${dep25}) via WhatsApp`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700 whitespace-nowrap hover:bg-emerald-100"
+                          <button
+                            type="button"
+                            disabled={isSending}
+                            onClick={() => sendDepositDirect(o, msg, waPhone)}
+                            title={
+                              waConfigured
+                                ? (isAr ? `إرسال مباشر لطلب ديبوزت 25% (${dep25} ج.م) عبر Meta WhatsApp` : `Direct send 25% deposit (LE ${dep25}) via Meta API`)
+                                : (isAr ? `طلب ديبوزت 25% (${dep25} ج.م) عبر واتساب` : `Request 25% deposit (LE ${dep25}) via WhatsApp`)
+                            }
+                            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold whitespace-nowrap transition disabled:opacity-60 ${
+                              isSent
+                                ? 'border-emerald-600/40 bg-emerald-600 text-white'
+                                : 'border-emerald-500/30 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                            }`}
                           >
-                            <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-                            <span>{isAr ? `ديبوزت ${dep25} ج.م` : `25% · LE ${dep25}`}</span>
-                          </a>
+                            {isSending ? (
+                              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                            ) : isSent ? (
+                              <Check className="h-3.5 w-3.5 shrink-0" />
+                            ) : (
+                              <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                            )}
+                            <span>
+                              {isSent
+                                ? (isAr ? `تم الإرسال (${dep25} ج.م)` : `Sent (LE ${dep25})`)
+                                : (isAr ? `ديبوزت ${dep25} ج.م` : `25% · LE ${dep25}`)}
+                            </span>
+                          </button>
                         );
                       })()}
                       <button onClick={() => setWaybillOrders([o])} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2 py-1 text-xs text-zinc-800 hover:border-emerald-400/50 hover:text-emerald-800" title={isAr ? 'طباعة البوليصة' : 'Print Waybill'}>
