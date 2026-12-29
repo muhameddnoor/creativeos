@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Search, Eye, X, Printer, MessageCircle, Check, Loader2 } from 'lucide-react';
+import { Plus, Search, Eye, X, Printer, MessageCircle, Check, Loader2, Truck } from 'lucide-react';
 import { useOms } from '../context/OmsContext';
 import { ORDER_STAGES, STAGE_LABELS } from '../lib/workflow';
 import { Order, OrderStage, PaymentMethod } from '../types/oms';
@@ -21,6 +21,8 @@ export const OrderManagement: React.FC = () => {
   const [query, setQuery] = useState('');
   const [stageFilter, setStageFilter] = useState<string>('ALL');
   const [showAdd, setShowAdd] = useState(false);
+  const [addMode, setAddMode] = useState<'manual' | 'shipping' | 'bulk'>('manual');
+  const [bulkText, setBulkText] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [waybillOrders, setWaybillOrders] = useState<Order[]>([]);
   const [waConfigured, setWaConfigured] = useState(false);
@@ -64,6 +66,7 @@ export const OrderManagement: React.FC = () => {
     customerName: '', phone: '', country: 'Egypt', governorate: 'Cairo', fullAddress: '', notes: '',
     itemName: 'Melting Chrome Crewneck', sku: 'CR-01', color: 'Washed Black', size: 'L', qty: 1, unitPrice: 950,
     paymentMethod: 'COD' as PaymentMethod,
+    orderNumber: '', trackingCode: '', courier: 'Enjad', stage: '11_SHIPPED' as OrderStage, totalOverride: '',
   });
 
   const filtered = orders.filter((o) => {
@@ -84,15 +87,63 @@ export const OrderManagement: React.FC = () => {
 
   const submitManual = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (addMode === 'bulk') {
+      const lines = bulkText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      let count = 0;
+      for (const line of lines) {
+        const parts = line.split(/[|,\t]+/).map((s) => s.trim());
+        const [name, phone, gov, totalStr, awb, courierName] = parts;
+        if (!name || !phone) continue;
+        const tot = Number(String(totalStr || '').replace(/[^\d.]/g, '')) || 950;
+        await createManualOrder({
+          customerName: name,
+          phone,
+          governorate: gov || 'Cairo',
+          area: '',
+          street: gov || 'Cairo',
+          building: '',
+          apartment: '',
+          itemName: 'CREATIVE® Crewneck',
+          sku: 'CR-01',
+          color: 'Washed Black',
+          size: 'L',
+          qty: 1,
+          unitPrice: tot,
+          totalOverride: tot,
+          paymentMethod: 'COD',
+          trackingCode: awb || `AWB-${Math.floor(100000 + Math.random() * 899999)}`,
+          courier: courierName || form.courier || 'Enjad',
+          stage: '11_SHIPPED',
+        });
+        count++;
+      }
+      if (count > 0) {
+        notify(isAr ? `✓ تم إضافة ${count} أوردر بشركة الشحن وربطها بالتتبع على الموقع` : `✓ Added ${count} shipping orders to Admin & Storefront tracking`);
+      }
+      setBulkText('');
+      setShowAdd(false);
+      return;
+    }
+
+    const totOv = Number(form.totalOverride);
     await createManualOrder({
       ...form,
       area: '',
       street: form.fullAddress,
       building: '',
       apartment: '',
+      ...(addMode === 'shipping'
+        ? {
+            orderNumber: form.orderNumber,
+            trackingCode: form.trackingCode || `AWB-${Math.floor(100000 + Math.random() * 899999)}`,
+            courier: form.courier || 'Enjad',
+            stage: form.stage,
+            totalOverride: totOv > 0 ? totOv : undefined,
+          }
+        : { orderNumber: undefined, trackingCode: undefined, courier: undefined, stage: undefined, totalOverride: undefined }),
     });
     setShowAdd(false);
-    setForm({ ...form, customerName: '', phone: '', fullAddress: '', notes: '' });
+    setForm({ ...form, customerName: '', phone: '', fullAddress: '', notes: '', orderNumber: '', trackingCode: '', totalOverride: '' });
   };
 
   return (
@@ -124,7 +175,18 @@ export const OrderManagement: React.FC = () => {
             {isAr ? `طباعة بوالص المحدد (${selectedIds.length})` : `Print Selected (${selectedIds.length})`}
           </button>
         )}
-        <button onClick={() => setShowAdd(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b0d10] px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800">
+        <button
+          type="button"
+          onClick={() => { setAddMode('shipping'); setShowAdd(true); }}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/30 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-800 hover:bg-indigo-100"
+        >
+          <Truck className="h-4 w-4" /> {isAr ? 'إضافة أوردر بشركة الشحن' : 'Add Shipping Order'}
+        </button>
+        <button
+          type="button"
+          onClick={() => { setAddMode('manual'); setShowAdd(true); }}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b0d10] px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800"
+        >
           <Plus className="h-4 w-4" /> {isAr ? 'إضافة طلب يدوي' : 'New Manual Order'}
         </button>
       </div>
@@ -265,30 +327,91 @@ export const OrderManagement: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-md">
           <form onSubmit={submitManual} className="glass-card w-full max-w-xl space-y-3 rounded-2xl p-6">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-[#0b0d10]">{isAr ? 'إضافة طلب يدوي جديد' : 'Create Manual Order'}</h3>
+              <h3 className="text-base font-bold text-[#0b0d10]">
+                {addMode === 'shipping'
+                  ? (isAr ? 'إضافة أوردر في شركة الشحن (وتفعيله على الموقع)' : 'Add Shipping Company Order')
+                  : addMode === 'bulk'
+                    ? (isAr ? 'إضافة عدة أوردرات بشركة الشحن دفعة واحدة' : 'Bulk Import Shipping Orders')
+                    : (isAr ? 'إضافة طلب يدوي جديد' : 'Create Manual Order')}
+              </h3>
               <button type="button" onClick={() => setShowAdd(false)} className="text-zinc-500 hover:text-[#0b0d10]"><X className="h-4 w-4" /></button>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <input required className="oms-input" placeholder={isAr ? 'اسم العميل' : 'Full Name'} value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} />
-              <input required className="oms-input" placeholder={isAr ? 'رقم الموبايل' : 'Mobile Number'} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-              <input required className="oms-input sm:col-span-2" placeholder={isAr ? 'المحافظة / المدينة' : 'Governorate / City'} value={form.governorate} onChange={(e) => setForm({ ...form, governorate: e.target.value })} />
-              <textarea required rows={3} className="oms-input sm:col-span-2" placeholder="Enter street name, building number, floor, apartment number, and a nearby landmark." value={form.fullAddress} onChange={(e) => setForm({ ...form, fullAddress: e.target.value })} />
-              <textarea rows={2} className="oms-input sm:col-span-2" placeholder={isAr ? 'ملاحظات الطلب (اختياري)' : 'Order Notes (optional)'} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
-              <input required className="oms-input" placeholder="Product Name" value={form.itemName} onChange={(e) => setForm({ ...form, itemName: e.target.value })} />
-              <div className="grid grid-cols-2 gap-2">
-                <select className="oms-input" value={form.size} onChange={(e) => setForm({ ...form, size: e.target.value })}>
-                  {['M', 'L', 'XL', '2XL'].map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
-                <select className="oms-input" value={form.paymentMethod} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value as PaymentMethod })}>
-                  <option value="COD">COD</option>
-                  <option value="INSTAPAY">InstaPay</option>
-                  <option value="VODAFONE_CASH">VF Cash</option>
-                  <option value="ONLINE">Online</option>
-                </select>
-              </div>
+            <div className="flex gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1 text-xs">
+              {([
+                { id: 'manual', ar: 'طلب يدوي', en: 'Manual' },
+                { id: 'shipping', ar: 'أوردر بشركة الشحن', en: 'Shipping Order' },
+                { id: 'bulk', ar: 'لصق مجموعة أوردرات', en: 'Bulk Paste' },
+              ] as const).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setAddMode(tab.id)}
+                  className={`flex-1 rounded-lg py-1.5 font-semibold transition ${
+                    addMode === tab.id ? 'bg-[#0b0d10] text-white' : 'text-zinc-600 hover:text-[#0b0d10]'
+                  }`}
+                >
+                  {isAr ? tab.ar : tab.en}
+                </button>
+              ))}
             </div>
+
+            {addMode === 'bulk' ? (
+              <div className="space-y-2">
+                <p className="text-[11px] text-zinc-600">
+                  {isAr
+                    ? 'اكتب كل أوردر في سطر بالتنسيق: الاسم | الموبايل | المحافظة | الإجمالي | رقم البوليصة (اختياري)'
+                    : 'One order per line: Name | Phone | Governorate | Total | AWB (optional)'}
+                </p>
+                <textarea
+                  required
+                  rows={6}
+                  className="oms-input font-mono text-xs"
+                  placeholder="أحمد علي | 01012345678 | Cairo | 1025 | ENJ-99210&#10;سارة محمد | 01122334455 | Giza | 1740 | ENJ-99211"
+                  value={bulkText}
+                  onChange={(e) => setBulkText(e.target.value)}
+                />
+              </div>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {addMode === 'shipping' && (
+                  <>
+                    <input className="oms-input font-mono" placeholder={isAr ? 'رقم الطلب (مثال CR-5010 أو اتركه تلقائي)' : 'Order # (optional)'} value={form.orderNumber} onChange={(e) => setForm({ ...form, orderNumber: e.target.value })} />
+                    <input required className="oms-input font-mono" placeholder={isAr ? 'رقم البوليصة / التتبع (AWB)' : 'Tracking / AWB #'} value={form.trackingCode} onChange={(e) => setForm({ ...form, trackingCode: e.target.value })} />
+                    <input className="oms-input" placeholder={isAr ? 'شركة الشحن (Enjad / Bosta...)' : 'Courier (Enjad...)'} value={form.courier} onChange={(e) => setForm({ ...form, courier: e.target.value })} />
+                    <select className="oms-input" value={form.stage} onChange={(e) => setForm({ ...form, stage: e.target.value as OrderStage })}>
+                      <option value="10_SENT_TO_ENJAD">{isAr ? 'مرسل لشركة الشحن' : 'Sent to Courier'}</option>
+                      <option value="11_SHIPPED">{isAr ? 'مشحون / في الطريق للعميل' : 'Shipped / Out for Delivery'}</option>
+                    </select>
+                  </>
+                )}
+                <input required className="oms-input" placeholder={isAr ? 'اسم العميل' : 'Full Name'} value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} />
+                <input required className="oms-input" placeholder={isAr ? 'رقم الموبايل' : 'Mobile Number'} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+                <input required className="oms-input sm:col-span-2" placeholder={isAr ? 'المحافظة / المدينة' : 'Governorate / City'} value={form.governorate} onChange={(e) => setForm({ ...form, governorate: e.target.value })} />
+                <textarea required={addMode === 'manual'} rows={2} className="oms-input sm:col-span-2" placeholder={isAr ? 'العنوان التفصيلي (اختياري لأوردرات الشحن)' : 'Full address'} value={form.fullAddress} onChange={(e) => setForm({ ...form, fullAddress: e.target.value })} />
+                {addMode === 'shipping' ? (
+                  <input type="number" className="oms-input font-mono" placeholder={isAr ? 'الإجمالي المطلوب تحصيله (ج.م)' : 'Total / COD (LE)'} value={form.totalOverride} onChange={(e) => setForm({ ...form, totalOverride: e.target.value })} />
+                ) : (
+                  <input required className="oms-input" placeholder="Product Name" value={form.itemName} onChange={(e) => setForm({ ...form, itemName: e.target.value })} />
+                )}
+                <div className="grid grid-cols-2 gap-2">
+                  <select className="oms-input" value={form.size} onChange={(e) => setForm({ ...form, size: e.target.value })}>
+                    {['M', 'L', 'XL', '2XL'].map((s) => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                  <select className="oms-input" value={form.paymentMethod} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value as PaymentMethod })}>
+                    <option value="COD">COD</option>
+                    <option value="INSTAPAY">InstaPay</option>
+                    <option value="VODAFONE_CASH">VF Cash</option>
+                    <option value="ONLINE">Online</option>
+                  </select>
+                </div>
+              </div>
+            )}
             <button type="submit" className="w-full rounded-xl bg-[#0b0d10] py-2.5 text-sm font-semibold text-white hover:bg-zinc-800">
-              {isAr ? 'حفظ الطلب وإضافته للطابور' : 'Save Manual Order'}
+              {addMode === 'bulk'
+                ? (isAr ? 'استيراد الأوردرات وتفعيل التتبع على الموقع' : 'Import Orders & Sync Tracking')
+                : addMode === 'shipping'
+                  ? (isAr ? 'حفظ الأوردر في الشحن وتفعيل تتبعه على الموقع' : 'Save Shipping Order & Sync Tracking')
+                  : (isAr ? 'حفظ الطلب وإضافته للطابور' : 'Save Manual Order')}
             </button>
           </form>
         </div>

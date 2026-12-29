@@ -91,6 +91,11 @@ interface OmsContextValue {
     qty: number;
     unitPrice: number;
     paymentMethod: PaymentMethod;
+    orderNumber?: string;
+    trackingCode?: string;
+    courier?: string;
+    stage?: OrderStage;
+    totalOverride?: number;
   }) => Promise<void>;
   createProductionBatch: (title: string, orderIds: string[]) => Promise<void>;
   dispatchToEnjad: (orderId: string) => Promise<void>;
@@ -638,9 +643,9 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const createManualOrder: OmsContextValue['createManualOrder'] = async (p) => {
     const subtotal = p.qty * p.unitPrice;
     const ship = p.paymentMethod === 'ONLINE' ? 0 : 75;
-    const total = subtotal + ship;
+    const total = typeof p.totalOverride === 'number' && p.totalOverride > 0 ? p.totalOverride : subtotal + ship;
     const dep = p.paymentMethod === 'COD' ? 0 : Math.round(total * 0.25);
-    const num = `CR-${Math.floor(5000 + Math.random() * 4999)}`;
+    const num = (p.orderNumber || '').trim() || `CR-${Math.floor(5000 + Math.random() * 4999)}`;
     const fullText = (p.fullAddress || '').trim();
     const addr: ShippingAddress = {
       country: (p.country || 'Egypt').trim(),
@@ -656,16 +661,19 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...(fullText ? { fullAddress: fullText, rawAddress: fullText } : {}),
     };
     const hasFullAddr = hasRequiredAddressFields(addr);
+    const cleanTrack = (p.trackingCode || '').trim();
+    const cleanCourier = (p.courier || '').trim();
+    const chosenStage: OrderStage = p.stage || (hasFullAddr ? '03_PENDING_CONFIRMATION' : '02_NEEDS_ADDRESS_CONFIRMATION');
 
     const newOrder: Order = {
-      id: `ord-${Date.now()}`,
+      id: `ord-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       orderNumber: num,
       customerId: `cust-${p.phone.replace(/\W/g, '')}`,
       customerName: p.customerName,
       phone: p.phone,
       shippingAddress: addr,
-      addressVerified: hasFullAddr,
-      stage: hasFullAddr ? '03_PENDING_CONFIRMATION' : '02_NEEDS_ADDRESS_CONFIRMATION',
+      addressVerified: hasFullAddr || Boolean(cleanTrack),
+      stage: chosenStage,
       extraStatuses: p.paymentMethod === 'COD' ? [] : ['DEPOSIT_PENDING'],
       paymentMethod: p.paymentMethod,
       depositStatus: p.paymentMethod === 'COD' ? 'NONE' : 'DEPOSIT_PENDING',
@@ -673,16 +681,24 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       codAmount: Math.max(0, total - dep),
       subtotal, discount: 0, shippingFee: ship, total,
       source: 'MANUAL',
+      ...(cleanTrack ? { trackingCode: cleanTrack } : {}),
+      ...(cleanCourier ? { courier: cleanCourier } : {}),
       notes: (p.notes || '').trim() || undefined,
       items: [
         {
           id: `it-${Date.now()}`, sku: p.sku || 'CR-01', name: p.itemName,
           color: p.color, size: p.size, qty: p.qty, unitPrice: p.unitPrice,
-          productionStatus: 'PENDING',
+          productionStatus: cleanTrack ? 'DONE' : 'PENDING',
         },
       ],
       timeline: [
-        { at: new Date().toISOString(), actor: user?.displayName || 'Admin', label: 'Manual order created', labelAr: 'تم إنشاء طلب يدوي', stage: '01_NEW_ORDER' },
+        {
+          at: new Date().toISOString(),
+          actor: user?.displayName || 'Admin',
+          label: cleanTrack ? `Added in shipping (${cleanCourier || 'Courier'} #${cleanTrack})` : 'Manual order created',
+          labelAr: cleanTrack ? `تمت إضافة الأوردر بشركة الشحن (${cleanCourier || 'شركة الشحن'} #${cleanTrack})` : 'تم إنشاء طلب يدوي',
+          stage: chosenStage,
+        },
       ],
       isDemo: mode === 'LOCAL_DEMO',
       createdAt: new Date().toISOString(),
@@ -690,8 +706,9 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     await persistOrders(newOrder, [newOrder, ...rawOrders]);
-    await logAction('ORDER_CREATED_MANUAL', 'ORDER', num, `${p.customerName} — LE ${total}`, newOrder.isDemo);
-    notify(lang === 'ar' ? `تم إنشاء الطلب ${num}` : `Created order ${num}`);
+    await DataAdapter.syncPublicTracking(newOrder);
+    await logAction('ORDER_CREATED_MANUAL', 'ORDER', num, `${p.customerName} — LE ${total}${cleanTrack ? ` · AWB ${cleanTrack}` : ''}`, newOrder.isDemo);
+    notify(lang === 'ar' ? `تمت إضافة ${num} وتفعيل التتبع على الموقع ✓` : `Created order ${num} & synced tracking ✓`);
   };
 
   const createProductionBatch = async (title: string, orderIds: string[]) => {

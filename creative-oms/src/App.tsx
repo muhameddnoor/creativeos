@@ -76,8 +76,8 @@ const GROUP_LABELS: Record<NavEntry['group'], { ar: string; en: string }> = {
 };
 
 export const App: React.FC = () => {
-  const { user, loading, logout } = useAuth();
-  const { lang, toggleLang, resolvedTheme, setTheme, notifications, toastMsg, mode, osData } = useOms();
+  const { user, loading, logout, isLiveAuth, isFirebaseSignedIn, loginWithGoogle } = useAuth();
+  const { lang, toggleLang, resolvedTheme, setTheme, notifications, toastMsg, mode, osData, notify } = useOms();
   const [active, setActive] = useState<OmsModuleId>('overview');
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -278,6 +278,26 @@ export const App: React.FC = () => {
         </header>
 
         <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6">
+          {isLiveAuth && !isFirebaseSignedIn && (
+            <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-xs">
+              <div className="text-[var(--os-text)]">
+                <strong>{isAr ? 'الوضع المحلي نشط:' : 'Local mode active:'}</strong>{' '}
+                {isAr
+                  ? 'لعرض طلباتك الحية المحفوظة على الموقع (Firestore) واسترجاع كل الأوردرات، اربط حساب Google مرة واحدة.'
+                  : 'Connect your Google account once to load all live storefront orders from Firestore.'}
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await loginWithGoogle();
+                  if (!res.ok) notify(res.error || 'Failed to link Google');
+                }}
+                className="rounded-xl bg-[#0b0d10] px-3.5 py-1.5 text-[11px] font-bold text-white hover:opacity-90"
+              >
+                {isAr ? 'ربط حساب Google لعرض الطلبات الحية' : 'Connect Google for Live Orders'}
+              </button>
+            </div>
+          )}
           <AnimatePresence mode="wait">
             <motion.div
               key={active}

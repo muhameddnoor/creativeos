@@ -176,7 +176,7 @@ export const DataAdapter = {
     if (isFirebaseConfigured && db && isAuthenticated) {
       try {
         const [oSnap, cSnap, bSnap, sSnap, rSnap, nSnap, aSnap, pSnap, cfgSnap] = await Promise.all([
-          getDocs(query(collection(db, 'orders'), limit(100))),
+          getDocs(query(collection(db, 'orders'), limit(250))),
           getDocs(query(collection(db, 'customers'), limit(100))),
           getDocs(query(collection(db, 'production_batches'), limit(100))),
           getDocs(query(collection(db, 'shipments'), limit(100))),
@@ -231,7 +231,7 @@ export const DataAdapter = {
 
   subscribeOrders(onOrders: (orders: Order[]) => void): Unsubscribe | null {
     if (!isFirebaseConfigured || !db) return null;
-    const q = query(collection(db, 'orders'), limit(100));
+    const q = query(collection(db, 'orders'), limit(250));
     return onSnapshot(
       q,
       (snap) => {

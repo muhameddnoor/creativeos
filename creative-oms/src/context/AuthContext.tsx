@@ -23,6 +23,7 @@ interface AuthContextValue {
   authReady: boolean;
   loading: boolean;
   isLiveAuth: boolean;
+  isFirebaseSignedIn: boolean;
   loginWithGoogle: () => Promise<{ ok: boolean; error?: string }>;
   login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   loginDemoRole: (role: UserRole) => void;
@@ -232,8 +233,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   };
 
+  const isFirebaseSignedIn = Boolean(isFirebaseConfigured && auth && auth.currentUser);
+
   return (
-    <AuthContext.Provider value={{ user, authReady, loading, isLiveAuth: isFirebaseConfigured, loginWithGoogle, login, loginDemoRole, logout }}>
+    <AuthContext.Provider value={{ user, authReady, loading, isLiveAuth: isFirebaseConfigured, isFirebaseSignedIn, loginWithGoogle, login, loginDemoRole, logout }}>
       {children}
     </AuthContext.Provider>
   );
