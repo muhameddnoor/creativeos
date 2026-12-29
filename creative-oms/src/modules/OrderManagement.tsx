@@ -1,13 +1,22 @@
 import React, { useState } from 'react';
-import { Plus, Search, Eye, X, Printer } from 'lucide-react';
+import { Plus, Search, Eye, X, Printer, MessageCircle } from 'lucide-react';
 import { useOms } from '../context/OmsContext';
 import { ORDER_STAGES, STAGE_LABELS } from '../lib/workflow';
 import { Order, OrderStage, PaymentMethod } from '../types/oms';
 import { WaybillModal } from '../components/WaybillModal';
 import { getDisplayFullAddress } from '../lib/address';
 
+function formatWaPhone(raw: string): string {
+  const d = String(raw || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('20')) return d;
+  if (d.startsWith('0')) return `2${d}`;
+  if (d.startsWith('1') && d.length === 10) return `20${d}`;
+  return d;
+}
+
 export const OrderManagement: React.FC = () => {
-  const { orders, lang, setSelectedOrderId, createManualOrder } = useOms();
+  const { orders, storeConfig, lang, setSelectedOrderId, createManualOrder } = useOms();
   const isAr = lang === 'ar';
   const [query, setQuery] = useState('');
   const [stageFilter, setStageFilter] = useState<string>('ALL');
@@ -147,6 +156,34 @@ export const OrderManagement: React.FC = () => {
                   </td>
                   <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center gap-1.5">
+                      {(() => {
+                        const dep25 = Math.round(Number(o.total || 0) * 0.25);
+                        const remCod = Math.max(0, Number(o.total || 0) - dep25);
+                        const payNum = storeConfig.vodafoneCashNumber || '01027078745';
+                        const waPhone = formatWaPhone(o.phone);
+                        const msg = [
+                          `أهلاً ${o.customerName} 🖤`,
+                          `شكراً لطلبك من CREATIVE® (طلب رقم ${o.orderNumber}).`,
+                          ``,
+                          `لتأكيد الطلب وبدء التجهيز، يرجى تحويل ديبوزيت 25% بقيمة *${dep25} ج.م* (من إجمالي ${o.total} ج.م)، والباقي *${remCod} ج.م* عند الاستلام.`,
+                          ``,
+                          `📲 فودافون كاش / إنستاباي: ${payNum}`,
+                          `وبعد التحويل ابعتلنا صورة الإيصال هنا لتأكيد الأوردر فوراً ✓`,
+                        ].join('\n');
+                        const waHref = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+                        return (
+                          <a
+                            href={waHref}
+                            target="_blank"
+                            rel="noreferrer"
+                            title={isAr ? `طلب ديبوزت 25% (${dep25} ج.م) عبر واتساب` : `Request 25% deposit (LE ${dep25}) via WhatsApp`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700 whitespace-nowrap hover:bg-emerald-100"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                            <span>{isAr ? `ديبوزت ${dep25} ج.م` : `25% · LE ${dep25}`}</span>
+                          </a>
+                        );
+                      })()}
                       <button onClick={() => setWaybillOrders([o])} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2 py-1 text-xs text-zinc-800 hover:border-emerald-400/50 hover:text-emerald-800" title={isAr ? 'طباعة البوليصة' : 'Print Waybill'}>
                         <Printer className="h-3.5 w-3.5" />
                       </button>
