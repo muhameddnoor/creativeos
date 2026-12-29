@@ -24,6 +24,7 @@ export const ALLOWED_EVENTS = new Set([
   'cart_viewed',
   'checkout_started',
   'purchase_completed',
+  'order_tracking',
   'product_out_of_stock',
   'add_to_cart_failed',
 ]);

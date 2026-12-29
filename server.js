@@ -647,6 +647,27 @@ app.get('/api/instagram/img', async (req, res) => {
   }
 });
 
+// ---- CREATIVE OS Admin Username/Password Login ----
+app.post('/api/os/login', verifySameOrigin, (req, res) => {
+  const expectedUser = (process.env.ADMIN_USERNAME || 'creative').trim().toLowerCase();
+  const expectedPass = process.env.ADMIN_PASSWORD || 'creative2026';
+  const username = String(req.body?.username || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+  if (!username || !password || username !== expectedUser || password !== expectedPass) {
+    return res.status(401).json({ ok: false, error: 'اسم المستخدم أو كلمة المرور غير صحيحة.' });
+  }
+  return res.json({
+    ok: true,
+    user: {
+      uid: 'staff-owner',
+      email: 'owner@creative-eg.com',
+      displayName: 'CREATIVE® Owner',
+      role: 'OWNER',
+      active: true,
+    },
+  });
+});
+
 // ---- CREATIVE OS Analytics API (free-tier lightweight engine) ----
 app.use('/api/os', createCreativeOsRouter({ dataDir: path.join(__dirname, '.data'), express }));
 

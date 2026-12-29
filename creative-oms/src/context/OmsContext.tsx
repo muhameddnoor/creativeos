@@ -58,6 +58,7 @@ interface OmsContextValue {
   storeConfig: StorefrontConfig;
   toastMsg: string | null;
   notify: (msg: string) => void;
+  playOrderSound: () => void;
   selectedOrderId: string | null;
   setSelectedOrderId: (id: string | null) => void;
   transitionOrderStage: (orderId: string, nextStage: OrderStage, note?: string) => Promise<boolean>;
@@ -118,9 +119,12 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [dateRange, setDateRange] = useState<DateRange>(() => buildPresetRange('7d'));
   const [osData, setOsData] = useState<OsAnalyticsResponse | null>(null);
   const [osLoading, setOsLoading] = useState(false);
-  const [browserAlertsEnabled, setBrowserAlertsState] = useState<boolean>(
-    () => localStorage.getItem('cr_os_browser_alerts') === '1'
-  );
+  const [browserAlertsEnabled, setBrowserAlertsState] = useState<boolean>(() => {
+    const saved = localStorage.getItem('cr_os_browser_alerts');
+    if (saved === '0') return false;
+    if (saved === '1') return true;
+    return typeof Notification !== 'undefined' && Notification.permission === 'granted';
+  });
   const [mode, setMode] = useState<'FIRESTORE' | 'LOCAL_DEMO'>('LOCAL_DEMO');
   const [showDemoData, setShowDemoData] = useState(true);
 
@@ -139,6 +143,38 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const notify = (msg: string) => {
     setToastMsg(msg);
     setTimeout(() => setToastMsg((prev) => (prev === msg ? null : prev)), 2800);
+  };
+
+  const playOrderSound = () => {
+    const playFallbackChime = () => {
+      try {
+        const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!AC) return;
+        const ctx = new AC();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1174.66, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.26);
+      } catch { /* ignore audio block */ }
+    };
+
+    try {
+      const audio = new Audio('/admin/new-order.mp3');
+      audio.volume = 0.85;
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => playFallbackChime());
+      }
+    } catch {
+      playFallbackChime();
+    }
   };
 
   const setLang = (l: Lang) => {
@@ -218,12 +254,13 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const lowStockTh = osData?.settings?.lowStockThreshold || 6;
 
     // Only notify genuinely new orders after initial snapshot has been recorded
+    const newOrderAlerts: NotificationItem[] = [];
     if (seen.length > 0) {
       for (const o of rawOrders.slice(0, 15)) {
         if (seenSet.has(o.id)) continue;
         const isHigh = Number(o.total || 0) >= hvThreshold;
         const isRepeat = rawOrders.filter((x) => x.phone === o.phone).length > 1;
-        freshAlerts.push({
+        const item: NotificationItem = {
           id: `os-ord-${o.id}`,
           title: isHigh ? `High-Value Order ${o.orderNumber}` : isRepeat ? `Repeat Customer ${o.orderNumber}` : `New Order ${o.orderNumber}`,
           titleAr: isHigh ? `طلب مرتفع القيمة ${o.orderNumber}` : isRepeat ? `عميل متكرر ${o.orderNumber}` : `طلب جديد ${o.orderNumber}`,
@@ -234,13 +271,35 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           orderId: o.id,
           createdAt: o.createdAt,
           isDemo: o.isDemo,
-        });
+        };
+        freshAlerts.push(item);
+        newOrderAlerts.push(item);
         seenSet.add(o.id);
       }
-      if (freshAlerts.length && browserAlertsEnabled && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        try {
-          new Notification(freshAlerts[0].titleAr, { body: freshAlerts[0].bodyAr });
-        } catch { /* ignore */ }
+      if (newOrderAlerts.length) {
+        notify(
+          lang === 'ar'
+            ? `🔔 ${newOrderAlerts[0].titleAr}${newOrderAlerts.length > 1 ? ` (+${newOrderAlerts.length - 1})` : ''}`
+            : `🔔 ${newOrderAlerts[0].title}${newOrderAlerts.length > 1 ? ` (+${newOrderAlerts.length - 1})` : ''}`
+        );
+        playOrderSound();
+
+        if (browserAlertsEnabled && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          for (const alert of newOrderAlerts) {
+            try {
+              const notif = new Notification(lang === 'ar' ? alert.titleAr : alert.title, {
+                body: lang === 'ar' ? alert.bodyAr : alert.body,
+                tag: `cr-order-${alert.orderId || alert.id}`,
+              });
+              notif.onclick = () => {
+                window.focus();
+                if (alert.orderId) setSelectedOrderId(alert.orderId);
+                notif.close();
+              };
+            } catch { /* ignore */ }
+          }
+        }
+        refreshOsAnalytics();
       }
     } else {
       for (const o of rawOrders) seenSet.add(o.id);
@@ -272,7 +331,7 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return toAdd.length ? [...toAdd, ...prev].slice(0, 60) : prev;
       });
     }
-  }, [rawOrders.length, products.length, user?.uid]);
+  }, [rawOrders.length, products.length, user?.uid, browserAlertsEnabled]);
 
   useEffect(() => {
     if (!authReady) return;
@@ -307,8 +366,18 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setRawOrders(liveOrders);
     });
 
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'cr_orders' || e.key === 'cr_oms_orders_v1') {
+        DataAdapter.loadAll(isAuthed)
+          .then((snap) => { if (active) setRawOrders(snap.orders); })
+          .catch(() => {});
+      }
+    };
+    window.addEventListener('storage', onStorage);
+
     return () => {
       active = false;
+      window.removeEventListener('storage', onStorage);
       if (unsubOrders) unsubOrders();
     };
   }, [authReady, user?.uid]);
@@ -815,7 +884,7 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         mode, showDemoData, setShowDemoData,
         orders, customers, batches, shipments, recovery, notifications, auditLogs,
         products, storeConfig,
-        toastMsg, notify, selectedOrderId, setSelectedOrderId,
+        toastMsg, notify, playOrderSound, selectedOrderId, setSelectedOrderId,
         transitionOrderStage, toggleExtraStatus, verifyOrderAddress, updateOrderTracking, toggleItemProduction,
         createManualOrder, createProductionBatch, dispatchToEnjad, updateRecoveryTask,
         markNotificationRead, markAllNotificationsRead,

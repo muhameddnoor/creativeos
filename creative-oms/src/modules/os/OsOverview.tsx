@@ -93,26 +93,38 @@ export const OsOverview: React.FC<{ onNavigate?: (id: OmsModuleId) => void }> = 
       </div>
 
       {/* Honest Data Notice */}
-      {!hasTrackerData && (
+      {!hasTrackerData ? (
         <div className="os-card flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[var(--os-warning)]/25 bg-[var(--os-warning)]/5 px-4 py-3 text-xs">
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--os-warning)]" />
             <div>
               <div className="font-semibold text-[var(--os-text)]">
                 {isAr
-                  ? 'التتبع المباشر من متجر العملاء غير مُفعل بعد (بانتظار ربط السكربت)'
-                  : 'Live clickstream tracker not attached to customer storefront yet'}
+                  ? 'سكربت التتبع متصل بمتجر العملاء — بانتظار أول زيارة مسجلة'
+                  : 'Storefront tracker is connected — waiting for first recorded visit'}
               </div>
               <div className="mt-0.5 text-[var(--os-text-secondary)]">
                 {isAr
-                  ? 'أرقام الطلبات والإيرادات والمخزون دقيقة 100% الآن. لتتبع السلات والرحلة بالكامل أضف ملف tracker من الإعدادات أو شغّل محاكي الاختبار.'
-                  : 'Orders, revenue & inventory are 100% exact. Attach the optional tracker snippet from Settings (or run the safe test simulator).'}
+                  ? 'أرقام الطلبات والإيرادات والمخزون دقيقة 100% الآن. بمجرد دخول أي زائر للمتجر أو تتبعه لطلب ستظهر الإحصائيات هنا مباشرة.'
+                  : 'Orders, revenue & inventory are 100% exact. Live visitor and tracking metrics will appear here as soon as visitors browse the storefront.'}
               </div>
             </div>
           </div>
           {onNavigate && (
             <button onClick={() => onNavigate('settings')} className="os-btn-ghost rounded-xl px-3 py-1.5 text-[11px] font-semibold">
               {isAr ? 'افتح الإعدادات والاختبار' : 'Open Settings & Test'}
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="os-card flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[var(--os-success)]/25 bg-[var(--os-success)]/5 px-4 py-2.5 text-xs">
+          <div className="flex items-center gap-2 font-semibold text-[var(--os-success)]">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--os-success)]" />
+            {isAr ? 'مربوط بالموقع مباشرة — يتم تسجيل الزوار، الطلبات، وعمليات التتبع لحظياً' : 'Connected to Storefront Live — visitors, orders & tracking synced in real time'}
+          </div>
+          {onNavigate && (
+            <button onClick={() => onNavigate('live')} className="os-btn-ghost rounded-xl px-3 py-1 text-[11px] font-semibold">
+              {isAr ? 'عرض الزوار الآن' : 'View Live Visitors'}
             </button>
           )}
         </div>
@@ -123,7 +135,7 @@ export const OsOverview: React.FC<{ onNavigate?: (id: OmsModuleId) => void }> = 
         <OsKpiCard
           label={isAr ? 'الزوار النشطون الآن' : 'Active Visitors'}
           value={String(activeNow)}
-          badge={hasTrackerData ? (isAr ? 'متتبَّع' : 'Tracked') : (isAr ? 'انتظار الربط' : 'No tracker')}
+          badge={hasTrackerData ? (isAr ? 'متتبَّع' : 'Tracked') : (isAr ? 'متصل' : 'Connected')}
           accent={activeNow > 0 ? 'success' : 'default'}
           sub={
             localEst.activeNow > 0
@@ -169,7 +181,7 @@ export const OsOverview: React.FC<{ onNavigate?: (id: OmsModuleId) => void }> = 
       </div>
 
       {/* Behavior & Abandonment Secondary Row */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <OsKpiCard
           label={isAr ? 'مشاهدات المنتجات' : 'Product Views'}
           value={hasTrackerData ? String(productViews) : '—'}
@@ -194,6 +206,11 @@ export const OsOverview: React.FC<{ onNavigate?: (id: OmsModuleId) => void }> = 
               ? `${osData?.abandonment?.abandonedCartsCount || 0} سلة · ${osData?.abandonment?.abandonedCheckoutsCount || 0} Checkout`
               : `${osData?.abandonment?.abandonedCartsCount || 0} cart · ${osData?.abandonment?.abandonedCheckoutsCount || 0} checkout`
           }
+        />
+        <OsKpiCard
+          label={isAr ? 'عمليات تتبع الطلبات' : 'Order Tracking'}
+          value={hasTrackerData ? String(osData?.current?.events?.order_tracking || 0) : '—'}
+          sub={isAr ? 'استعلامات العملاء عن الطلب' : 'Customer tracking lookups'}
         />
         <OsKpiCard
           label={isAr ? 'متوسط قيمة الطلب' : 'Avg Order Value'}

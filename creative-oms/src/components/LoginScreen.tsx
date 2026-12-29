@@ -72,21 +72,23 @@ export const LoginScreen: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--os-text-secondary)]">Email</label>
+            <label className="mb-1 block text-xs font-medium text-[var(--os-text-secondary)]">اسم المستخدم أو البريد (Username / Email)</label>
             <input
-              type="email"
+              type="text"
               required
+              autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="owner@creative-eg.com"
+              placeholder="creative"
               className="os-input"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--os-text-secondary)]">Password</label>
+            <label className="mb-1 block text-xs font-medium text-[var(--os-text-secondary)]">كلمة المرور (Password)</label>
             <input
               type="password"
               required
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••"
@@ -101,6 +103,9 @@ export const LoginScreen: React.FC = () => {
           >
             دخول إلى CREATIVE OS
           </button>
+          <p className="text-center text-[11px] text-[var(--os-text-muted)]">
+            يُكتب اسم المستخدم وكلمة المرور أول مرة فقط ويتم حفظ الدخول تلقائياً.
+          </p>
         </form>
 
         {!isLiveAuth && (

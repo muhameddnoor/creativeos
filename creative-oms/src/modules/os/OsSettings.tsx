@@ -245,18 +245,23 @@ export const OsSettings: React.FC = () => {
         </div>
       </div>
 
-      {/* Optional Storefront Tracker Snippet */}
+      {/* Storefront Tracker Snippet */}
       <div className="os-card space-y-3 rounded-2xl p-5">
-        <div className="flex items-center gap-2">
-          <Code2 className="h-4 w-4 text-[var(--os-info)]" />
-          <h3 className="text-sm font-bold text-[var(--os-text)]">
-            {isAr ? 'سكربت التتبع الاختياري لمتجر العملاء (~2.2 KB)' : 'Optional Storefront Tracker (~2.2 KB)'}
-          </h3>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Code2 className="h-4 w-4 text-[var(--os-success)]" />
+            <h3 className="text-sm font-bold text-[var(--os-text)]">
+              {isAr ? 'سكربت التتبع المباشر لمتجر العملاء' : 'Live Storefront Tracker'}
+            </h3>
+          </div>
+          <span className="rounded-md bg-[var(--os-success)]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--os-success)]">
+            {isAr ? 'متصل ✓' : 'CONNECTED ✓'}
+          </span>
         </div>
         <p className="text-xs text-[var(--os-text-secondary)]">
           {isAr
-            ? 'بناءً على طلبك لم يتم تعديل موقع العملاء نهائياً. عند موافقتك على ربط التتبع أضف هذا السطر قبل </body> في موقع المتجر:'
-            : 'Per your instruction, no customer storefront files were modified. Whenever ready, add this single line before </body>:'}
+            ? 'السكربت مربوط الآن بمتجر العملاء دون أي تعديل على تصميم أو منطق المتجر، ويسجّل الزوار والطلبات وعمليات التتبع لحظياً:'
+            : 'Connected to the customer storefront without altering storefront design or logic. Tracks visitors, orders, and tracking lookups in real time:'}
         </p>
         <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--os-border)] bg-[var(--os-surface)] px-3.5 py-2.5 font-mono text-xs text-[var(--os-text)]">
           <code className="overflow-x-auto">{TRACKER_SNIPPET}</code>

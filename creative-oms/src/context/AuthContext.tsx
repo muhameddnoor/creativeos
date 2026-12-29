@@ -31,6 +31,7 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 const DEMO_USER_KEY = 'cr_oms_demo_staff';
+const REMEMBERED_USER_KEY = 'cr_oms_remembered_staff_v1';
 
 async function resolveStaffUser(fbUser: FirebaseUser): Promise<StaffUser | null> {
   if (!db) return null;
@@ -88,6 +89,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [authReady, setAuthReady] = useState(false);
 
   useEffect(() => {
+    // 1. Restore remembered username/password login automatically (first-time login only)
+    try {
+      const remembered = localStorage.getItem(REMEMBERED_USER_KEY);
+      if (remembered) {
+        const parsed = JSON.parse(remembered) as StaffUser;
+        if (parsed && parsed.uid && parsed.active) {
+          setUser(parsed);
+          setAuthReady(true);
+          setLoading(false);
+          return;
+        }
+      }
+    } catch { /* ignore */ }
+
     if (isFirebaseConfigured && auth && db) {
       const unsub = onAuthStateChanged(auth, async (fbUser) => {
         if (!fbUser) {
@@ -142,9 +157,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const login = async (email: string, password: string) => {
-    if (isFirebaseConfigured && auth) {
+    const cleanUser = email.trim();
+    if (!cleanUser || !password) {
+      return { ok: false, error: 'يرجى إدخال اسم المستخدم وكلمة المرور.' };
+    }
+
+    // 1. Try server-side username/password login (remembered in localStorage after first login)
+    try {
+      const res = await fetch('/api/os/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: cleanUser, password }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { ok?: boolean; user?: StaffUser };
+        if (data?.ok && data.user) {
+          localStorage.setItem(REMEMBERED_USER_KEY, JSON.stringify(data.user));
+          setUser(data.user);
+          return { ok: true };
+        }
+      } else if (!cleanUser.includes('@')) {
+        const errData = (await res.json().catch(() => ({}))) as { error?: string };
+        return { ok: false, error: errData.error || 'اسم المستخدم أو كلمة المرور غير صحيحة.' };
+      }
+    } catch { /* fall through to Firebase/local if server unavailable */ }
+
+    if (isFirebaseConfigured && auth && cleanUser.includes('@')) {
       try {
-        const cred = await signInWithEmailAndPassword(auth, email, password);
+        const cred = await signInWithEmailAndPassword(auth, cleanUser, password);
         const staff = await resolveStaffUser(cred.user);
         if (!staff) {
           await signOut(auth);
@@ -155,23 +195,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch {
         return {
           ok: false,
-          error: 'بيانات الدخول غير صحيحة (تأكد من تفعيل Email/Password في Firebase Console أو استخدم الدخول بـ Google).',
+          error: 'بيانات الدخول غير صحيحة.',
         };
       }
     }
-    if (!email.trim() || password.length < 4) {
-      return { ok: false, error: 'Enter staff email and password (demo: min 4 chars).' };
-    }
-    const staff: StaffUser = {
-      uid: 'staff-owner',
-      email: email.trim(),
-      displayName: 'CREATIVE® Owner',
-      role: 'OWNER',
-      active: true,
-    };
-    sessionStorage.setItem(DEMO_USER_KEY, JSON.stringify(staff));
-    setUser(staff);
-    return { ok: true };
+
+    return { ok: false, error: 'اسم المستخدم أو كلمة المرور غير صحيحة.' };
   };
 
   const loginDemoRole = (role: UserRole) => {
@@ -189,14 +218,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       role,
       active: true,
     };
+    localStorage.setItem(REMEMBERED_USER_KEY, JSON.stringify(staff));
     sessionStorage.setItem(DEMO_USER_KEY, JSON.stringify(staff));
     setUser(staff);
   };
 
   const logout = async () => {
     if (isFirebaseConfigured && auth) {
-      await signOut(auth);
+      await signOut(auth).catch(() => {});
     }
+    localStorage.removeItem(REMEMBERED_USER_KEY);
     sessionStorage.removeItem(DEMO_USER_KEY);
     setUser(null);
   };
