@@ -11,7 +11,7 @@ import {
   simulateTestJourney,
 } from '../../lib/creativeOs';
 
-const TRACKER_SNIPPET = `<script src="/admin/creative-os-tracker.js" defer></script>`;
+const TRACKER_SNIPPET = `<script src="/crtv/creative-os-tracker.js" defer></script>`;
 
 export const OsSettings: React.FC = () => {
   const { user } = useAuth();

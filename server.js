@@ -278,13 +278,13 @@ function sendCompressedEntry(req, res, entry, cacheControl) {
 }
 
 function getCacheHeaderForPath(urlPath, hasVersionQuery) {
-  if (urlPath.startsWith('/assets/') || urlPath.startsWith('/admin/assets/')) {
+  if (urlPath.startsWith('/assets/') || urlPath.startsWith('/crtv/assets/')) {
     return 'public, max-age=31536000, immutable';
   }
   if (hasVersionQuery && (urlPath.endsWith('.css') || urlPath.endsWith('.js') || urlPath.endsWith('.mjs'))) {
     return 'public, max-age=31536000, immutable';
   }
-  if (urlPath === '/products.js' || urlPath === '/index.html' || urlPath === '/' || urlPath === '/admin/' || urlPath === '/admin/index.html') {
+  if (urlPath === '/products.js' || urlPath === '/index.html' || urlPath === '/' || urlPath === '/crtv/' || urlPath === '/crtv/index.html') {
     return 'public, max-age=0, must-revalidate';
   }
   if (urlPath.endsWith('.css') || urlPath.endsWith('.js') || urlPath.endsWith('.mjs')) {
@@ -336,12 +336,12 @@ app.use((req, res, next) => {
     if (urlPath === '/' || urlPath === '/index.html') {
       targetFile = path.join(STORE_DIR, 'index.html');
       ext = '.html';
-    } else if (urlPath === '/admin/' || urlPath === '/admin/index.html') {
+    } else if (urlPath === '/crtv/' || urlPath === '/crtv/index.html') {
       targetFile = path.join(ADMIN_DIR, 'index.html');
       ext = '.html';
     } else if (TEXT_MIME_MAP[ext]) {
-      if (urlPath.startsWith('/admin/')) {
-        targetFile = safeResolveUnder(ADMIN_DIR, urlPath.slice('/admin/'.length));
+      if (urlPath.startsWith('/crtv/')) {
+        targetFile = safeResolveUnder(ADMIN_DIR, urlPath.slice('/crtv/'.length));
       } else if (!urlPath.startsWith('/yuzu') && !urlPath.startsWith('/assets/aistudio')) {
         targetFile = safeResolveUnder(STORE_DIR, urlPath);
       }
@@ -971,13 +971,18 @@ app.use('/api', (req, res) => {
   res.status(404).json({ error: 'API route not found.' });
 });
 
-// Redirect exact /admin -> /admin/ so Vite base '/admin/' assets resolve consistently
+// Redirect exact /crtv -> /crtv/ so Vite base '/crtv/' assets resolve consistently
 app.use((req, res, next) => {
   const [pathname, query] = req.originalUrl.split('?');
-  if (pathname === '/admin') {
-    return res.redirect(301, `/admin/${query ? `?${query}` : ''}`);
+  if (pathname === '/crtv') {
+    return res.redirect(301, `/crtv/${query ? `?${query}` : ''}`);
   }
   next();
+});
+
+// Block legacy /admin path so static STORE_DIR never exposes ADMIN_DIR
+app.use('/admin', (req, res) => {
+  return res.status(404).send('Not found');
 });
 
 const AISTUDIO_ASSETS_DIR = path.join(__dirname, 'public', 'assets', 'aistudio');
@@ -989,9 +994,9 @@ app.use('/assets/aistudio', express.static(AISTUDIO_ASSETS_DIR));
 // Serve preserved YUZU industrial storefront at /yuzu/
 app.use('/yuzu', express.static(YUZU_DIR, { index: 'index.html' }));
 
-// Serve CREATIVE OMS Admin SPA at /admin/
-app.use('/admin', express.static(ADMIN_DIR, { index: 'index.html' }));
-app.use('/admin', (req, res) => {
+// Serve CREATIVE OMS Admin SPA at /crtv/
+app.use('/crtv', express.static(ADMIN_DIR, { index: 'index.html' }));
+app.use('/crtv', (req, res) => {
   const adminIndex = path.join(ADMIN_DIR, 'index.html');
   if (fs.existsSync(adminIndex)) {
     res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
@@ -1027,7 +1032,7 @@ app.listen(PORT, HOST, () => {
   }
   console.log(`CREATIVE® server running at http://${HOST}:${PORT}`);
   console.log(`- Storefront (Light Glass): http://${HOST}:${PORT}/`);
-  console.log(`- Admin OMS:                http://${HOST}:${PORT}/admin/`);
+  console.log(`- Admin OMS:                http://${HOST}:${PORT}/crtv/`);
   console.log(`- YUZU Platform:            http://${HOST}:${PORT}/yuzu/`);
   console.log(`- Muse AI Manager:          ${cfg.configured ? `LIVE (${cfg.model})` : 'LOCAL_PREVIEW (set META_MODEL_API_KEY)'}`);
 });

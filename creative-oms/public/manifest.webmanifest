@@ -1,14 +1,14 @@
 {
   "name": "CREATIVE OS Admin",
   "short_name": "CREATIVE OS",
-  "start_url": "/admin/",
-  "scope": "/admin/",
+  "start_url": "/crtv/",
+  "scope": "/crtv/",
   "display": "standalone",
   "background_color": "#09090d",
   "theme_color": "#09090d",
   "icons": [
     {
-      "src": "/admin/favicon.svg",
+      "src": "/crtv/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml"
     }

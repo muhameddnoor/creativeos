@@ -174,7 +174,7 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     try {
-      const audio = new Audio('/admin/new-order.mp3');
+      const audio = new Audio('/crtv/new-order.mp3');
       audio.volume = 0.85;
       const p = audio.play();
       if (p && typeof p.catch === 'function') {
@@ -252,7 +252,7 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/admin/sw.js').catch(() => {});
+      navigator.serviceWorker.register('/crtv/sw.js').catch(() => {});
     }
   }, []);
 
@@ -305,7 +305,7 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             const tag = `cr-order-${alert.orderId || alert.id}`;
             if ('serviceWorker' in navigator) {
               navigator.serviceWorker.ready
-                .then((reg) => reg.showNotification(title, { body, tag, icon: '/admin/favicon.svg' }))
+                .then((reg) => reg.showNotification(title, { body, tag, icon: '/crtv/favicon.svg' }))
                 .catch(() => {
                   try {
                     const notif = new Notification(title, { body, tag });
