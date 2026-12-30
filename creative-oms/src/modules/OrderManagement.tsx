@@ -191,7 +191,127 @@ export const OrderManagement: React.FC = () => {
         </button>
       </div>
 
-      <div className="glass-card overflow-x-auto rounded-2xl">
+      {/* Mobile Card View (no horizontal scroll needed) */}
+      <div className="space-y-3 md:hidden">
+        {filtered.map((o) => {
+          const meta = STAGE_LABELS[o.stage];
+          const pcs = o.items.reduce((s, it) => s + it.qty, 0);
+          const dep25 = Math.round(Number(o.total || 0) * 0.25);
+          const remCod = Math.max(0, Number(o.total || 0) - dep25);
+          const payNum = storeConfig.vodafoneCashNumber || '01027078745';
+          const waPhone = formatWaPhone(o.phone);
+          const msg = [
+            `أهلاً ${o.customerName} 🖤`,
+            `شكراً لطلبك من CREATIVE® (طلب رقم ${o.orderNumber}).`,
+            ``,
+            `لتأكيد الطلب وبدء التجهيز، يرجى تحويل ديبوزيت 25% بقيمة *${dep25} ج.م* (من إجمالي ${o.total} ج.م)، والباقي *${remCod} ج.م* عند الاستلام.`,
+            ``,
+            `📲 فودافون كاش / إنستاباي: ${payNum}`,
+            `وبعد التحويل ابعتلنا صورة الإيصال هنا لتأكيد الأوردر فوراً ✓`,
+          ].join('\n');
+          const isSending = sendingWaId === o.id;
+          const isSent = Boolean(sentWaIds[o.id]);
+
+          return (
+            <div
+              key={`mob-${o.id}`}
+              onClick={() => setSelectedOrderId(o.id)}
+              className="glass-card space-y-3 rounded-2xl p-4"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(o.id)}
+                    onChange={() => toggleSelect(o.id)}
+                    onClick={(e) => e.stopPropagation()}
+                    className="accent-[#0b0d10]"
+                  />
+                  <div>
+                    <div className="font-mono text-sm font-bold text-[#0b0d10]">
+                      {o.orderNumber}
+                      {o.isDemo && <span className="ms-1.5 rounded bg-amber-50 px-1.5 py-0.5 text-[9px] text-amber-800">DEMO</span>}
+                    </div>
+                    {o.trackingCode && (
+                      <div className="font-mono text-[10px] font-medium text-emerald-700">
+                        {o.trackingCode}{o.courier ? ` · ${o.courier}` : ''}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-medium ${meta.color}`}>
+                  {isAr ? meta.ar : meta.en}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="min-w-0">
+                  <div className="font-semibold text-[#0b0d10] truncate">{o.customerName}</div>
+                  <div className="font-mono text-[11px] text-zinc-500">{o.phone}</div>
+                  <div className="truncate text-[11px] text-zinc-500">
+                    {o.shippingAddress.governorate} · {getDisplayFullAddress(o.shippingAddress) || '—'}
+                  </div>
+                </div>
+                <div className="text-end shrink-0 font-mono">
+                  <div className="text-sm font-bold text-[#0b0d10]">LE {o.total.toLocaleString()}</div>
+                  <div className="text-[10px] text-zinc-500">
+                    {pcs} pcs · {o.codAmount > 0 ? `COD ${o.codAmount}` : 'PREPAID'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 border-t border-slate-200/70 pt-2.5" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  disabled={isSending}
+                  onClick={() => sendDepositDirect(o, msg, waPhone)}
+                  className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition disabled:opacity-60 ${
+                    isSent
+                      ? 'border-emerald-600/40 bg-emerald-600 text-white'
+                      : 'border-emerald-500/30 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                  }`}
+                >
+                  {isSending ? (
+                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                  ) : isSent ? (
+                    <Check className="h-3.5 w-3.5 shrink-0" />
+                  ) : (
+                    <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                  <span>
+                    {isSent
+                      ? (isAr ? `تم الإرسال (${dep25} ج.م)` : `Sent (LE ${dep25})`)
+                      : (isAr ? `طلب ديبوزت ${dep25} ج.م` : `25% · LE ${dep25}`)}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWaybillOrders([o])}
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs text-zinc-800"
+                  title={isAr ? 'طباعة البوليصة' : 'Print Waybill'}
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedOrderId(o.id)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs text-zinc-800"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          );
+        })}
+        {!filtered.length && (
+          <div className="glass-card rounded-2xl px-4 py-10 text-center text-sm text-zinc-500">
+            {isAr ? 'لا توجد طلبات مطابقة.' : 'No matching orders.'}
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className="glass-card hidden overflow-x-auto rounded-2xl md:block">
         <table className="w-full min-w-[880px] text-start text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-start text-xs text-zinc-500">

@@ -21,6 +21,9 @@ import {
   ExternalLink,
   Moon,
   Sun,
+  Truck,
+  Layers,
+  PhoneCall,
 } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import { useOms } from './context/OmsContext';
@@ -38,6 +41,9 @@ import { OsLocations } from './modules/os/OsLocations';
 import { OsInsights } from './modules/os/OsInsights';
 import { OsSettings } from './modules/os/OsSettings';
 import { OrderManagement } from './modules/OrderManagement';
+import { ProductionManager } from './modules/ProductionManager';
+import { ShippingCenter } from './modules/ShippingCenter';
+import { DeliveryRecovery } from './modules/DeliveryRecovery';
 import { CustomerManagement } from './modules/CustomerManagement';
 import { NotificationsCenter } from './modules/NotificationsCenter';
 
@@ -62,6 +68,9 @@ const NAV_ITEMS: NavEntry[] = [
   { id: 'locations', en: 'Locations', ar: 'المحافظات والعناوين', group: 'analytics', icon: MapPin },
 
   { id: 'orders', en: 'Orders', ar: 'الطلبات', group: 'operations', icon: ShoppingBag },
+  { id: 'production', en: 'Production', ar: 'الإنتاج والتجهيز', group: 'operations', icon: Layers },
+  { id: 'shipping', en: 'Shipping · QP', ar: 'شركة الشحن · QP', group: 'operations', icon: Truck },
+  { id: 'recovery', en: 'Delivery Recovery', ar: 'متابعة التسليم', group: 'operations', icon: PhoneCall },
   { id: 'customers', en: 'Customers', ar: 'العملاء', group: 'operations', icon: Users },
   { id: 'notifications', en: 'Alerts', ar: 'التنبيهات', group: 'operations', icon: Bell },
 
@@ -108,6 +117,9 @@ export const App: React.FC = () => {
       case 'insights': return <OsInsights />;
       case 'settings': return <OsSettings />;
       case 'orders': return <div className="os-legacy-scope"><OrderManagement /></div>;
+      case 'production': return <div className="os-legacy-scope"><ProductionManager /></div>;
+      case 'shipping': return <div className="os-legacy-scope"><ShippingCenter /></div>;
+      case 'recovery': return <div className="os-legacy-scope"><DeliveryRecovery /></div>;
       case 'customers': return <div className="os-legacy-scope"><CustomerManagement /></div>;
       case 'notifications': return <div className="os-legacy-scope"><NotificationsCenter /></div>;
       default: return <OsOverview onNavigate={setActive} />;
