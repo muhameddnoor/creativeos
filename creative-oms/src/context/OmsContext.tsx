@@ -19,6 +19,7 @@ import {
 import { DataAdapter } from '../lib/adapter';
 import { validateStageTransition } from '../lib/workflow';
 import { hasRequiredAddressFields, normalizeShippingAddress } from '../lib/address';
+import { buildShippingLabelMeta, computeShipmentHash } from '../lib/shippingLabel';
 import { DEFAULT_STORE_CONFIG } from '../data/catalogSeed';
 import {
   DateRange,
@@ -99,6 +100,8 @@ interface OmsContextValue {
   }) => Promise<void>;
   createProductionBatch: (title: string, orderIds: string[]) => Promise<void>;
   dispatchToEnjad: (orderId: string) => Promise<void>;
+  generateOrderLabel: (orderId: string, forceRegenerate?: boolean) => Promise<boolean>;
+  recordLabelPrint: (targetOrders: Order[], mode: 'PRINT' | 'PDF' | 'REPRINT') => Promise<void>;
   updateRecoveryTask: (taskId: string, status: DeliveryRecoveryTask['status'], note?: string) => Promise<void>;
   markNotificationRead: (id: string) => Promise<void>;
   markAllNotificationsRead: () => void;
@@ -546,13 +549,21 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ? `تم تحديث ملاحظة التتبع للعميل`
         : `تم تحديث حالة الطلب`;
 
-    const updated: Order = {
+    const tempUpdated: Order = {
       ...target,
       stage: requestedStage,
       trackingCode: cleanCode,
       courier: cleanCourier,
       trackingNote: cleanNote,
       updatedAt: nowIso,
+    };
+    const nextLabel = cleanCode
+      ? buildShippingLabelMeta(tempUpdated, cleanCode, target.trackingUrl, target.shippingLabel)
+      : target.shippingLabel;
+
+    const updated: Order = {
+      ...tempUpdated,
+      ...(nextLabel ? { shippingLabel: nextLabel, trackingUrl: nextLabel.trackingUrl } : {}),
       timeline: [
         ...target.timeline,
         {
@@ -742,14 +753,18 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const dispatchToEnjad = async (orderId: string) => {
     const target = rawOrders.find((o) => o.id === orderId);
     if (!target) return;
+    if ((target.trackingCode || '').trim()) {
+      notify(lang === 'ar' ? `الطلب ${target.orderNumber} لديه بوليصة بالفعل (${target.trackingCode}) — استخدم إعادة الطباعة.` : `${target.orderNumber} already has AWB ${target.trackingCode} — use Reprint Label.`);
+      return;
+    }
     const allDone = target.items.every((i) => i.productionStatus === 'DONE');
     if (!allDone) {
       notify(lang === 'ar' ? 'يجب إكمال كل القطع في الإنتاج أولاً' : 'All items must be DONE first');
       return;
     }
 
-    let tracking = `QP-${Math.floor(100000 + Math.random() * 899999)}`;
-    let sentLive = false;
+    let tracking = '';
+    let trackingUrl = '';
     try {
       const resp = await fetch('/api/qp/ship', {
         method: 'POST',
@@ -767,28 +782,42 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }),
       });
       const data = await resp.json().catch(() => ({}));
-      if (resp.ok && data?.ok && data.trackingCode) {
-        tracking = String(data.trackingCode);
-        sentLive = true;
-      } else if (resp.status !== 503 && data?.error) {
-        notify(data.error);
+      if (!resp.ok || !data?.ok || !String(data.trackingCode || '').trim()) {
+        const errText = data?.error || (lang === 'ar' ? 'فشل إنشاء الشحنة لدى شركة الشحن — لم يتم إنشاء بوليصة وهمية.' : 'Courier shipment creation failed — no label created.');
+        await logAction('SHIPMENT_CREATE_FAILED', 'SHIPMENT', target.orderNumber, errText, target.isDemo);
+        notify(errText);
         return;
       }
-    } catch { /* fallback to local prep if offline */ }
+      tracking = String(data.trackingCode).trim();
+      trackingUrl = String(data.trackingUrl || '').trim();
+    } catch {
+      const errText = lang === 'ar' ? 'تعذر الاتصال بخدمة الشحن — لم يتم إنشاء بوليصة.' : 'Network error creating shipment — no label created.';
+      await logAction('SHIPMENT_CREATE_FAILED', 'SHIPMENT', target.orderNumber, errText, target.isDemo);
+      notify(errText);
+      return;
+    }
 
-    const updated: Order = {
+    const tempOrder: Order = {
       ...target,
       stage: '10_SENT_TO_ENJAD',
       courier: 'QP',
       trackingCode: tracking,
+      ...(trackingUrl ? { trackingUrl } : {}),
+    };
+    const labelMeta = buildShippingLabelMeta(tempOrder, tracking, trackingUrl, target.shippingLabel);
+
+    const updated: Order = {
+      ...tempOrder,
+      trackingUrl: labelMeta.trackingUrl,
+      shippingLabel: labelMeta,
       updatedAt: new Date().toISOString(),
       timeline: [
         ...target.timeline,
         {
           at: new Date().toISOString(),
           actor: user?.displayName || 'Shipping',
-          label: sentLive ? `Dispatched via QP API (${tracking})` : `Queued for QP (${tracking})`,
-          labelAr: sentLive ? `تم الإرسال لشركة QP عبر API (${tracking})` : `تجهيز الإرسال لـ QP (${tracking})`,
+          label: `Dispatched via QP API (${tracking}) · Label ${labelMeta.billNumber}`,
+          labelAr: `تم الإرسال لشركة QP (${tracking}) · بوليصة ${labelMeta.billNumber}`,
           stage: '10_SENT_TO_ENJAD',
         },
       ],
@@ -810,12 +839,65 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setShipments(nextShip);
     await DataAdapter.saveShipment(newShipment);
     await DataAdapter.saveCollectionLocal('shipments', nextShip);
-    await logAction('SENT_TO_QP', 'SHIPMENT', target.orderNumber, `AWB ${tracking} (COD LE ${target.codAmount})`, target.isDemo);
-    notify(
-      sentLive
-        ? (lang === 'ar' ? `✓ تم إرسال ${target.orderNumber} إلى QP (بوليصة ${tracking})` : `✓ Dispatched ${target.orderNumber} to QP (${tracking})`)
-        : (lang === 'ar' ? `تم تجهيز الشحنة ${tracking} لـ QP (بانتظار مفاتيح QP API)` : `Prepared AWB ${tracking} (QP API awaiting credentials)`)
+    await logAction('LABEL_CREATED', 'SHIPMENT', target.orderNumber, `AWB ${tracking} · ${labelMeta.pdfRef} (COD LE ${target.codAmount})`, target.isDemo);
+    notify(lang === 'ar' ? `✓ تم إنشاء الشحنة والبوليصة ${tracking}` : `✓ Shipment & Label created: ${tracking}`);
+  };
+
+  const generateOrderLabel = async (orderId: string, forceRegenerate = false): Promise<boolean> => {
+    const target = rawOrders.find((o) => o.id === orderId);
+    if (!target) return false;
+    const awb = (target.trackingCode || '').trim();
+    if (!awb) {
+      notify(lang === 'ar' ? 'لا يوجد رقم تتبع (AWB) حقيقي — أنشئ الشحنة أولاً.' : 'No real AWB yet — create shipment first.');
+      return false;
+    }
+    const currentHash = computeShipmentHash(target);
+    if (target.shippingLabel && target.shippingLabel.dataHash === currentHash && !forceRegenerate) {
+      return true;
+    }
+    const labelMeta = buildShippingLabelMeta(target, awb, target.trackingUrl, target.shippingLabel);
+    const updated: Order = {
+      ...target,
+      trackingUrl: labelMeta.trackingUrl,
+      shippingLabel: labelMeta,
+      updatedAt: new Date().toISOString(),
+    };
+    await persistOrders(updated, rawOrders.map((o) => (o.id === orderId ? updated : o)));
+    await logAction(
+      target.shippingLabel ? 'LABEL_REGENERATED' : 'LABEL_CREATED',
+      'SHIPMENT',
+      target.orderNumber,
+      `AWB ${awb} · ${labelMeta.pdfRef}`,
+      target.isDemo
     );
+    return true;
+  };
+
+  const recordLabelPrint = async (targetOrders: Order[], printMode: 'PRINT' | 'PDF' | 'REPRINT') => {
+    const nowIso = new Date().toISOString();
+    const updatedMap = new Map<string, Order>();
+    for (const ord of targetOrders) {
+      if (!(ord.trackingCode || '').trim()) continue;
+      const baseMeta = buildShippingLabelMeta(ord, ord.trackingCode, ord.trackingUrl, ord.shippingLabel);
+      const nextMeta = {
+        ...baseMeta,
+        printCount: (ord.shippingLabel?.printCount || 0) + 1,
+        ...(printMode === 'REPRINT' ? { reprintedAt: nowIso } : {}),
+      };
+      const upd: Order = { ...ord, trackingUrl: nextMeta.trackingUrl, shippingLabel: nextMeta, updatedAt: nowIso };
+      updatedMap.set(ord.id, upd);
+      await DataAdapter.saveOrder(upd);
+      await logAction(
+        printMode === 'PDF' ? 'LABEL_PDF_DOWNLOADED' : printMode === 'REPRINT' ? 'LABEL_REPRINTED' : 'LABEL_PRINTED',
+        'SHIPMENT',
+        ord.orderNumber,
+        `AWB ${ord.trackingCode} · Print #${nextMeta.printCount}`,
+        ord.isDemo
+      );
+    }
+    if (updatedMap.size > 0) {
+      setRawOrders((prev) => prev.map((o) => updatedMap.get(o.id) || o));
+    }
   };
 
   const updateRecoveryTask = async (taskId: string, status: DeliveryRecoveryTask['status'], note?: string) => {
@@ -943,7 +1025,7 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         products, storeConfig,
         toastMsg, notify, playOrderSound, selectedOrderId, setSelectedOrderId,
         transitionOrderStage, toggleExtraStatus, verifyOrderAddress, updateOrderTracking, toggleItemProduction,
-        createManualOrder, createProductionBatch, dispatchToEnjad, updateRecoveryTask,
+        createManualOrder, createProductionBatch, dispatchToEnjad, generateOrderLabel, recordLabelPrint, updateRecoveryTask,
         markNotificationRead, markAllNotificationsRead,
         saveProduct, deleteProduct, replaceAllProducts, bulkSetPrice, saveStoreConfig, syncCatalogToCloud, resetCatalogToDefault,
       }}

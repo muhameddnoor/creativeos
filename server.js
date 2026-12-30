@@ -826,11 +826,18 @@ app.post('/api/qp/ship', verifySameOrigin, async (req, res) => {
       return res.status(resp.status).json({ ok: false, error: errMsg });
     }
     const trackingCode = String(
-      data?.trackingCode || data?.tracking_number || data?.awb || data?.data?.tracking_number || data?.data?.awb || `QP-${Math.floor(100000 + Math.random() * 899999)}`
-    );
-    qpLog.unshift({ direction: 'outbound', orderNumber: payload.orderNumber, trackingCode, ts: new Date().toISOString() });
+      data?.trackingCode || data?.tracking_number || data?.awb || data?.serial || data?.data?.tracking_number || data?.data?.awb || data?.data?.serial || ''
+    ).trim();
+    if (!trackingCode) {
+      qpLog.unshift({ direction: 'outbound_failed', orderNumber: payload.orderNumber, error: 'QP API did not return a tracking number', ts: new Date().toISOString() });
+      return res.status(502).json({ ok: false, error: 'شركة الشحن لم تُرجع رقم تتبع (AWB) حقيقي.' });
+    }
+    const trackingUrl = String(
+      data?.trackingUrl || data?.tracking_url || data?.data?.tracking_url || data?.data?.trackingUrl || ''
+    ).trim();
+    qpLog.unshift({ direction: 'outbound', orderNumber: payload.orderNumber, trackingCode, trackingUrl, ts: new Date().toISOString() });
     if (qpLog.length > 100) qpLog.length = 100;
-    return res.json({ ok: true, trackingCode, courier: 'QP', raw: data });
+    return res.json({ ok: true, trackingCode, trackingUrl, courier: 'QP', raw: data });
   } catch (err) {
     const errMsg = err instanceof Error ? err.message : 'Network error calling QP API';
     return res.status(502).json({ ok: false, error: errMsg });

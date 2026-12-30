@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { X, Printer, MapPin, CheckCircle2, RotateCcw, ExternalLink, AlertTriangle, Truck, Copy, Check } from 'lucide-react';
+import { X, Printer, MapPin, CheckCircle2, RotateCcw, ExternalLink, AlertTriangle, Truck, Copy, Check, Download, RefreshCw } from 'lucide-react';
 import { useOms } from '../context/OmsContext';
 import { ORDER_STAGES, STAGE_LABELS, getNextStage, validateStageTransition } from '../lib/workflow';
 import { getDisplayFullAddress, getMissingAddressFields, getRealMapUrl, hasLegacyStructuredAddress } from '../lib/address';
+import { computeShipmentHash, generateShippingLabelsPdf } from '../lib/shippingLabel';
 import { ExtraOrderStatus, OrderStage } from '../types/oms';
 import { WaybillModal } from './WaybillModal';
 
@@ -15,8 +16,10 @@ export const OrderDetailsModal: React.FC = () => {
   const {
     orders, selectedOrderId, setSelectedOrderId, lang, notify,
     transitionOrderStage, toggleExtraStatus, toggleItemProduction, updateOrderTracking,
+    generateOrderLabel, recordLabelPrint,
   } = useOms();
   const [showWaybill, setShowWaybill] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const [trackCode, setTrackCode] = useState('');
   const [courier, setCourier] = useState('');
   const [trackNote, setTrackNote] = useState('');
@@ -41,6 +44,36 @@ export const OrderDetailsModal: React.FC = () => {
   const nextStage = getNextStage(order.stage);
   const nextCheck = nextStage ? validateStageTransition(order, nextStage) : null;
   const stageMeta = STAGE_LABELS[order.stage];
+  const hasRealAwb = Boolean((order.trackingCode || '').trim());
+  const hasPrintedBefore = Boolean(order.shippingLabel && order.shippingLabel.printCount > 0);
+  const labelDataChanged = Boolean(order.shippingLabel && order.shippingLabel.dataHash !== computeShipmentHash(order));
+
+  const handleOpenLabel = async () => {
+    if (!hasRealAwb) {
+      notify(isAr ? 'لا يوجد رقم تتبع (AWB) حقيقي — أنشئ الشحنة عبر QP أو أدخل رقم البوليصة أولاً.' : 'No real AWB yet — dispatch shipment or enter tracking code first.');
+      return;
+    }
+    await generateOrderLabel(order.id, false);
+    setShowWaybill(true);
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!hasRealAwb) {
+      notify(isAr ? 'لا يوجد رقم تتبع (AWB) حقيقي — أنشئ الشحنة أولاً.' : 'No real AWB yet — create shipment first.');
+      return;
+    }
+    setPdfBusy(true);
+    try {
+      await generateOrderLabel(order.id, false);
+      const file = await generateShippingLabelsPdf([order]);
+      await recordLabelPrint([order], 'PDF');
+      notify(isAr ? `✓ تم تحميل PDF البوليصة (${file})` : `✓ Downloaded ${file}`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'PDF failed');
+    } finally {
+      setPdfBusy(false);
+    }
+  };
 
   const handleSaveTracking = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,21 +117,52 @@ export const OrderDetailsModal: React.FC = () => {
                   DEMO
                 </span>
               )}
+              {order.shippingLabel && (
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] text-emerald-700">
+                  {order.shippingLabel.billNumber} · {isAr ? `طباعة ${order.shippingLabel.printCount}` : `Prints ${order.shippingLabel.printCount}`}
+                </span>
+              )}
             </div>
             <p className="mt-1 text-xs text-zinc-500">
               {order.customerName} · <span className="font-mono">{order.phone}</span> · {order.source}
             </p>
           </div>
-          <div className="no-print flex items-center gap-2">
-            <button onClick={() => setShowWaybill(true)} className="flex items-center gap-1.5 rounded-xl bg-[#0b0d10] px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800">
-              <Printer className="h-3.5 w-3.5" /> {isAr ? 'طباعة البوليصة' : 'Print Waybill'}
+          <div className="no-print flex flex-wrap items-center gap-2">
+            {labelDataChanged && hasRealAwb && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const ok = await generateOrderLabel(order.id, true);
+                  if (ok) notify(isAr ? '✓ تم تحديث بيانات البوليصة' : '✓ Label regenerated');
+                }}
+                className="flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+              >
+                <RefreshCw className="h-3.5 w-3.5" /> {isAr ? 'تحديث البوليصة' : 'Regenerate Label'}
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={!hasRealAwb || pdfBusy}
+              onClick={handleDownloadPdf}
+              className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0b0d10] hover:bg-slate-100 disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" /> {pdfBusy ? '...' : (isAr ? 'تحميل PDF' : 'Download PDF')}
+            </button>
+            <button
+              type="button"
+              disabled={!hasRealAwb}
+              onClick={handleOpenLabel}
+              className="flex items-center gap-1.5 rounded-xl bg-[#0b0d10] px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+            >
+              {hasPrintedBefore ? <RotateCcw className="h-3.5 w-3.5" /> : <Printer className="h-3.5 w-3.5" />}
+              {hasPrintedBefore ? (isAr ? 'إعادة طباعة البوليصة' : 'Reprint Label') : (isAr ? 'طباعة البوليصة' : 'Print Shipping Label')}
             </button>
             <button onClick={() => setSelectedOrderId(null)} className="rounded-xl border border-slate-200 bg-slate-100 p-2 text-zinc-500 hover:text-[#0b0d10]">
               <X className="h-4 w-4" />
             </button>
           </div>
         </div>
-        {showWaybill && <WaybillModal orders={[order]} isAr={isAr} onClose={() => setShowWaybill(false)} />}
+        {showWaybill && <WaybillModal orders={[order]} isAr={isAr} isReprint={hasPrintedBefore} onClose={() => setShowWaybill(false)} />}
 
         <div className="mt-5 grid gap-5 lg:grid-cols-3">
           {/* Customer & Complete Delivery Address */}

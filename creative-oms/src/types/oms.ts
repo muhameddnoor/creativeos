@@ -79,6 +79,22 @@ export interface ShippingAddress {
   rawAddress?: string;
 }
 
+export interface ShippingLabelMeta {
+  labelId: string;
+  orderId: string;
+  orderNumber: string;
+  awb: string;
+  courier: string;
+  trackingUrl: string;
+  qrData: string;
+  pdfRef: string;
+  billNumber: string;
+  dataHash: string;
+  createdAt: string;
+  reprintedAt?: string;
+  printCount: number;
+}
+
 export interface Order {
   id: string;
   orderNumber: string;
@@ -101,8 +117,10 @@ export interface Order {
   items: OrderItem[];
   batchId?: string;
   trackingCode?: string;
+  trackingUrl?: string;
   courier?: string;
   trackingNote?: string;
+  shippingLabel?: ShippingLabelMeta;
   source: 'STOREFRONT' | 'MANUAL' | 'SHOPIFY' | 'INSTAGRAM' | 'WHATSAPP';
   notes?: string;
   timeline: TimelineEntry[];

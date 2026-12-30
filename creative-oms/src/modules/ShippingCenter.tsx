@@ -6,6 +6,7 @@ import { Order, OrderStage } from '../types/oms';
 import { WaybillModal } from '../components/WaybillModal';
 import { getDisplayFullAddress } from '../lib/address';
 import { exportOrdersToQpExcel, mapQpStatusToStage, parseQpExcelFile } from '../lib/qpExcel';
+import { generateShippingLabelsPdf } from '../lib/shippingLabel';
 
 export const ShippingCenter: React.FC = () => {
   const {
@@ -178,14 +179,32 @@ export const ShippingCenter: React.FC = () => {
             {importing ? (isAr ? 'جاري الاستيراد...' : 'Importing...') : (isAr ? 'استيراد شيت QP' : 'Import QP Excel')}
           </button>
           {shipQueue.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setWaybillOrders(selectedIds.length ? shipQueue.filter((o) => selectedIds.includes(o.id)) : shipQueue)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b0d10] px-3.5 py-2 text-xs font-semibold text-white hover:bg-zinc-800"
-            >
-              <Printer className="h-3.5 w-3.5" />
-              {isAr ? `طباعة البوالص (${selectedIds.length || shipQueue.length})` : `Print Waybills (${selectedIds.length || shipQueue.length})`}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={async () => {
+                  const targets = selectedIds.length ? shipQueue.filter((o) => selectedIds.includes(o.id)) : shipQueue;
+                  try {
+                    const file = await generateShippingLabelsPdf(targets);
+                    notify(isAr ? `✓ تم تحميل PDF (${file})` : `✓ Downloaded ${file}`);
+                  } catch (err) {
+                    notify(err instanceof Error ? err.message : 'PDF failed');
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#0b0d10] hover:bg-slate-100"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {isAr ? `PDF البوالص (10×15)` : `Download PDF (10×15)`}
+              </button>
+              <button
+                type="button"
+                onClick={() => setWaybillOrders(selectedIds.length ? shipQueue.filter((o) => selectedIds.includes(o.id)) : shipQueue)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b0d10] px-3.5 py-2 text-xs font-semibold text-white hover:bg-zinc-800"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                {isAr ? `طباعة البوالص (${selectedIds.length || shipQueue.length})` : `Print Waybills (${selectedIds.length || shipQueue.length})`}
+              </button>
+            </>
           )}
           <span className={`rounded-full border px-3 py-1 font-mono text-[10px] font-semibold ${
             qpConfigured
