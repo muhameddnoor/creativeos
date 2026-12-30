@@ -241,6 +241,27 @@
           size: items[0] ? String(items[0].size || '') : '',
         });
         flush(false);
+        try {
+          fetch('/api/orders/notify-email', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            keepalive: true,
+            body: JSON.stringify({
+              orderNumber: String(oid),
+              customerName: newest.name || newest.customerName || 'Customer',
+              phone: newest.phone || '',
+              governorate: newest.governorate || (newest.shippingAddress && newest.shippingAddress.governorate) || '',
+              address: newest.fullAddress || newest.address || '',
+              total: Number(newest.total || 0),
+              codAmount: Number(newest.codAmount || newest.total || 0),
+              paymentMethod: newest.payMethod || newest.paymentMethod || 'COD',
+              items: items.map(function (it) {
+                return { name: it.name || 'Crewneck', size: it.size || 'L', qty: Number(it.qty || 1), price: Number(it.price || 0) };
+              }),
+              notes: newest.notes || '',
+            }),
+          }).catch(function () {});
+        } catch (_) {}
       }
     } catch (_) {}
   }

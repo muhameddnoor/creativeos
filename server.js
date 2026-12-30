@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
 import crypto from 'crypto';
+import nodemailer from 'nodemailer';
 import { fileURLToPath } from 'url';
 import { createCreativeOsRouter } from './creative-os-api.js';
 
@@ -853,6 +854,92 @@ app.post('/api/webhooks/qp/status', (req, res) => {
   qpLog.unshift({ direction: 'webhook', payload: req.body || {}, ts: new Date().toISOString() });
   if (qpLog.length > 100) qpLog.length = 100;
   return res.status(200).json({ ok: true });
+});
+
+// ---- Gmail New Order Email Notification ----
+const sentOrderEmails = new Set();
+app.get('/api/orders/notify-email/status', (req, res) => {
+  const user = process.env.GMAIL_USER || process.env.SMTP_USER || '';
+  const pass = process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS || '';
+  const to = process.env.ORDER_NOTIFY_EMAIL || user || 'ana.turky666@gmail.com';
+  return res.json({ configured: Boolean(user && pass), to });
+});
+
+app.post('/api/orders/notify-email', verifySameOrigin, async (req, res) => {
+  const gmailUser = (process.env.GMAIL_USER || process.env.SMTP_USER || '').trim();
+  const gmailPass = (process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS || '').trim();
+  const toEmail = (process.env.ORDER_NOTIFY_EMAIL || gmailUser || 'ana.turky666@gmail.com').trim();
+  if (!gmailUser || !gmailPass) {
+    return res.status(503).json({ ok: false, needsCredentials: true, error: 'Gmail credentials not configured' });
+  }
+
+  const b = req.body || {};
+  const orderNumber = String(b.orderNumber || '').trim();
+  if (!orderNumber) return res.status(400).json({ ok: false, error: 'Missing orderNumber' });
+  if (sentOrderEmails.has(orderNumber)) return res.json({ ok: true, deduplicated: true });
+
+  const customerName = String(b.customerName || 'Customer').slice(0, 120);
+  const phone = String(b.phone || '').slice(0, 40);
+  const governorate = String(b.governorate || '').slice(0, 80);
+  const address = String(b.address || '').slice(0, 300);
+  const total = Number(b.total || 0);
+  const codAmount = Number(b.codAmount ?? total);
+  const paymentMethod = String(b.paymentMethod || 'COD').toUpperCase();
+  const notes = String(b.notes || '').slice(0, 300);
+  const items = Array.isArray(b.items) ? b.items : [];
+  const itemsLines = items.map((it) => `• ${it.name || 'Item'} (${it.size || 'L'}) × ${it.qty || 1} — LE ${it.price || 0}`).join('\n');
+  const itemsHtml = items
+    .map((it) => `<li><strong>${String(it.name || 'Item')}</strong> — ${String(it.size || 'L')} × ${Number(it.qty || 1)} (LE ${Number(it.price || 0)})</li>`)
+    .join('');
+
+  try {
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: { user: gmailUser, pass: gmailPass },
+    });
+
+    await transporter.sendMail({
+      from: `"CREATIVE® Orders" <${gmailUser}>`,
+      to: toEmail,
+      subject: `🛍️ طلب جديد ${orderNumber} — ${customerName} (LE ${total})`,
+      text: [
+        `طلب جديد على متجر CREATIVE®`,
+        `رقم الطلب: ${orderNumber}`,
+        `العميل: ${customerName}`,
+        `الموبايل: ${phone}`,
+        `المحافظة: ${governorate}`,
+        `العنوان: ${address}`,
+        `الدفع: ${paymentMethod} | الإجمالي: LE ${total} | التحصيل COD: LE ${codAmount}`,
+        notes ? `ملاحظات: ${notes}` : '',
+        `القطع:\n${itemsLines}`,
+      ].filter(Boolean).join('\n'),
+      html: `
+        <div dir="rtl" style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;border:1px solid #e5e7eb;border-radius:12px;padding:20px;background:#ffffff;color:#0b0d10">
+          <h2 style="margin:0 0 8px">🛍️ طلب جديد ${orderNumber}</h2>
+          <p style="margin:0 0 14px;color:#52525b;font-size:13px">CREATIVE® Storefront Order Alert</p>
+          <table style="width:100%;font-size:13px;border-collapse:collapse">
+            <tr><td style="padding:4px 0;color:#71717a">العميل:</td><td><strong>${customerName}</strong></td></tr>
+            <tr><td style="padding:4px 0;color:#71717a">الموبايل:</td><td><strong>${phone}</strong></td></tr>
+            <tr><td style="padding:4px 0;color:#71717a">المحافظة:</td><td>${governorate}</td></tr>
+            <tr><td style="padding:4px 0;color:#71717a">العنوان:</td><td>${address}</td></tr>
+            <tr><td style="padding:4px 0;color:#71717a">الإجمالي:</td><td><strong>LE ${total}</strong> (${paymentMethod} · COD: LE ${codAmount})</td></tr>
+          </table>
+          ${itemsHtml ? `<h4 style="margin:14px 0 6px;font-size:13px">القطع:</h4><ul style="margin:0;padding-inline-start:18px;font-size:13px">${itemsHtml}</ul>` : ''}
+          ${notes ? `<p style="margin:12px 0 0;padding:8px 10px;background:#f4f4f5;border-radius:8px;font-size:12px">ملاحظات: ${notes}</p>` : ''}
+        </div>
+      `,
+    });
+
+    sentOrderEmails.add(orderNumber);
+    if (sentOrderEmails.size > 500) {
+      const first = sentOrderEmails.values().next().value;
+      if (first) sentOrderEmails.delete(first);
+    }
+    return res.json({ ok: true, to: toEmail });
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message : 'Failed to send Gmail notification';
+    return res.status(502).json({ ok: false, error: errMsg });
+  }
 });
 
 // ---- CREATIVE OS Admin Username/Password Login ----
