@@ -36,7 +36,10 @@ const REMEMBERED_USER_KEY = 'cr_oms_remembered_staff_v1';
 
 async function resolveStaffUser(fbUser: FirebaseUser): Promise<StaffUser | null> {
   if (!db) return null;
-  const userPath = `users/${fbUser.uid}`;
+  const isOwnerEmail =
+    fbUser.emailVerified === true &&
+    (fbUser.email || '').toLowerCase() === BOOTSTRAP_OWNER_EMAIL.toLowerCase();
+
   try {
     const snap = await getDoc(doc(db, 'users', fbUser.uid));
     if (snap.exists() && snap.data().active === true) {
@@ -48,40 +51,35 @@ async function resolveStaffUser(fbUser: FirebaseUser): Promise<StaffUser | null>
         active: true,
       };
     }
-
-    // Bootstrap primary verified owner automatically on first sign-in
-    const isOwnerEmail =
-      fbUser.emailVerified === true &&
-      (fbUser.email || '').toLowerCase() === BOOTSTRAP_OWNER_EMAIL.toLowerCase();
-
-    if (isOwnerEmail) {
-      const ownerDoc: StaffUser & { createdAt: string } = {
-        uid: fbUser.uid,
-        email: fbUser.email || BOOTSTRAP_OWNER_EMAIL,
-        displayName: fbUser.displayName || 'CREATIVE® Owner',
-        role: 'OWNER',
-        active: true,
-        createdAt: new Date().toISOString(),
-      };
-      try {
-        await setDoc(doc(db, 'users', fbUser.uid), ownerDoc, { merge: true });
-      } catch (writeErr) {
-        handleFirestoreError(writeErr, OperationType.WRITE, userPath);
-      }
-      return {
-        uid: ownerDoc.uid,
-        email: ownerDoc.email,
-        displayName: ownerDoc.displayName,
-        role: 'OWNER',
-        active: true,
-      };
-    }
-
-    return null;
   } catch (err) {
-    console.warn('Unable to load staff profile:', err);
-    return null;
+    console.warn('Unable to read staff profile:', err);
   }
+
+  // Bootstrap primary verified owner automatically (non-fatal if users/{uid} write fails)
+  if (isOwnerEmail) {
+    const ownerDoc: StaffUser & { createdAt: string } = {
+      uid: fbUser.uid,
+      email: fbUser.email || BOOTSTRAP_OWNER_EMAIL,
+      displayName: fbUser.displayName || 'CREATIVE® Owner',
+      role: 'OWNER',
+      active: true,
+      createdAt: new Date().toISOString(),
+    };
+    try {
+      await setDoc(doc(db, 'users', fbUser.uid), ownerDoc, { merge: true });
+    } catch (writeErr) {
+      console.warn('Non-fatal bootstrap owner doc write warning:', writeErr);
+    }
+    return {
+      uid: ownerDoc.uid,
+      email: ownerDoc.email,
+      displayName: ownerDoc.displayName,
+      role: 'OWNER',
+      active: true,
+    };
+  }
+
+  return null;
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
