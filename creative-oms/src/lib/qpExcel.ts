@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import { Order, OrderStage } from '../types/oms';
 import { getDisplayFullAddress } from './address';
 
@@ -71,7 +70,8 @@ function stageToQpStatus(stage: OrderStage): string {
   return 'Pending';
 }
 
-export function exportOrdersToQpExcel(orders: Order[], filename = 'SHEET_ORDERS.xlsx'): void {
+export async function exportOrdersToQpExcel(orders: Order[], filename = 'SHEET_ORDERS.xlsx'): Promise<void> {
+  const XLSX = await import('xlsx');
   const rows = orders.map((o) => {
     const itemsSummary = o.items.map((it) => `${it.name} (${it.size}x${it.qty})`).join(' + ') || 'ملابس';
     const addr = getDisplayFullAddress(o.shippingAddress) || o.shippingAddress.governorate || '';
@@ -129,6 +129,7 @@ export function mapQpStatusToStage(status: string): OrderStage {
 }
 
 export async function parseQpExcelFile(file: File): Promise<ImportedQpRow[]> {
+  const XLSX = await import('xlsx');
   const buf = await file.arrayBuffer();
   const wb = XLSX.read(buf, { type: 'array' });
   const firstSheet = wb.SheetNames[0];

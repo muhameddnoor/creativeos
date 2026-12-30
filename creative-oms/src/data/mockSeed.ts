@@ -203,9 +203,9 @@ export const MOCK_BATCHES: ProductionBatch[] = [
 ];
 
 export const MOCK_SHIPMENTS: Shipment[] = [
-  { id: 'shp-1', orderId: 'ord-1003', orderNumber: 'CR-4823', carrier: 'ENJAD', codAmount: 0, status: 'READY_TO_PACK', isDemo: true },
-  { id: 'shp-2', orderId: 'ord-1004', orderNumber: 'CR-4824', carrier: 'ENJAD', trackingNumber: 'ENJ-902841', codAmount: 1025, status: 'ISSUE', dispatchedAt: hrsAgo(48), isDemo: true },
-  { id: 'shp-3', orderId: 'ord-1005', orderNumber: 'CR-4825', carrier: 'ENJAD', trackingNumber: 'ENJ-902104', codAmount: 0, status: 'DELIVERED', dispatchedAt: hrsAgo(100), isDemo: true },
+  { id: 'shp-1', orderId: 'ord-1003', orderNumber: 'CR-4823', carrier: 'QP', codAmount: 0, status: 'READY_TO_PACK', isDemo: true },
+  { id: 'shp-2', orderId: 'ord-1004', orderNumber: 'CR-4824', carrier: 'QP', trackingNumber: 'QP-902841', codAmount: 1025, status: 'ISSUE', dispatchedAt: hrsAgo(48), isDemo: true },
+  { id: 'shp-3', orderId: 'ord-1005', orderNumber: 'CR-4825', carrier: 'QP', trackingNumber: 'QP-902104', codAmount: 0, status: 'DELIVERED', dispatchedAt: hrsAgo(100), isDemo: true },
 ];
 
 export const MOCK_RECOVERY: DeliveryRecoveryTask[] = [

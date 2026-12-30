@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   LayoutDashboard,
@@ -31,21 +31,22 @@ import { OmsModuleId } from './types/oms';
 import { LoginScreen } from './components/LoginScreen';
 import { OrderDetailsModal } from './components/OrderDetailsModal';
 import { OsOverview } from './modules/os/OsOverview';
-import { OsFunnel } from './modules/os/OsFunnel';
-import { OsAbandonment } from './modules/os/OsAbandonment';
-import { OsProductIntel } from './modules/os/OsProductIntel';
-import { OsSizes } from './modules/os/OsSizes';
-import { OsLiveVisitors } from './modules/os/OsLiveVisitors';
-import { OsTraffic } from './modules/os/OsTraffic';
-import { OsLocations } from './modules/os/OsLocations';
-import { OsInsights } from './modules/os/OsInsights';
-import { OsSettings } from './modules/os/OsSettings';
-import { OrderManagement } from './modules/OrderManagement';
-import { ProductionManager } from './modules/ProductionManager';
-import { ShippingCenter } from './modules/ShippingCenter';
-import { DeliveryRecovery } from './modules/DeliveryRecovery';
-import { CustomerManagement } from './modules/CustomerManagement';
-import { NotificationsCenter } from './modules/NotificationsCenter';
+
+const OsFunnel = lazy(() => import('./modules/os/OsFunnel').then((m) => ({ default: m.OsFunnel })));
+const OsAbandonment = lazy(() => import('./modules/os/OsAbandonment').then((m) => ({ default: m.OsAbandonment })));
+const OsProductIntel = lazy(() => import('./modules/os/OsProductIntel').then((m) => ({ default: m.OsProductIntel })));
+const OsSizes = lazy(() => import('./modules/os/OsSizes').then((m) => ({ default: m.OsSizes })));
+const OsLiveVisitors = lazy(() => import('./modules/os/OsLiveVisitors').then((m) => ({ default: m.OsLiveVisitors })));
+const OsTraffic = lazy(() => import('./modules/os/OsTraffic').then((m) => ({ default: m.OsTraffic })));
+const OsLocations = lazy(() => import('./modules/os/OsLocations').then((m) => ({ default: m.OsLocations })));
+const OsInsights = lazy(() => import('./modules/os/OsInsights').then((m) => ({ default: m.OsInsights })));
+const OsSettings = lazy(() => import('./modules/os/OsSettings').then((m) => ({ default: m.OsSettings })));
+const OrderManagement = lazy(() => import('./modules/OrderManagement').then((m) => ({ default: m.OrderManagement })));
+const ProductionManager = lazy(() => import('./modules/ProductionManager').then((m) => ({ default: m.ProductionManager })));
+const ShippingCenter = lazy(() => import('./modules/ShippingCenter').then((m) => ({ default: m.ShippingCenter })));
+const DeliveryRecovery = lazy(() => import('./modules/DeliveryRecovery').then((m) => ({ default: m.DeliveryRecovery })));
+const CustomerManagement = lazy(() => import('./modules/CustomerManagement').then((m) => ({ default: m.CustomerManagement })));
+const NotificationsCenter = lazy(() => import('./modules/NotificationsCenter').then((m) => ({ default: m.NotificationsCenter })));
 
 interface NavEntry {
   id: OmsModuleId;
@@ -105,25 +106,32 @@ export const App: React.FC = () => {
   const activeMeta = NAV_ITEMS.find((n) => n.id === active) || NAV_ITEMS[0];
 
   const renderModule = () => {
-    switch (active) {
-      case 'overview': return <OsOverview onNavigate={setActive} />;
-      case 'funnel': return <OsFunnel />;
-      case 'abandonment': return <OsAbandonment />;
-      case 'products': return <OsProductIntel />;
-      case 'sizes': return <OsSizes />;
-      case 'live': return <OsLiveVisitors />;
-      case 'traffic': return <OsTraffic />;
-      case 'locations': return <OsLocations />;
-      case 'insights': return <OsInsights />;
-      case 'settings': return <OsSettings />;
-      case 'orders': return <div className="os-legacy-scope"><OrderManagement /></div>;
-      case 'production': return <div className="os-legacy-scope"><ProductionManager /></div>;
-      case 'shipping': return <div className="os-legacy-scope"><ShippingCenter /></div>;
-      case 'recovery': return <div className="os-legacy-scope"><DeliveryRecovery /></div>;
-      case 'customers': return <div className="os-legacy-scope"><CustomerManagement /></div>;
-      case 'notifications': return <div className="os-legacy-scope"><NotificationsCenter /></div>;
-      default: return <OsOverview onNavigate={setActive} />;
-    }
+    const view = (() => {
+      switch (active) {
+        case 'overview': return <OsOverview onNavigate={setActive} />;
+        case 'funnel': return <OsFunnel />;
+        case 'abandonment': return <OsAbandonment />;
+        case 'products': return <OsProductIntel />;
+        case 'sizes': return <OsSizes />;
+        case 'live': return <OsLiveVisitors />;
+        case 'traffic': return <OsTraffic />;
+        case 'locations': return <OsLocations />;
+        case 'insights': return <OsInsights />;
+        case 'settings': return <OsSettings />;
+        case 'orders': return <div className="os-legacy-scope"><OrderManagement /></div>;
+        case 'production': return <div className="os-legacy-scope"><ProductionManager /></div>;
+        case 'shipping': return <div className="os-legacy-scope"><ShippingCenter /></div>;
+        case 'recovery': return <div className="os-legacy-scope"><DeliveryRecovery /></div>;
+        case 'customers': return <div className="os-legacy-scope"><CustomerManagement /></div>;
+        case 'notifications': return <div className="os-legacy-scope"><NotificationsCenter /></div>;
+        default: return <OsOverview onNavigate={setActive} />;
+      }
+    })();
+    return (
+      <Suspense fallback={<div className="py-12 text-center font-mono text-xs text-[var(--os-text-muted)]">Loading...</div>}>
+        {view}
+      </Suspense>
+    );
   };
 
   const groups: NavEntry['group'][] = ['core', 'analytics', 'operations', 'system'];

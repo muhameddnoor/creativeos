@@ -250,6 +250,12 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const canSeeFinancials = user?.role === 'OWNER' || !(osData?.settings?.partnerHideFinancials ?? false);
 
+  useEffect(() => {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/admin/sw.js').catch(() => {});
+    }
+  }, []);
+
   // Smart deduplicated alerts for new orders & low stock
   useEffect(() => {
     if (!user || rawOrders.length === 0) return;
@@ -294,17 +300,32 @@ export const OmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         if (browserAlertsEnabled && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
           for (const alert of newOrderAlerts) {
-            try {
-              const notif = new Notification(lang === 'ar' ? alert.titleAr : alert.title, {
-                body: lang === 'ar' ? alert.bodyAr : alert.body,
-                tag: `cr-order-${alert.orderId || alert.id}`,
-              });
-              notif.onclick = () => {
-                window.focus();
-                if (alert.orderId) setSelectedOrderId(alert.orderId);
-                notif.close();
-              };
-            } catch { /* ignore */ }
+            const title = lang === 'ar' ? alert.titleAr : alert.title;
+            const body = lang === 'ar' ? alert.bodyAr : alert.body;
+            const tag = `cr-order-${alert.orderId || alert.id}`;
+            if ('serviceWorker' in navigator) {
+              navigator.serviceWorker.ready
+                .then((reg) => reg.showNotification(title, { body, tag, icon: '/admin/favicon.svg' }))
+                .catch(() => {
+                  try {
+                    const notif = new Notification(title, { body, tag });
+                    notif.onclick = () => {
+                      window.focus();
+                      if (alert.orderId) setSelectedOrderId(alert.orderId);
+                      notif.close();
+                    };
+                  } catch { /* ignore */ }
+                });
+            } else {
+              try {
+                const notif = new Notification(title, { body, tag });
+                notif.onclick = () => {
+                  window.focus();
+                  if (alert.orderId) setSelectedOrderId(alert.orderId);
+                  notif.close();
+                };
+              } catch { /* ignore */ }
+            }
           }
         }
         refreshOsAnalytics();

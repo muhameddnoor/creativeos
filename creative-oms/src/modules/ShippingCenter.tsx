@@ -46,13 +46,13 @@ export const ShippingCenter: React.FC = () => {
     else setSelectedIds(shipQueue.map((o) => o.id));
   };
 
-  const handleExportQp = () => {
+  const handleExportQp = async () => {
     const targets = selectedIds.length > 0 ? shipQueue.filter((o) => selectedIds.includes(o.id)) : shipQueue;
     if (!targets.length) {
       notify(isAr ? 'لا توجد أوردرات للتصدير' : 'No orders to export');
       return;
     }
-    exportOrdersToQpExcel(targets, `SHEET_ORDERS_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    await exportOrdersToQpExcel(targets, `SHEET_ORDERS_${new Date().toISOString().slice(0, 10)}.xlsx`);
     notify(isAr ? `✓ تم تصدير ${targets.length} أوردر بصيغة شيت QP (XLSX)` : `✓ Exported ${targets.length} orders to QP Excel`);
   };
 

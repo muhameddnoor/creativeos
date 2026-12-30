@@ -1,5 +1,4 @@
 import QRCode from 'qrcode';
-import { jsPDF } from 'jspdf';
 import { Order, ShippingLabelMeta } from '../types/oms';
 import { getDisplayFullAddress, hasLegacyStructuredAddress } from './address';
 
@@ -290,6 +289,7 @@ export async function generateShippingLabelsPdf(orders: Order[], filename?: stri
     throw new Error('لا توجد أوردرات برقم تتبع (AWB) حقيقي لإنشاء PDF.');
   }
 
+  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
