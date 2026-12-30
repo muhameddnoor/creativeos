@@ -24,12 +24,14 @@ import {
   Truck,
   Layers,
   PhoneCall,
+  LayoutGrid,
 } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import { useOms } from './context/OmsContext';
 import { OmsModuleId } from './types/oms';
 import { LoginScreen } from './components/LoginScreen';
 import { OrderDetailsModal } from './components/OrderDetailsModal';
+import { LaunchpadHome } from './modules/LaunchpadHome';
 import { OsOverview } from './modules/os/OsOverview';
 
 const OsFunnel = lazy(() => import('./modules/os/OsFunnel').then((m) => ({ default: m.OsFunnel })));
@@ -57,6 +59,7 @@ interface NavEntry {
 }
 
 const NAV_ITEMS: NavEntry[] = [
+  { id: 'launchpad', en: 'Launchpad', ar: 'الرئيسية', group: 'core', icon: LayoutGrid },
   { id: 'overview', en: 'Overview', ar: 'نظرة عامة', group: 'core', icon: LayoutDashboard },
   { id: 'live', en: 'Live Visitors', ar: 'الزوار الآن', group: 'core', icon: Radio },
   { id: 'insights', en: 'Smart Insights', ar: 'ملاحظات ذكية', group: 'core', icon: Lightbulb },
@@ -87,8 +90,8 @@ const GROUP_LABELS: Record<NavEntry['group'], { ar: string; en: string }> = {
 
 export const App: React.FC = () => {
   const { user, loading, logout, isLiveAuth, isFirebaseSignedIn, loginWithGoogle } = useAuth();
-  const { lang, toggleLang, resolvedTheme, setTheme, notifications, toastMsg, mode, osData, notify } = useOms();
-  const [active, setActive] = useState<OmsModuleId>('overview');
+  const { lang, toggleLang, resolvedTheme, setTheme, notifications, toastMsg, mode, osData, orders, notify } = useOms();
+  const [active, setActive] = useState<OmsModuleId>('launchpad');
   const [mobileOpen, setMobileOpen] = useState(false);
 
   if (loading) {
@@ -108,6 +111,7 @@ export const App: React.FC = () => {
   const renderModule = () => {
     const view = (() => {
       switch (active) {
+        case 'launchpad': return <LaunchpadHome onNavigate={setActive} />;
         case 'overview': return <OsOverview onNavigate={setActive} />;
         case 'funnel': return <OsFunnel />;
         case 'abandonment': return <OsAbandonment />;
@@ -124,7 +128,7 @@ export const App: React.FC = () => {
         case 'recovery': return <div className="os-legacy-scope"><DeliveryRecovery /></div>;
         case 'customers': return <div className="os-legacy-scope"><CustomerManagement /></div>;
         case 'notifications': return <div className="os-legacy-scope"><NotificationsCenter /></div>;
-        default: return <OsOverview onNavigate={setActive} />;
+        default: return <LaunchpadHome onNavigate={setActive} />;
       }
     })();
     return (
@@ -271,6 +275,16 @@ export const App: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1.5">
+            {active !== 'launchpad' && (
+              <button
+                onClick={() => setActive('launchpad')}
+                className="os-btn-ghost inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold"
+                title={isAr ? 'الرئيسية' : 'Launchpad'}
+              >
+                <LayoutGrid className="h-3.5 w-3.5 text-[#ff6b00]" />
+                <span className="hidden sm:inline">{isAr ? 'الرئيسية' : 'Launchpad'}</span>
+              </button>
+            )}
             <button
               onClick={() => setActive('notifications')}
               className="os-btn-ghost relative rounded-xl p-2"
@@ -278,7 +292,7 @@ export const App: React.FC = () => {
             >
               <Bell className="h-3.5 w-3.5" />
               {unreadCount > 0 && (
-                <span className="absolute -end-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--os-danger)]" />
+                <span className="absolute -end-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#ff6b00]" />
               )}
             </button>
             <button
@@ -297,9 +311,9 @@ export const App: React.FC = () => {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6">
+        <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 pb-24 sm:p-6 lg:pb-6">
           {isLiveAuth && !isFirebaseSignedIn && (
-            <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-xs">
+            <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ff6b00]/35 bg-[#ff6b00]/10 px-4 py-3 text-xs">
               <div className="text-[var(--os-text)]">
                 <strong>{isAr ? 'الوضع المحلي نشط:' : 'Local mode active:'}</strong>{' '}
                 {isAr
@@ -312,7 +326,7 @@ export const App: React.FC = () => {
                   const res = await loginWithGoogle();
                   if (!res.ok) notify(res.error || 'Failed to link Google');
                 }}
-                className="rounded-xl bg-[#0b0d10] px-3.5 py-1.5 text-[11px] font-bold text-white hover:opacity-90"
+                className="rounded-xl bg-[#ff6b00] px-3.5 py-1.5 text-[11px] font-bold text-white hover:opacity-90"
               >
                 {isAr ? 'ربط حساب Google لعرض الطلبات الحية' : 'Connect Google for Live Orders'}
               </button>
@@ -332,12 +346,48 @@ export const App: React.FC = () => {
         </main>
       </div>
 
+      {/* Floating Mobile Dark-Glass Dock (Notion Launchpad Style) */}
+      <nav
+        aria-label="Quick Dock"
+        className="no-print fixed bottom-4 start-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-3xl border border-white/12 bg-zinc-950/80 p-2 shadow-[0_18px_45px_rgba(0,0,0,0.75)] backdrop-blur-2xl lg:hidden"
+      >
+        {([
+          { id: 'launchpad', icon: LayoutGrid, label: isAr ? 'الرئيسية' : 'Home' },
+          { id: 'orders', icon: ShoppingBag, label: isAr ? 'الطلبات' : 'Orders', badge: orders.length },
+          { id: 'shipping', icon: Truck, label: isAr ? 'الشحن' : 'QP' },
+          { id: 'notifications', icon: Bell, label: isAr ? 'التنبيهات' : 'Alerts', badge: unreadCount || undefined },
+        ] as const).map((d) => {
+          const Icon = d.icon;
+          const isAct = active === d.id;
+          return (
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => setActive(d.id)}
+              title={d.label}
+              className={`relative flex h-12 w-12 items-center justify-center rounded-2xl border transition active:scale-95 ${
+                isAct
+                  ? 'border-[#ff6b00]/60 bg-[#ff6b00] text-white shadow-[0_0_20px_rgba(255,107,0,0.45)]'
+                  : 'border-white/8 bg-white/5 text-zinc-300 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              <Icon className="h-5 w-5" />
+              {'badge' in d && d.badge ? (
+                <span className="absolute -end-1 -top-1 rounded-full bg-[#ff6b00] px-1.5 py-0.5 font-mono text-[9px] font-bold text-white ring-2 ring-zinc-950">
+                  {d.badge}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+      </nav>
+
       <div className="os-legacy-scope">
         <OrderDetailsModal />
       </div>
 
       {toastMsg && (
-        <div className="no-print fixed bottom-5 start-1/2 z-[60] -translate-x-1/2 rounded-full border border-[var(--os-border-strong)] bg-[var(--os-surface)] px-5 py-2.5 text-xs font-semibold text-[var(--os-text)] shadow-2xl">
+        <div className="no-print fixed bottom-20 start-1/2 z-[60] -translate-x-1/2 rounded-full border border-[var(--os-border-strong)] bg-[var(--os-surface)] px-5 py-2.5 text-xs font-semibold text-[var(--os-text)] shadow-2xl lg:bottom-5">
           {toastMsg}
         </div>
       )}

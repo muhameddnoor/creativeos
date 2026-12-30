@@ -12,25 +12,25 @@
 :root,
 html[data-theme="dark"] {
   color-scheme: dark;
-  --os-bg: #090909;
-  --os-sidebar: #101010;
-  --os-surface: #171717;
-  --os-surface-hover: #1f1f1f;
-  --os-card: rgba(255, 255, 255, 0.04);
-  --os-card-strong: rgba(255, 255, 255, 0.065);
+  --os-bg: #070709;
+  --os-sidebar: rgba(14, 14, 17, 0.9);
+  --os-surface: #16161a;
+  --os-surface-hover: #202026;
+  --os-card: rgba(24, 24, 29, 0.68);
+  --os-card-strong: rgba(34, 34, 41, 0.85);
   --os-border: rgba(255, 255, 255, 0.08);
-  --os-border-strong: rgba(255, 255, 255, 0.16);
-  --os-text: #ffffff;
+  --os-border-strong: rgba(255, 107, 0, 0.42);
+  --os-text: #f4f4f5;
   --os-text-secondary: #a1a1aa;
   --os-text-muted: #71717a;
-  --os-accent: #ffffff;
-  --os-accent-ink: #090909;
+  --os-accent: #ff6b00;
+  --os-accent-ink: #ffffff;
   --os-success: #22c55e;
-  --os-warning: #f59e0b;
+  --os-warning: #ff8c38;
   --os-danger: #ef4444;
-  --os-info: #3b82f6;
-  --os-header: rgba(9, 9, 9, 0.78);
-  --os-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+  --os-info: #ff6b00;
+  --os-header: rgba(10, 10, 12, 0.82);
+  --os-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
 }
 
 html[data-theme="light"] {
@@ -42,16 +42,16 @@ html[data-theme="light"] {
   --os-card: rgba(255, 255, 255, 0.88);
   --os-card-strong: #ffffff;
   --os-border: rgba(15, 23, 42, 0.09);
-  --os-border-strong: rgba(15, 23, 42, 0.18);
+  --os-border-strong: rgba(255, 107, 0, 0.35);
   --os-text: #0b0d10;
   --os-text-secondary: #525866;
   --os-text-muted: #71788a;
-  --os-accent: #0b0d10;
+  --os-accent: #ff6b00;
   --os-accent-ink: #ffffff;
   --os-success: #16a34a;
   --os-warning: #d97706;
   --os-danger: #dc2626;
-  --os-info: #2563eb;
+  --os-info: #ea580c;
   --os-header: rgba(255, 255, 255, 0.85);
   --os-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
 }
@@ -69,9 +69,9 @@ body,
 
 html[data-theme="dark"] body {
   background:
-    radial-gradient(ellipse 60% 38% at 15% 0%, rgba(255, 255, 255, 0.035), transparent 62%),
-    radial-gradient(ellipse 50% 32% at 88% 8%, rgba(59, 130, 246, 0.035), transparent 58%),
-    #090909;
+    radial-gradient(ellipse 60% 42% at 18% 0%, rgba(255, 107, 0, 0.11), transparent 60%),
+    radial-gradient(ellipse 50% 34% at 88% 12%, rgba(161, 161, 170, 0.06), transparent 58%),
+    #070709;
 }
 
 html[data-theme="light"] body {

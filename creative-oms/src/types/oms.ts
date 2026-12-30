@@ -289,6 +289,7 @@ export interface IntegrationStatus {
 }
 
 export type OmsModuleId =
+  | 'launchpad'
   | 'overview'
   | 'funnel'
   | 'abandonment'
